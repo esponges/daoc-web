@@ -80,3 +80,32 @@ func TestMovementNumbers(t *testing.T) {
 		}
 	})
 }
+
+func TestQuitting(t *testing.T) {
+	const c = "rules-quitting"
+	vector(t, c, "A quiet quit", func(t *testing.T) {
+		if !QuitAllowed(false, false) {
+			t.Fatal("a character out of combat may not quit")
+		}
+		near(t, "delay", QuitDelay, 20, 1e-9)
+	})
+	vector(t, c, "Quitting in a fight", func(t *testing.T) {
+		if QuitAllowed(true, false) || QuitAllowed(false, true) {
+			t.Error("a fighting or dead character may quit")
+		}
+	})
+	vector(t, c, "The countdown", func(t *testing.T) {
+		var told []int
+		left := QuitDelay
+		for left > 0 {
+			next := left - 0.05
+			if n := QuitNotice(left, next); n > 0 {
+				told = append(told, n)
+			}
+			left = next
+		}
+		if len(told) != 3 || told[0] != 15 || told[1] != 10 || told[2] != 5 {
+			t.Errorf("told %v, want [15 10 5]", told)
+		}
+	})
+}

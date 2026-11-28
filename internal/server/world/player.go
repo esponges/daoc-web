@@ -183,6 +183,7 @@ type Player struct {
 	lastHitAt   float64
 	regenAt     float64
 	seated      bool    // sitting: regenerates faster, stands up to do anything else
+	quitAt      float64 // when a /quit in progress takes the character out of the world; 0 for none
 	movedSecond bool    // the body moved since the last endurance tick
 	sprint      bool    // sprint is on: running forward goes faster and costs endurance
 	gmSpeed     float64 // an administrator's /gm speed multiplier; 0 means none

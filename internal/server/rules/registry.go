@@ -66,6 +66,7 @@ var Sources = map[string]string{
 	"data":           "the imported community database",
 	"herald-guilds":  "Camelot Herald guild guide and wiki: the Guild Registrar, /gc form, ranks, guild, officer and alliance chat (shape only; no numbers)",
 	"herald-savage":  "Camelot Herald class library, Savage: the Savagery line modifies evade, parry, attack speed and DPS, and turns hit points into endurance",
+	"zam-commands":   "Allakhazam's command list (camelot.allakhazam.com/Commands.html): /quit or /q quits the game; /QTD camps straight to desktop",
 	"project":        "this project's choice",
 }
 

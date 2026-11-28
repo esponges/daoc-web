@@ -47,6 +47,7 @@ func (z *Zone) standUp(p *Player) {
 	}
 	p.seated = false
 	sys(p, "You stand up.")
+	z.cancelQuit(p, "You stand up and do not quit.")
 }
 
 // Sprint toggles sprint: /sprint.

@@ -723,7 +723,9 @@ async function main() {
     }
     if (welcome.zone !== ZONE_NUM) { location.replace('?zone=' + welcome.zone + '&play=' + PLAY); return; }
     net.on.zone = (m) => location.replace('?zone=' + m.zone + '&play=' + PLAY);
-    net.on.close = () => fail('The connection to the game server was lost. Reload the page to play again.');
+    // A /quit that ran its time: back to the character selection.
+    net.on.quit = () => location.replace('login.html');
+    net.on.close = () => { if (!net.quitting) fail('The connection to the game server was lost. Reload the page to play again.'); };
   }
 
   // --- load converted data ---

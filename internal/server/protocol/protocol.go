@@ -63,6 +63,7 @@ const (
 	TChatMsg     = "chatmsg"
 	TErr         = "err"
 	TZone        = "zone" // the character moved zone: reload at the given one
+	TQuit        = "quit" // a /quit ran its time: the character has left the world; go back to the character selection
 	TInv         = "inv"  // the character's inventory and equipment
 	TCorpse      = "corpse"
 	TPong        = "pong"
@@ -373,6 +374,12 @@ type Err struct {
 	T    string `json:"t"`
 	Code string `json:"code"`
 	Text string `json:"text"`
+}
+
+// Quit tells the client its character has quit: it closes the connection and
+// returns to the character selection.
+type Quit struct {
+	T string `json:"t"`
 }
 
 // ZoneChange tells the client to load another zone.

@@ -154,6 +154,12 @@ loot), `shop`, `shopclose`, `chatmsg`, `err`, and `zone`: the character has move
 so the client reloads at `?zone=N&play=<id>` and joins again. Crossing an
 outdoor zone's edge, walking into an exit, and a GM `goto` all do this.
 
+`quit` (no fields) ends a `/quit` (or `/q`) typed in chat. The command sits the character down and,
+out of combat, counts 20 seconds as `sys` chat lines; standing up, being hit or a fight calls it off.
+Refusals (in combat, dead) are `err` with `code` `quit`. When the time runs out the server saves the
+character and sends `quit`; the client closes the connection and goes back to the character
+selection (`login.html`).
+
 Each slot of `bar` carries `nm`, `cost`, `opens`, `lv`, the imported `icon`
 number and `spec`, the style's weapon line ("Sword", "Hammer", "Axe"...). The
 icon numbers come from a later client than the one a player installs, so the

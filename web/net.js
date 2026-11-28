@@ -150,6 +150,7 @@ export class NetClient {
         this.on.err?.(m);
         break;
       case 'zone': this.shop = null; this.vault = null; this.smith = null; this.on.zone?.(m); break;
+      case 'quit': this.quitting = true; this.on.quit?.(m); break;
       case 'chatmsg': this.on.chat?.(m); break;
       case 'delveinfo': this.on.delveinfo?.(m); break;
       case 'inv': this.inv = m; this.eq = m.eq || []; this.on.inv?.(m); break;

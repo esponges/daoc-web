@@ -209,6 +209,7 @@ func (z *Zone) tickPlayer(p *Player) {
 	if p.closed.Load() {
 		return
 	}
+	z.tickQuit(p, 1.0/TickRate)
 	if p.dead {
 		if o := p.rez; o != nil && rules.OfferLapsed(z.now-o.at) {
 			z.withdrawOffer(p, "The resurrection offer lapses.")
