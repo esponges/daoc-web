@@ -341,7 +341,7 @@ export class NetClient {
   // Whether the player floats in water right now.
   get swimming() {
     const me = this.me;
-    return !!me && !me.air && isSwimming(this.ground, me.x, me.y);
+    return !!me && !me.air && isSwimming(this.ground, me.x, me.y, me.z);
   }
 
   // The player as drawn: the predicted body plus the error still easing out.

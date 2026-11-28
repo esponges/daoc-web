@@ -18,6 +18,7 @@ export const STEP_HEIGHT = 60;
 export const BODY_HEIGHT = 170;
 export const MAX_DROP = 110;
 const WALL_NZ = 0.5;
+const FLOOR_NZ = 0.34; // a floor when its normal is at least this upright
 const BIN = 256;
 
 // closestOnSegment: the point on ab nearest p, and the distance.
@@ -105,6 +106,51 @@ export class Collision {
   }
 }
 
+// makeFloor bins floor triangles (x0 y0 z0 x1 y1 z1 x2 y2 z2 each, zone
+// coordinates) over the ground plane. below(x, y, fromZ) is the highest floor
+// under (x, y) no more than a step above fromZ, or null: the twin of the
+// server's Collision.FloorBelow.
+export function makeFloor(tris) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  const n = tris.length / 9;
+  for (let i = 0; i < n * 3; i++) {
+    x0 = Math.min(x0, tris[i * 3]); x1 = Math.max(x1, tris[i * 3]);
+    y0 = Math.min(y0, tris[i * 3 + 1]); y1 = Math.max(y1, tris[i * 3 + 1]);
+    z0 = Math.min(z0, tris[i * 3 + 2]); z1 = Math.max(z1, tris[i * 3 + 2]);
+  }
+  const w = Math.max(1, Math.ceil((x1 - x0) / BIN) + 1), h = Math.max(1, Math.ceil((y1 - y0) / BIN) + 1);
+  const bins = Array.from({ length: w * h }, () => []);
+  for (let t = 0; t < n; t++) {
+    const o = t * 9;
+    const tx0 = Math.min(tris[o], tris[o + 3], tris[o + 6]), tx1 = Math.max(tris[o], tris[o + 3], tris[o + 6]);
+    const ty0 = Math.min(tris[o + 1], tris[o + 4], tris[o + 7]), ty1 = Math.max(tris[o + 1], tris[o + 4], tris[o + 7]);
+    for (let j = Math.floor((ty0 - y0) / BIN); j <= Math.floor((ty1 - y0) / BIN); j++) {
+      for (let i = Math.floor((tx0 - x0) / BIN); i <= Math.floor((tx1 - x0) / BIN); i++) bins[j * w + i].push(t);
+    }
+  }
+  // The highest floor under (x, y) at or below fromZ + STEP, or null.
+  const below = (x, y, fromZ) => {
+    const i = Math.floor((x - x0) / BIN), j = Math.floor((y - y0) / BIN);
+    if (i < 0 || j < 0 || i >= w || j >= h) return null;
+    let best = null;
+    const top = fromZ + STEP_HEIGHT;
+    for (const t of bins[j * w + i]) {
+      const o = t * 9;
+      const ax = tris[o], ay = tris[o + 1], bx = tris[o + 3], by = tris[o + 4], cx = tris[o + 6], cy = tris[o + 7];
+      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+      if (d === 0) continue;
+      const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d;
+      const l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d;
+      const l3 = 1 - l1 - l2;
+      if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
+      const z = l1 * tris[o + 2] + l2 * tris[o + 5] + l3 * tris[o + 8];
+      if (z <= top && (best === null || z > best)) best = z;
+    }
+    return best;
+  };
+  return { below, triangles: n, bounds: { x0, y0, z0, x1, y1, z1 } };
+}
+
 // wallTriangle: true when a triangle is steep enough to block.
 export function isWall(t) {
   const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2];
@@ -129,7 +175,7 @@ export async function loadOutdoorCollision(zoneDir, { fetchJSON, fetchBuffer }, 
   if (cj.models.length !== pj.models.length) return null;
   const verts = new Float32Array(cb, 0, cj.vertexBytes / 4);
   const idx = new Uint32Array(cb, cj.vertexBytes);
-  const tris = [], cyls = [];
+  const tris = [], cyls = [], floors = [];
   for (const inst of pj.instances) {
     const m = cj.models[inst.m];
     if (!m) continue;
@@ -143,13 +189,40 @@ export async function loadOutdoorCollision(zoneDir, { fetchJSON, fetchBuffer }, 
           tri.push(p[0], p[2], p[1]);
         }
         if (isWall(tri)) tris.push(tri);
+        if (isFloor(tri)) floors.push(...tri);
       }
     } else if (m.r > 0) {
       const sc = inst.s || 1;
       cyls.push([inst.p[0], inst.p[1], m.r * sc, inst.p[2] - 50, inst.p[2] + 400]);
     }
   }
-  return new Collision(tris, cyls, [0, 0, extent, extent]);
+  const col = new Collision(tris, cyls, [0, 0, extent, extent]);
+  // A hull's upward faces are stood on: a bridge's deck, a house's floor.
+  col.floor = floors.length ? makeFloor(new Float32Array(floors)) : null;
+  return col;
+}
+
+// isFloor: true when a triangle is upright enough to stand on.
+export function isFloor(t) {
+  const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2];
+  const wx = t[6] - t[0], wy = t[7] - t[1], wz = t[8] - t[2];
+  const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+  const n = Math.hypot(nx, ny, nz);
+  return n > 0 && Math.abs(nz) / n >= FLOOR_NZ;
+}
+
+// withFloors is an outdoor ground standing on the scenery's floors as well as
+// the heightmap, as the server's Terrain does once it has them: given a height
+// to seek from, the highest of the two no more than a step above it. Without
+// a height it is the heightmap alone (what grass, rings and picking want).
+export function withFloors(heightAt, floor) {
+  if (!floor) return heightAt;
+  return (x, y, z) => {
+    const h = heightAt(x, y);
+    if (z === undefined || z === null) return h;
+    const f = floor.below(x, y, z);
+    return f !== null && f > h ? f : h;
+  };
 }
 
 // interiorCollision gathers the walls of a city or dungeon from its visible

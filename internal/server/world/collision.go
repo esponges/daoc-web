@@ -43,6 +43,10 @@ type Collision struct {
 	floorTris []tri
 	floorBins [][]int32
 	hasFloor  bool
+	// outdoor: the floors are bridge decks and house floors over a
+	// heightmap. They are stood on but do not close off sight, which
+	// outdoors stays walls, trunks and hills.
+	outdoor bool
 }
 
 // instance is a placed model, as props.json writes it.
@@ -289,8 +293,10 @@ func zoneDir(webData string, zone int) string {
 
 // LoadOutdoorCollision reads a zone's collision.json/bin (written by
 // propconv) and places every hull with props.json's instances. A model with
-// no hull but a trunk radius blocks as a cylinder. It returns nil if the zone
-// has no collision files: it then moves freely.
+// no hull but a trunk radius blocks as a cylinder. A hull's upward faces are
+// kept as floors too: a bridge's deck or a house's floor is stood on (see
+// Terrain.SetFloors). It returns nil if the zone has no collision files: it
+// then moves freely.
 func LoadOutdoorCollision(webData string, zone int, extent float64) *Collision {
 	dir := filepath.Join(zoneDir(webData, zone), "props")
 	cj, err := os.ReadFile(filepath.Join(dir, "collision.json"))
@@ -332,7 +338,7 @@ func LoadOutdoorCollision(webData string, zone int, extent float64) *Collision {
 		if m.NI > 0 {
 			for t := 0; t+2 < m.NI; t += 3 {
 				va, vb, vc := verts[m.V+int(idx(m.I+t))], verts[m.V+int(idx(m.I+t+1))], verts[m.V+int(idx(m.I+t+2))]
-				b.add(newTri(in.place(va), in.place(vb), in.place(vc)), false)
+				b.add(newTri(in.place(va), in.place(vb), in.place(vc)), true)
 			}
 		} else if m.R > 0 {
 			sc := in.S
@@ -344,7 +350,9 @@ func LoadOutdoorCollision(webData string, zone int, extent float64) *Collision {
 				zmin: float32(in.P[2]) - 50, zmax: float32(in.P[2]) + 400})
 		}
 	}
-	return b.build(0, 0, extent, extent)
+	c := b.build(0, 0, extent, extent)
+	c.outdoor = true
+	return c
 }
 
 // LoadInteriorGeometry gathers the floors and walls of a city or dungeon from
@@ -464,7 +472,7 @@ func (c *Collision) Sees(a, b [3]float64) bool {
 		}
 	}
 	gather(c.wallBins, false)
-	if c.hasFloor && math.Abs(a[2]-b[2]) > storeySep {
+	if !c.outdoor && c.hasFloor && math.Abs(a[2]-b[2]) > storeySep {
 		gather(c.floorBins, true)
 	}
 	return rules.Visible(a, b, s)

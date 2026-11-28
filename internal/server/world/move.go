@@ -67,7 +67,7 @@ func Step(g Ground, mv Mover, b *Body, k Keys) Motion {
 	m := Motion{}
 	held := k.Slow >= 1
 	if !held {
-		afloat := !b.Air && swimming(g, b.X, b.Y)
+		afloat := !b.Air && swimming(g, b.X, b.Y, b.Z)
 		b.Yaw += float64(k.Turn) * Turn * StepDT
 		fx, fy := math.Sin(b.Yaw), -math.Cos(b.Yaw)
 		rx, ry := math.Cos(b.Yaw), math.Sin(b.Yaw)
@@ -104,11 +104,12 @@ func Step(g Ground, mv Mover, b *Body, k Keys) Motion {
 	return m
 }
 
-// swimming says whether a body standing at (x, y) is in water deep enough to
-// swim in.
-func swimming(g Ground, x, y float64) bool {
+// swimming says whether a body at (x, y), feet at z, is in water deep enough
+// to swim in. The floor is sought from the surface or the feet, whichever is
+// higher: one on a bridge over the river stands on the deck, not in the water.
+func swimming(g Ground, x, y, z float64) bool {
 	surface, ok := g.WaterAt(x, y)
-	return ok && surface-g.GroundAt(x, y, surface) > rules.SwimDepth
+	return ok && surface-g.GroundAt(x, y, math.Max(surface, z)) > rules.SwimDepth
 }
 
 // vertical is the part of a step that moves a body up and down: it follows

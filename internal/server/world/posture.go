@@ -21,7 +21,7 @@ func (z *Zone) Sit(p *Player) {
 		p.errMsg("posture", "You cannot sit while riding.")
 	case p.Body.Air:
 		p.errMsg("posture", "You cannot sit in the air.")
-	case swimming(z.G, p.Body.X, p.Body.Y):
+	case swimming(z.G, p.Body.X, p.Body.Y, p.Body.Z):
 		p.errMsg("posture", "You cannot sit here: you are swimming.")
 	default:
 		p.seated, p.sprint = true, false
@@ -63,7 +63,7 @@ func (z *Zone) Sprint(p *Player) {
 		return
 	case p.seated:
 		p.errMsg("posture", "You cannot sprint while sitting.")
-	case swimming(z.G, p.Body.X, p.Body.Y):
+	case swimming(z.G, p.Body.X, p.Body.Y, p.Body.Z):
 		p.errMsg("posture", "You cannot sprint while swimming.")
 	case p.end <= 0:
 		p.errMsg("posture", "You are too tired to sprint.")
@@ -80,7 +80,7 @@ func (z *Zone) tickSprint(p *Player, moved bool) {
 	if !p.sprint {
 		return
 	}
-	if p.dead || p.seated || swimming(z.G, p.Body.X, p.Body.Y) {
+	if p.dead || p.seated || swimming(z.G, p.Body.X, p.Body.Y, p.Body.Z) {
 		p.sprint = false
 		z.effectsChanged(p)
 		return
@@ -103,7 +103,7 @@ func (z *Zone) posture(p *Player) string {
 		return "sit"
 	case p.Body.Air && (p.Body.Jumped || p.Body.PeakZ-p.Body.Z > airShown):
 		return "air"
-	case !p.Body.Air && swimming(z.G, p.Body.X, p.Body.Y):
+	case !p.Body.Air && swimming(z.G, p.Body.X, p.Body.Y, p.Body.Z):
 		return "swim"
 	}
 	return ""

@@ -36,7 +36,7 @@ export function stepBody(ground, b, k, mover = null) {
   const slow = k.slow || 0; // the share of speed a slow or hold takes away; 1 is held
   const held = slow >= 1;
   if (!held) {
-    const afloat = !b.air && swimming(ground, b.x, b.y);
+    const afloat = !b.air && swimming(ground, b.x, b.y, b.z);
     b.yaw += k.turn * TURN * STEP_DT;
     const fx = Math.sin(b.yaw), fy = -Math.cos(b.yaw);
     const rx = Math.cos(b.yaw), ry = Math.sin(b.yaw);
@@ -69,11 +69,13 @@ function waterAt(ground, x, y) {
 
 // isSwimming says whether a body standing at (x, y) floats: the water over it
 // is deeper than a swimmer's depth.
-export function isSwimming(ground, x, y) { return swimming(ground, x, y); }
+export function isSwimming(ground, x, y, z = -Infinity) { return swimming(ground, x, y, z); }
 
-function swimming(ground, x, y) {
+// The floor is sought from the surface or the feet, whichever is higher: on a
+// bridge over the river the deck is under the feet, not the water.
+function swimming(ground, x, y, z = -Infinity) {
   const surface = waterAt(ground, x, y);
-  return surface !== null && surface - ground.groundAt(x, y, surface) > SWIM_DEPTH;
+  return surface !== null && surface - ground.groundAt(x, y, Math.max(surface, z)) > SWIM_DEPTH;
 }
 
 // vertical is the part of a step that moves a body up and down, as

@@ -14,7 +14,7 @@ type sighted interface {
 func (z *Zone) canSee(ax, ay, az, bx, by, bz float64) bool {
 	a, b := rules.Eye([3]float64{ax, ay, az}), rules.Eye([3]float64{bx, by, bz})
 	if t, ok := z.G.(*Terrain); ok {
-		if rules.SegmentUnderGround(a, b, func(x, y float64) float64 { return t.GroundAt(x, y, 0) }) {
+		if rules.SegmentUnderGround(a, b, func(x, y float64) float64 { return t.Height(x, y) }) {
 			return false
 		}
 	}

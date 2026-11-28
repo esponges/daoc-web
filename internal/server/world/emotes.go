@@ -88,7 +88,7 @@ func (z *Zone) TryEmote(p *Player, cmd string) bool {
 	case p.Body.Air:
 		p.errMsg("emote", "You cannot do that in the air.")
 		return true
-	case swimming(z.G, p.Body.X, p.Body.Y):
+	case swimming(z.G, p.Body.X, p.Body.Y, p.Body.Z):
 		p.errMsg("emote", "You cannot do that while swimming.")
 		return true
 	}

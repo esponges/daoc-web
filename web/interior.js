@@ -12,7 +12,7 @@
 // for a floor.
 
 import { instancePoint } from './props.js';
-import { buildInteriorWalls, ledgeMover } from './collision.js';
+import { buildInteriorWalls, ledgeMover, makeFloor } from './collision.js';
 
 // A light from lights.csv: a warm torch reaching TORCH_RADIUS units.
 export const TORCH = [1.15, 0.78, 0.45];
@@ -20,7 +20,6 @@ export const TORCH_RADIUS = 700;
 
 // How far above the feet a floor may be and still be stepped up onto.
 export const STEP = 60;
-const BIN = 256;
 // A triangle counts as floor when its normal is within about 70° of up.
 const FLOOR_Z = 0.34;
 
@@ -61,47 +60,6 @@ export function buildFloor(manifest, raw) {
     }
   });
   return makeFloor(new Float32Array(tris));
-}
-
-function makeFloor(tris) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  const n = tris.length / 9;
-  for (let i = 0; i < n * 3; i++) {
-    x0 = Math.min(x0, tris[i * 3]); x1 = Math.max(x1, tris[i * 3]);
-    y0 = Math.min(y0, tris[i * 3 + 1]); y1 = Math.max(y1, tris[i * 3 + 1]);
-    z0 = Math.min(z0, tris[i * 3 + 2]); z1 = Math.max(z1, tris[i * 3 + 2]);
-  }
-  const w = Math.max(1, Math.ceil((x1 - x0) / BIN) + 1), h = Math.max(1, Math.ceil((y1 - y0) / BIN) + 1);
-  const bins = Array.from({ length: w * h }, () => []);
-  for (let t = 0; t < n; t++) {
-    const o = t * 9;
-    const tx0 = Math.min(tris[o], tris[o + 3], tris[o + 6]), tx1 = Math.max(tris[o], tris[o + 3], tris[o + 6]);
-    const ty0 = Math.min(tris[o + 1], tris[o + 4], tris[o + 7]), ty1 = Math.max(tris[o + 1], tris[o + 4], tris[o + 7]);
-    for (let j = Math.floor((ty0 - y0) / BIN); j <= Math.floor((ty1 - y0) / BIN); j++) {
-      for (let i = Math.floor((tx0 - x0) / BIN); i <= Math.floor((tx1 - x0) / BIN); i++) bins[j * w + i].push(t);
-    }
-  }
-  // The highest floor under (x, y) at or below fromZ + STEP, or null.
-  const below = (x, y, fromZ) => {
-    const i = Math.floor((x - x0) / BIN), j = Math.floor((y - y0) / BIN);
-    if (i < 0 || j < 0 || i >= w || j >= h) return null;
-    let best = null;
-    const top = fromZ + STEP;
-    for (const t of bins[j * w + i]) {
-      const o = t * 9;
-      const ax = tris[o], ay = tris[o + 1], bx = tris[o + 3], by = tris[o + 4], cx = tris[o + 6], cy = tris[o + 7];
-      const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
-      if (d === 0) continue;
-      const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d;
-      const l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d;
-      const l3 = 1 - l1 - l2;
-      if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
-      const z = l1 * tris[o + 2] + l2 * tris[o + 5] + l3 * tris[o + 8];
-      if (z <= top && (best === null || z > best)) best = z;
-    }
-    return best;
-  };
-  return { below, triangles: n, bounds: { x0, y0, z0, x1, y1, z1 } };
 }
 
 // spawnAt finds where to stand at an entrance: on the floor under the

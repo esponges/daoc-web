@@ -22,7 +22,7 @@ import { createParticles } from './particles.js';
 import { createSpellFx, createDirector, bonePoint } from './spellfx.js';
 import { loadInterior } from './interior.js';
 import { NetClient } from './net.js';
-import { loadOutdoorCollision } from './collision.js';
+import { loadOutdoorCollision, withFloors } from './collision.js';
 import { createRemote, eventAnim, postureFor, combatStance } from './remote.js';
 import { candidates, skinFor } from './race.js';
 import { createUI, conColor, money } from './ui.js';
@@ -736,14 +736,16 @@ async function main() {
   const world = man.kind
     ? await loadInterior(man, ZONE, { fetchJSON, fetchBuffer })
     : await loadOutdoor(gl, man);
+  // Prediction walks into the same trees and walls the server's player does,
+  // and stands on the same bridge decks and house floors.
+  let outdoorCol = null;
+  if (net && world.kind === 'outdoor') {
+    outdoorCol = await loadOutdoorCollision(ZONE, { fetchJSON, fetchBuffer }, 65536).catch(() => null);
+    if (outdoorCol && outdoorCol.floor) world.groundAt = withFloors(world.groundAt, outdoorCol.floor);
+  }
   const { cell, grid, extent, groundAt, isWet } = world;
   groundFn = world.groundAt; clampFn = world.clamp; waterFn = world.waterAt || (() => null);
-  // Prediction walks into the same trees and walls the server's player does.
-  if (net) {
-    net.mover = world.kind === 'outdoor'
-      ? await loadOutdoorCollision(ZONE, { fetchJSON, fetchBuffer }, 65536).catch(() => null)
-      : world.mover || null;
-  }
+  if (net) net.mover = world.kind === 'outdoor' ? outdoorCol : world.mover || null;
   if (world.kind !== 'outdoor') setInteriorLight();
   const SPAWN = world.spawn;
 

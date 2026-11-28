@@ -112,6 +112,9 @@ func (w *World) zoneLocked(id int) (*Zone, error) {
 	if w.Collision != nil {
 		mv = w.Collision(w.WebData, id)
 	}
+	if c, ok := mv.(*Collision); ok && g != nil {
+		g.SetFloors(c) // bridges and house floors stand over the heightmap
+	}
 	if im, ok := ground.(Mover); ok && mv == nil {
 		mv = im
 	}

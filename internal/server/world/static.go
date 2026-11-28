@@ -38,6 +38,16 @@ type Terrain struct {
 	extent  float64
 	Heights []uint16
 	wet     []wetBox
+	// floors are the walkable tops of the zone's scenery: a bridge's deck, a
+	// house's floor. Nil until SetFloors; the heightmap alone answers then.
+	floors *Collision
+}
+
+// SetFloors lets the scenery's floors stand above the heightmap.
+func (t *Terrain) SetFloors(c *Collision) {
+	if c != nil && c.hasFloor {
+		t.floors = c
+	}
 }
 
 type wetBox struct{ x0, x1, y0, y1, h float64 }
@@ -113,9 +123,22 @@ func (t *Terrain) h(x, y int) float64 {
 	return float64(t.Heights[y*t.Grid+x])
 }
 
-// GroundAt interpolates across the same two triangles per cell the viewer
-// draws (split along the (x+1,y)-(x,y+1) diagonal).
-func (t *Terrain) GroundAt(wx, wy, _ float64) float64 {
+// GroundAt is the heightmap, or a scenery floor over it no more than a step
+// above z: a walker on a bridge stands on its deck, one under it on the
+// ground below.
+func (t *Terrain) GroundAt(wx, wy, z float64) float64 {
+	h := t.Height(wx, wy)
+	if t.floors != nil {
+		if f, ok := t.floors.FloorBelow(wx, wy, z); ok && f > h {
+			return f
+		}
+	}
+	return h
+}
+
+// Height interpolates the heightmap across the same two triangles per cell
+// the viewer draws (split along the (x+1,y)-(x,y+1) diagonal).
+func (t *Terrain) Height(wx, wy float64) float64 {
 	fx, fy := wx/t.Cell, wy/t.Cell
 	x0, y0 := math.Floor(fx), math.Floor(fy)
 	tx, ty := fx-x0, fy-y0
@@ -130,7 +153,7 @@ func (t *Terrain) GroundAt(wx, wy, _ float64) float64 {
 // IsWet is inside a lake's box and below its surface.
 func (t *Terrain) IsWet(x, y float64) bool {
 	for _, b := range t.wet {
-		if x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && t.GroundAt(x, y, 0) < b.h {
+		if x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && t.Height(x, y) < b.h {
 			return true
 		}
 	}
@@ -140,7 +163,7 @@ func (t *Terrain) IsWet(x, y float64) bool {
 // WaterAt is the surface of the lake over (x, y), if there is one.
 func (t *Terrain) WaterAt(x, y float64) (float64, bool) {
 	for _, b := range t.wet {
-		if x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && t.GroundAt(x, y, 0) < b.h {
+		if x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && t.Height(x, y) < b.h {
 			return b.h, true
 		}
 	}
