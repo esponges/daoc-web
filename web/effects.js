@@ -35,6 +35,24 @@ export const EFFECT_KINDS = {
   mezdur: { label: 'z', colour: '#6a4a8f', title: 'mesmerizes are shorter' },
 };
 
+// EFFECT_ICON is the picture on the install's spell sheets (spl_0 to spl_400)
+// drawn for an effect of each kind when the stock interface is converted, as
+// spells and styles are drawn by kind: the imported icon numbers do not match
+// this install's sheets (see CLAUDE.md). Each was picked by eye; a sheet's
+// number is its first icon's, add the cell's place (row * 10 + column).
+export const EFFECT_ICON = {
+  dot: 97, slow: 351, stun: 6, mez: 5, proc: 250, buff: 20, dmgadd: 86, speed: 207,
+  regen: 21, resist: 423, sick: 138, haste: 89, shield: 71, endregen: 41, powregen: 31,
+  debuff: 70, resdebuff: 431, combatslow: 189, disease: 74, nearsight: 280, fatigue: 50,
+  bladeturn: 81, ablative: 120, absorb: 101, camouflage: 7, stealth: 7, mezdur: 15,
+};
+
+// effectIcon is the icon number for an effect kind: its own, or the plain
+// buff or debuff picture for a kind not listed.
+export function effectIcon(kind) {
+  return EFFECT_ICON[kind] ?? (HARMFUL_KINDS.has(kind) ? EFFECT_ICON.debuff : EFFECT_ICON.buff);
+}
+
 // The kinds that harm whoever holds them: their badge is framed in red, the
 // others in gold.
 export const HARMFUL_KINDS = new Set(['dot', 'slow', 'stun', 'mez', 'debuff', 'resdebuff', 'combatslow', 'disease', 'nearsight', 'fatigue', 'sick']);

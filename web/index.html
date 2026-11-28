@@ -73,6 +73,15 @@
   #effects .fx span, .pet-fx .fx span {
     position: absolute; left: 0; right: 0; bottom: -1px; font: 9px/10px ui-monospace, monospace; font-weight: normal;
   }
+  /* With the stock interface: the spell sheet's picture, framed, the time left under it. */
+  #effects { gap: 4px 3px; }
+  #effects .fx.icon {
+    width: 32px; height: 32px; border-width: 1px; border-radius: 2px; margin-bottom: 11px;
+    box-shadow: 0 0 0 1px #000, 0 1px 3px rgba(0,0,0,.7); background: #000;
+  }
+  #effects .fx.icon span {
+    bottom: -12px; left: -6px; right: -6px; font: bold 10px/11px sans-serif; color: #f2e6c0;
+  }
   @media (max-width: 760px) {
     #fight { flex-direction: column; gap: 6px; bottom: 10px; }
     #log { bottom: 140px; }

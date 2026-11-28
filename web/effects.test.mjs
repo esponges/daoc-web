@@ -1,6 +1,6 @@
 // node web/effects.test.mjs
 import assert from 'node:assert/strict';
-import { effectRows, effectChangeLines, spellLine, castLine, clock, releaseLine, EFFECT_KINDS } from './effects.js';
+import { effectRows, effectChangeLines, spellLine, castLine, clock, releaseLine, EFFECT_KINDS, EFFECT_ICON, effectIcon, HARMFUL_KINDS } from './effects.js';
 
 // Rows: drawn by kind, counting down from when the message arrived.
 const fx = { at: 10, list: [{ nm: 'Shroud of Doubt', k: 'slow', ic: 10082, left: 5, of: 5 }, { nm: 'Mind Agony', k: 'dot', ic: 4427, left: 70, of: 70 }] };
@@ -100,4 +100,17 @@ console.log('ok: resurrection sickness and the release timer');
   const r = effectRows({ at: 0, list: [{ nm: 'Guardian\'s Lesser Ward', k: 'buff', left: 0, of: 0, cc: true }, { nm: 'Might', k: 'buff', left: 20, of: 60 }] }, 0);
   assert.deepEqual(r.map((x) => x.text), ['', '20s']);
   console.log('ok: a buff held by concentration shows no time');
+}
+{
+  // Every kind the badges know has a picture on the spell sheets (0 to 499).
+  for (const k of Object.keys(EFFECT_KINDS)) {
+    const n = effectIcon(k);
+    assert.ok(Number.isInteger(n) && n >= 0 && n < 500, k + ' has a spell-sheet icon');
+    assert.equal(n, EFFECT_ICON[k], k + ' has its own icon');
+  }
+  assert.equal(effectIcon('newharm'), EFFECT_ICON.buff, 'an unknown kind is drawn as a buff');
+  HARMFUL_KINDS.add('newharm');
+  assert.equal(effectIcon('newharm'), EFFECT_ICON.debuff, 'an unknown harmful kind as a debuff');
+  HARMFUL_KINDS.delete('newharm');
+  console.log('ok: every effect kind has a spell-sheet icon');
 }

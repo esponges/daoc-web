@@ -28,8 +28,8 @@ import { candidates, skinFor } from './race.js';
 import { createUI, conColor, money } from './ui.js';
 import { ownCastLine } from './spells.js';
 import { eventLine, conColour } from './sheet.js';
-import { effectRows, effectChangeLines, spellLine, castLine, petLine, petNames } from './effects.js';
-import { loadUI, registerFonts } from './uiwin.js';
+import { effectRows, effectIcon, effectChangeLines, spellLine, castLine, petLine, petNames } from './effects.js';
+import { loadUI, registerFonts, icon } from './uiwin.js';
 import { torchStrength, torchLights, nearestLights, savedTorch, saveTorch } from './torch.js';
 
 // The game's typeface for page text (the zone picker, names over heads), when
@@ -918,10 +918,17 @@ async function main() {
     const drawFx = () => {
       fxEl.replaceChildren(...effectRows(net.effects, net.now()).map((r) => {
         const b = document.createElement('div');
-        b.className = 'fx ' + (r.harmful ? 'bad' : 'good');
+        b.className = 'fx ' + (r.harmful ? 'bad' : 'good') + (stock ? ' icon' : '');
         b.title = r.title;
-        b.style.background = r.colour;
-        b.textContent = r.label;
+        if (stock) {
+          // The spell sheet's picture for the kind, as the quickbar draws spells.
+          const pic = icon(document, stock, effectIcon(r.kind));
+          pic.style.position = 'absolute';
+          b.append(pic);
+        } else {
+          b.style.background = r.colour;
+          b.textContent = r.label;
+        }
         const t = document.createElement('span');
         t.textContent = r.text;
         b.append(t);
