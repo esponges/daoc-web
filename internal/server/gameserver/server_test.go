@@ -511,3 +511,23 @@ func TestCreateCharacterAppearance(t *testing.T) {
 		t.Error("the refused look made a character")
 	}
 }
+
+// The administrator is the test account and is not held to the
+// four-character cap.
+func TestAdminPassesCharacterCap(t *testing.T) {
+	ts, c, _ := testServer(t)
+	login(t, ts, c)
+	for _, n := range []string{"Firstone", "Secondone", "Thirdone", "Fourthone", "Fifthone"} {
+		createChar(t, ts, c, n)
+	}
+	r, err := c.Get(ts.URL + "/api/me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Body.Close()
+	var me struct{ Max int }
+	json.NewDecoder(r.Body).Decode(&me)
+	if me.Max != AdminMaxCharacters {
+		t.Errorf("admin max: %d, want %d", me.Max, AdminMaxCharacters)
+	}
+}

@@ -34,6 +34,17 @@ type Server struct {
 // MaxCharacters is how many characters one account may keep.
 const MaxCharacters = 4
 
+// AdminMaxCharacters is the administrator's cap: the admin account is the
+// test account, so it keeps many more.
+const AdminMaxCharacters = 50
+
+func maxChars(sess *auth.Session) int {
+	if sess.Admin {
+		return AdminMaxCharacters
+	}
+	return MaxCharacters
+}
+
 // Handler builds the routes.
 func (s *Server) Handler() http.Handler {
 	if s.Log == nil {
@@ -135,7 +146,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request, sess *auth.Session) 
 	for _, a := range world.Archetypes {
 		arch = append(arch, map[string]any{"key": a.ID, "label": a.Label, "race": a.Race})
 	}
-	writeJSON(w, map[string]any{"name": acct.Name, "admin": sess.Admin, "characters": out, "archetypes": arch, "max": MaxCharacters})
+	writeJSON(w, map[string]any{"name": acct.Name, "admin": sess.Admin, "characters": out, "archetypes": arch, "max": maxChars(sess)})
 }
 
 func (s *Server) characters(w http.ResponseWriter, r *http.Request, sess *auth.Session) {
@@ -166,7 +177,7 @@ func (s *Server) characters(w http.ResponseWriter, r *http.Request, sess *auth.S
 		return
 	}
 	list, _ := s.Store.Characters(sess.AccountID)
-	if len(list) >= MaxCharacters {
+	if len(list) >= maxChars(sess) {
 		http.Error(w, "you have the most characters allowed", http.StatusConflict)
 		return
 	}
