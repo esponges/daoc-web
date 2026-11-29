@@ -122,6 +122,9 @@ func newNPC(sp Spawn, cat *Catalog, rng *rand.Rand) *NPC {
 	}
 	n.Scale = 1
 	n.Kind = npcKind(sp.ClassType)
+	if _, ok := importer.NotClassicStock[sp.ItemsList]; ok && n.Kind == KindMerchant {
+		n.Kind = KindNotClassic
+	}
 	if n.Guard = isGuard(sp.ClassType); n.Guard {
 		n.guardRange = float64(sp.AggroRange)
 		if n.guardRange <= 0 {
@@ -241,7 +244,11 @@ func (n *NPC) stepToward(z *Zone, tx, ty, speed float64) float64 {
 	if z.G.IsWet(nx, ny) && !z.G.IsWet(n.Body.X, n.Body.Y) {
 		return -1
 	}
-	if z.Mv != nil {
+	if k, ok := z.Mv.(interface {
+		SlideKeep(x0, y0, x1, y1, z float64) (float64, float64)
+	}); ok {
+		nx, ny = k.SlideKeep(n.Body.X, n.Body.Y, nx, ny, n.Body.Z) // a creature keeps to its storey
+	} else if z.Mv != nil {
 		nx, ny = z.Mv.Slide(n.Body.X, n.Body.Y, nx, ny, n.Body.Z)
 	}
 	moved := math.Hypot(nx-n.Body.X, ny-n.Body.Y)

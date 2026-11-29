@@ -18,7 +18,10 @@ Midgard (regions 100, 101, 151): 29932 placements
   battlegrounds          5, none implemented
   quests not classic     81 (an XP Item collection quest: an NPC pays experience for a creature's drop)
   levelling gear         0 gaps in 10 bands
-  rules: 27 documented, 66 reference, 58 provisional (44 searched, no source)
+  later servers' stock   15 lists, 5 merchants (not classic)
+  towns                  13 of 22 ready
+  interior creatures     2764 of 3859 creatures on a floor at their height, in 13 interiors
+  rules: 27 documented, 67 reference, 59 provisional (44 searched, no source)
 ```
 
 ## Creature spell types
@@ -305,6 +308,77 @@ Midgard merchants (placements) selling Warrior gear in each five-level band. **n
 | 41-45 | 2* | 2* | 2* | 2* | 2* | 2* | 8* | 5* | 1* |
 | 46-50 | 2* | 2* | 2* | 2* | 2* | 2* | 8* | 5* | 1* |
 
+## Later servers' stock lists
+
+Merchants that are plain merchants by class but sell a later server's stock; they answer with the not-classic line.
+
+| list | merchants | why |
+| --- | --- | --- |
+| OrbsAlbionArmor | 0 | an Atlas orb shop: a later server's currency |
+| OrbsAlbionMagical | 0 | an Atlas orb shop: a later server's currency |
+| OrbsAlbionWeapons | 0 | an Atlas orb shop: a later server's currency |
+| OrbsHiberniaArmor | 0 | an Atlas orb shop: a later server's currency |
+| OrbsHiberniaMagical | 0 | an Atlas orb shop: a later server's currency |
+| OrbsHiberniaWeapons | 0 | an Atlas orb shop: a later server's currency |
+| OrbsMidgardArmor | 1 | an Atlas orb shop: a later server's currency |
+| OrbsMidgardMagical | 1 | an Atlas orb shop: a later server's currency |
+| OrbsMidgardWeapons | 1 | an Atlas orb shop: a later server's currency |
+| OrbsRespec | 0 | an Atlas orb shop: a later server's currency |
+| Orbshiberniaweapons | 0 | an Atlas orb shop: a later server's currency |
+| WorldAlbionMerchant | 0 | an Atlas server shop: dungeon drops sold over the counter |
+| WorldHiberniaMerchant | 0 | an Atlas server shop: dungeon drops sold over the counter |
+| WorldMidgardMerchant | 1 | an Atlas server shop: dungeon drops sold over the counter |
+| launch_rewards_merchant | 1 | a launch-reward merchant of a later server |
+
+## Towns
+
+Midgard's towns, found from the world store's bind points and service NPCs, and whether each is ready to play (openspec `town-readiness`).
+
+| town | zone | services | bind points | ready |
+| --- | --- | --- | --- | --- |
+| Haggerfel | Vale of Mularn | 24 | 1 | yes |
+| Mularn | Vale of Mularn | 25 | 2 | no: 1 services off the ground |
+| Fort Veldon | Vale of Mularn | 14 | 0 | no: no bind point |
+| Svasud Faste | Vale of Mularn | 0 | 1 | yes |
+| East Svealand (4011, 22855) | East Svealand | 14 | 1 | yes |
+| Audliten | East Svealand | 12 | 0 | no: no bind point |
+| East Svealand (4418, 52770) | East Svealand | 10 | 0 | no: no bind point |
+| Vasudheim | East Svealand | 28 | 1 | yes |
+| Huginfel | West Svealand | 21 | 3 | yes |
+| Nalliten | Gotar | 8 | 0 | no: no bind point |
+| Fort Atla | Gotar | 43 | 1 | yes |
+| Galplen | Myrkwood Forest | 27 | 1 | yes |
+| Gna Faste | Myrkwood Forest | 11 | 0 | no: no bind point; walled in: no walk from it gets 600 units away |
+| West Skona | Skona Ravine | 1 | 2 | yes |
+| Svasud Faste | Uppland | 6 | 1 | no: walled in: no walk from it gets 600 units away |
+| Malmohus (54722, 11898) | Malmohus | 0 | 1 | yes |
+| Jordheim | Jordheim | 97 | 1 | yes |
+| Aegir's Landing (44941, 44220) | Aegir's Landing | 44 | 1 | no: 38 services off the ground |
+| Dyrfjell | Aegir's Landing | 17 | 1 | yes |
+| Bjarken | Gripklosa Mountains | 27 | 3 | yes |
+| Hagall | Faraheim | 31 | 1 | yes |
+| Knarr | Munin Sound | 22 | 1 | no: 2 services off the ground |
+
+## Creatures in the interiors
+
+Spawns with a floor within 60 units of their height; the rest keep their imported height, where the converted layout leaves a piece out.
+
+| interior | spawns | on a floor | without | aligned |
+| --- | --- | --- | --- | --- |
+| Jordheim | 200 | 189 | 11 | yes |
+| Spindelhalla | 433 | 420 | 13 | yes |
+| Vendo Caverns | 170 | 147 | 23 | yes |
+| Varulvhamn | 487 | 368 | 119 | yes |
+| Cursed Tomb | 221 | 199 | 22 | yes |
+| Nisse's Lair | 368 | 200 | 168 | yes |
+| Nyttheim | 0 | 0 | 0 | yes |
+| Trollheim | 1087 | 558 | 529 | yes |
+| Tuscaran Glacier | 384 | 263 | 121 | yes |
+| Iarnvidiur's Lair | 509 | 420 | 89 | yes |
+| Midgard's Darkspire | 0 | 0 | 0 | yes |
+| Midgard's Glashtin Forges | 0 | 0 | 0 | yes |
+| Midgard's Abandoned Mines | 0 | 0 | 0 | yes |
+
 ## Rules
 
 | rule | status |
@@ -401,6 +475,7 @@ Midgard merchants (placements) selling Warrior gear in each five-level band. **n
 | melee.style-cost | reference |
 | melee.style-damage | documented |
 | melee.style-spell | reference |
+| melee.style-weapon | reference |
 | melee.swing-speed | documented |
 | melee.weapon-proc | reference |
 | melee.weapon-skill | reference |
@@ -414,6 +489,7 @@ Midgard merchants (placements) selling Warrior gear in each five-level band. **n
 | power.cost | reference |
 | power.pool | reference |
 | power.regen | provisional |
+| quitting.delay | provisional |
 | resting.seated | provisional |
 | rez.sickness | reference |
 | rez.spare | documented |

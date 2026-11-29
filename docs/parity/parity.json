@@ -2296,6 +2296,10 @@
       "status": "reference"
     },
     {
+      "id": "melee.style-weapon",
+      "status": "reference"
+    },
+    {
       "id": "melee.swing-speed",
       "status": "documented"
     },
@@ -2349,6 +2353,10 @@
     {
       "searched": true,
       "id": "power.regen",
+      "status": "provisional"
+    },
+    {
+      "id": "quitting.delay",
       "status": "provisional"
     },
     {
@@ -2548,8 +2556,8 @@
   ],
   "rulesByStatus": {
     "documented": 27,
-    "provisional": 58,
-    "reference": 66
+    "provisional": 59,
+    "reference": 67
   },
   "rulesSearched": 44,
   "placements": 29932,
@@ -2803,6 +2811,397 @@
         "shield": true,
         "studded": true
       }
+    }
+  ],
+  "notClassicStock": [
+    {
+      "name": "OrbsAlbionArmor",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsAlbionMagical",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsAlbionWeapons",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsHiberniaArmor",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsHiberniaMagical",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsHiberniaWeapons",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsMidgardArmor",
+      "uses": 1,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsMidgardMagical",
+      "uses": 1,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsMidgardWeapons",
+      "uses": 1,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "OrbsRespec",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "Orbshiberniaweapons",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas orb shop: a later server's currency"
+    },
+    {
+      "name": "WorldAlbionMerchant",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas server shop: dungeon drops sold over the counter"
+    },
+    {
+      "name": "WorldHiberniaMerchant",
+      "uses": 0,
+      "implemented": false,
+      "notClassic": "an Atlas server shop: dungeon drops sold over the counter"
+    },
+    {
+      "name": "WorldMidgardMerchant",
+      "uses": 1,
+      "implemented": false,
+      "notClassic": "an Atlas server shop: dungeon drops sold over the counter"
+    },
+    {
+      "name": "launch_rewards_merchant",
+      "uses": 1,
+      "implemented": false,
+      "notClassic": "a launch-reward merchant of a later server"
+    }
+  ],
+  "towns": [
+    {
+      "name": "Haggerfel",
+      "zone": 100,
+      "zoneName": "Vale of Mularn",
+      "services": 24,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Mularn",
+      "zone": 100,
+      "zoneName": "Vale of Mularn",
+      "services": 25,
+      "binds": 2,
+      "ready": false,
+      "reasons": [
+        "1 services off the ground"
+      ]
+    },
+    {
+      "name": "Fort Veldon",
+      "zone": 100,
+      "zoneName": "Vale of Mularn",
+      "services": 14,
+      "binds": 0,
+      "ready": false,
+      "reasons": [
+        "no bind point"
+      ]
+    },
+    {
+      "name": "Svasud Faste",
+      "zone": 100,
+      "zoneName": "Vale of Mularn",
+      "services": 0,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "East Svealand (4011, 22855)",
+      "zone": 101,
+      "zoneName": "East Svealand",
+      "services": 14,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Audliten",
+      "zone": 101,
+      "zoneName": "East Svealand",
+      "services": 12,
+      "binds": 0,
+      "ready": false,
+      "reasons": [
+        "no bind point"
+      ]
+    },
+    {
+      "name": "East Svealand (4418, 52770)",
+      "zone": 101,
+      "zoneName": "East Svealand",
+      "services": 10,
+      "binds": 0,
+      "ready": false,
+      "reasons": [
+        "no bind point"
+      ]
+    },
+    {
+      "name": "Vasudheim",
+      "zone": 101,
+      "zoneName": "East Svealand",
+      "services": 28,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Huginfel",
+      "zone": 102,
+      "zoneName": "West Svealand",
+      "services": 21,
+      "binds": 3,
+      "ready": true
+    },
+    {
+      "name": "Nalliten",
+      "zone": 103,
+      "zoneName": "Gotar",
+      "services": 8,
+      "binds": 0,
+      "ready": false,
+      "reasons": [
+        "no bind point"
+      ]
+    },
+    {
+      "name": "Fort Atla",
+      "zone": 103,
+      "zoneName": "Gotar",
+      "services": 43,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Galplen",
+      "zone": 105,
+      "zoneName": "Myrkwood Forest",
+      "services": 27,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Gna Faste",
+      "zone": 105,
+      "zoneName": "Myrkwood Forest",
+      "services": 11,
+      "binds": 0,
+      "ready": false,
+      "reasons": [
+        "no bind point",
+        "walled in: no walk from it gets 600 units away"
+      ]
+    },
+    {
+      "name": "West Skona",
+      "zone": 106,
+      "zoneName": "Skona Ravine",
+      "services": 1,
+      "binds": 2,
+      "ready": true
+    },
+    {
+      "name": "Svasud Faste",
+      "zone": 111,
+      "zoneName": "Uppland",
+      "services": 6,
+      "binds": 1,
+      "ready": false,
+      "reasons": [
+        "walled in: no walk from it gets 600 units away"
+      ]
+    },
+    {
+      "name": "Malmohus (54722, 11898)",
+      "zone": 116,
+      "zoneName": "Malmohus",
+      "services": 0,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Jordheim",
+      "zone": 120,
+      "zoneName": "Jordheim",
+      "services": 97,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Aegir's Landing (44941, 44220)",
+      "zone": 151,
+      "zoneName": "Aegir's Landing",
+      "services": 44,
+      "binds": 1,
+      "ready": false,
+      "reasons": [
+        "38 services off the ground"
+      ]
+    },
+    {
+      "name": "Dyrfjell",
+      "zone": 151,
+      "zoneName": "Aegir's Landing",
+      "services": 17,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Bjarken",
+      "zone": 152,
+      "zoneName": "Gripklosa Mountains",
+      "services": 27,
+      "binds": 3,
+      "ready": true
+    },
+    {
+      "name": "Hagall",
+      "zone": 154,
+      "zoneName": "Faraheim",
+      "services": 31,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Knarr",
+      "zone": 155,
+      "zoneName": "Munin Sound",
+      "services": 22,
+      "binds": 1,
+      "ready": false,
+      "reasons": [
+        "2 services off the ground"
+      ]
+    }
+  ],
+  "interiors": [
+    {
+      "zone": 120,
+      "name": "Jordheim",
+      "spawns": 200,
+      "onFloor": 189,
+      "aligned": true
+    },
+    {
+      "zone": 125,
+      "name": "Spindelhalla",
+      "spawns": 433,
+      "onFloor": 420,
+      "aligned": true
+    },
+    {
+      "zone": 126,
+      "name": "Vendo Caverns",
+      "spawns": 170,
+      "onFloor": 147,
+      "aligned": true
+    },
+    {
+      "zone": 127,
+      "name": "Varulvhamn",
+      "spawns": 487,
+      "onFloor": 368,
+      "aligned": true
+    },
+    {
+      "zone": 128,
+      "name": "Cursed Tomb",
+      "spawns": 221,
+      "onFloor": 199,
+      "aligned": true
+    },
+    {
+      "zone": 129,
+      "name": "Nisse's Lair",
+      "spawns": 368,
+      "onFloor": 200,
+      "aligned": true
+    },
+    {
+      "zone": 149,
+      "name": "Nyttheim",
+      "spawns": 0,
+      "onFloor": 0,
+      "aligned": true
+    },
+    {
+      "zone": 150,
+      "name": "Trollheim",
+      "spawns": 1087,
+      "onFloor": 558,
+      "aligned": true
+    },
+    {
+      "zone": 160,
+      "name": "Tuscaran Glacier",
+      "spawns": 384,
+      "onFloor": 263,
+      "aligned": true
+    },
+    {
+      "zone": 161,
+      "name": "Iarnvidiur's Lair",
+      "spawns": 509,
+      "onFloor": 420,
+      "aligned": true
+    },
+    {
+      "zone": 188,
+      "name": "Midgard's Darkspire",
+      "spawns": 0,
+      "onFloor": 0,
+      "aligned": true
+    },
+    {
+      "zone": 189,
+      "name": "Midgard's Glashtin Forges",
+      "spawns": 0,
+      "onFloor": 0,
+      "aligned": true
+    },
+    {
+      "zone": 226,
+      "name": "Midgard's Abandoned Mines",
+      "spawns": 0,
+      "onFloor": 0,
+      "aligned": true
     }
   ]
 }

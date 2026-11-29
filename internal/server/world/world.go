@@ -294,6 +294,14 @@ func (z *Zone) join(p *Player) {
 	}
 	x, y := z.G.Clamp(c.X, c.Y)
 	p.Body = Body{X: x, Y: y, Z: z.G.GroundAt(x, y, c.Z), Yaw: float64(c.Heading) / 1000}
+	if in, ok := z.G.(*Interior); ok && in.col != nil {
+		// indoors, an arrival that would be stuck stands at its landing, and
+		// one over a hole on the nearest floor
+		if nx, ny, nz, moved := in.Arrive(x, y, c.Z); moved {
+			w.Log("%s arrived off the floor in zone %d at (%.0f, %.0f, %.0f); set on the floor at (%.0f, %.0f, %.0f)", c.Name, z.ID, x, y, c.Z, nx, ny, nz)
+			p.Body.X, p.Body.Y, p.Body.Z = nx, ny, nz
+		}
+	}
 	z.settleBind(p)
 	if prepareCharacter(c) {
 		if err := w.Store.Save(c); err != nil {
@@ -610,7 +618,7 @@ func (w *World) GM(p *Player, line string) {
 	}
 	f := strings.Fields(line)
 	if len(f) == 0 {
-		say("gm: goto <zone> | tp <x> <y> | level <n> | heal | give <item> [n] | money <gold> | speed <x> | kill | where")
+		say("gm: goto <zone> | tp <x> <y> [z] | level <n> | heal | give <item> [n] | money <gold> | speed <x> | kill | where")
 		return
 	}
 	num := func(i int) (float64, bool) {
@@ -642,11 +650,26 @@ func (w *World) GM(p *Player, line string) {
 		x, ok1 := num(1)
 		y, ok2 := num(2)
 		if !ok1 || !ok2 {
-			say("tp <x> <y> in zone units")
+			say("tp <x> <y> [z] in zone units")
 			return
 		}
 		x, y = z.G.Clamp(x, y)
-		p.Body = Body{X: x, Y: y, Z: z.G.GroundAt(x, y, 0), Yaw: p.Body.Yaw}
+		h, given := num(3)
+		was := p.Body.Z
+		if !given {
+			h = 0
+		}
+		p.Body = Body{X: x, Y: y, Z: z.G.GroundAt(x, y, h), Yaw: p.Body.Yaw}
+		if in, ok := z.G.(*Interior); ok && in.col != nil {
+			// indoors the floor is sought from the height given, or the
+			// player's own: from 0 it is under the city
+			if !given {
+				h = was
+			}
+			if nx, ny, nz, _, found := in.Settle(x, y, h); found {
+				p.Body.X, p.Body.Y, p.Body.Z = nx, ny, nz
+			}
+		}
 		p.correct = true
 	case "level":
 		v, ok := num(1)

@@ -60,7 +60,7 @@ the figures are checked against `docs/parity/parity.json` by `go test ./cmd/pari
 | Relics | 0 of 6 |
 | Battlegrounds | 0 of 5 |
 | Levelling gear | 0 gaps in 10 five-level bands (31 to 50 is the project's added stock) |
-| Rules | 27 documented, 66 reference, 58 provisional (44 searched, no source) |
+| Rules | 27 documented, 67 reference, 59 provisional (44 searched, no source) |
 
 So: the solo-and-small-group player-versus-environment loop works, for all twelve of
 Midgard's classes (trainers teach them), with pets and charm, bows, stealth,
@@ -110,6 +110,9 @@ done
 # the world's population, from the community database (see below)
 git clone https://github.com/OpenDAoC/OpenDAoC-Database server/data/community
 go run ./cmd/dbimport                          # writes server/data/world.db
+# Jordheim and the dungeons, aligned to the import above (run again after a re-import,
+# or just align: go run ./cmd/interiorconv -align -zone N)
+go run ./cmd/worldconv -only interiors
 # how spells look: the effects those spells use (needs the import above; see docs/formats.md)
 go run ./cmd/effectconv                       # writes web/data/effects/
 # the pets the summon spells make (Spiritmaster, Bonedancer, Hunter) use models too:
@@ -246,7 +249,9 @@ interpolated.
   for money.
 - **Binding.** A character is bound at their start, and `/bind` beside a
   bindstone of their realm binds them there. A character saved before binding
-  is bound at the bindstone nearest to where they first log in.
+  is bound at the bindstone nearest to where they first log in. Jordheim and
+  Tir na Nog have no usable bind row in the community data, so they bind at
+  their Bindstone Clerk (provisional: no source says where the stones stand).
 - **Groups and chat.** Up to eight players of one realm group: invite a
   targeted player (click them) or `/invite <name>`, and the invited one
   accepts or declines (an invitation lapses in 60 seconds). The leader alone
@@ -565,12 +570,32 @@ builder cannot draw is named once on the console.
   dungeon walls block; models with neither a hull nor a trunk radius, such as
   small props, do not.
 - **Interiors are reached through their exits, and stay thin.** A dungeon
-  mouth in an outdoor zone takes a player in, and the way back out. Dungeons
-  have no water: the game's pools and underground rivers are not converted.
+  mouth or a city gate in an outdoor zone takes a player in, and the way back out.
+  Each city and dungeon is aligned to the world store when converted: the
+  install alone places it within a few hundred units, and the community
+  data's creatures and arrivals say where its floors are (Jordheim stood 8 of
+  its 200 townspeople on a floor before, 189 after). Where an arrival would
+  still strand a player, in a pit or where the layout leaves a piece out, the
+  converter records a landing nearby and the exit back is moved to it.
+  Dungeons have no water: the game's pools and underground rivers are not converted.
   Trollheim (94 of 138 exits and lights) and Tuscaran Glacier (41 of 51)
-  fit worse than the rest, because their layouts leave parts out; see
-  [Cities and dungeons](docs/formats.md#cities-and-dungeons). Tuscaran Glacier and Midgard's
-  Darkspire are almost unlit at the start. Nothing falls: a ledge is a wall.
+  fit worse than the rest, because their layouts leave parts out, and about
+  half of Trollheim's and Nisse's Lair's creatures have no floor at their
+  height; see [Cities and dungeons](docs/formats.md#cities-and-dungeons) and
+  [the parity census](docs/parity/README.md#creatures-in-the-interiors).
+  Tuscaran Glacier and Midgard's Darkspire are almost unlit at the start.
+  Indoors a player can step off a ledge onto a floor up to 1,000 below and
+  fall; a creature keeps to its storey, and a drop with no floor is a wall.
+  What blocks a walker is what stands between a step (60) and a little over a
+  head (90) above the feet.
+- **Midgard's towns: 13 of 22 ready.** The parity census finds the towns
+  from the bind points and service NPCs and checks each
+  ([Towns](docs/parity/README.md#towns)). Audliten, Nalliten, Gna Faste, Fort
+  Veldon and a hamlet in northern East Svealand have no bind row in the
+  community data; Svasud Faste's bindstone is inside a fort whose gate is a
+  door, and doors are not built; Aegirhamn's townspeople stand on its stone
+  deck, which the outdoor collision does not have, so they are set on the
+  ground beneath it (Knarr's two and Mularn's stable master likewise).
 - **Population and numbers are a community database's, not the live game's.**
   Spawns, levels, loot tables and styles are the OpenDAoC database's, which
   models patch 1.65; the hit points, damage, experience and weapon-skill

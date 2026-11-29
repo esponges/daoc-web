@@ -52,6 +52,38 @@ func NotClassicQuest(name string) (NotClassic, bool) {
 	return NotClassic{}, false
 }
 
+// NotClassicStock maps a merchant's stock list to its entry, for the shops
+// that are plain merchants by class but sell what 1.65 never sold: the Atlas
+// server's orb shops and its launch-reward merchant, which sell level 51
+// dungeon drops and artifacts for a few gold (found in Jordheim and Tir na
+// Nog, 2026-11-29).
+var NotClassicStock = map[string]NotClassic{
+	"WorldMidgardMerchant":    {"an Atlas server shop: dungeon drops sold over the counter", noSource},
+	"WorldHiberniaMerchant":   {"an Atlas server shop: dungeon drops sold over the counter", noSource},
+	"WorldAlbionMerchant":     {"an Atlas server shop: dungeon drops sold over the counter", noSource},
+	"OrbsMidgardArmor":        {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsMidgardMagical":      {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsMidgardWeapons":      {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsHiberniaArmor":       {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsHiberniaMagical":     {"an Atlas orb shop: a later server's currency", noSource},
+	"Orbshiberniaweapons":     {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsAlbionArmor":         {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsAlbionMagical":       {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsAlbionWeapons":       {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsHiberniaWeapons":     {"an Atlas orb shop: a later server's currency", noSource},
+	"OrbsRespec":              {"an Atlas orb shop: a later server's currency", noSource},
+	"launch_rewards_merchant": {"a launch-reward merchant of a later server", noSource},
+}
+
+// NotClassicFor looks a spawn up by class type, then by stock list.
+func NotClassicFor(classType, itemsList string) (NotClassic, bool) {
+	if n, ok := NotClassicKinds[classType]; ok {
+		return n, true
+	}
+	n, ok := NotClassicStock[itemsList]
+	return n, ok
+}
+
 // NotClassicOf looks a class type up in the not-classic list.
 func NotClassicOf(classType string) (NotClassic, bool) {
 	n, ok := NotClassicKinds[classType]

@@ -59,6 +59,7 @@ func main() {
 	workers := flag.Int("j", runtime.NumCPU()/2+1, "zones converted in parallel")
 	indexOnly := flag.Bool("index", false, "only rewrite zones.json from the zones already converted")
 	only := flag.String("only", "", "convert only the \"outdoor\" zones or only the \"interiors\"")
+	flag.StringVar(&worldDB, "world", filepath.Join("server", "data", "world.db"), "world store the interiors are aligned to; empty to leave them on the install fit")
 	flag.Parse()
 	if *only != "" && *only != "outdoor" && *only != "interiors" {
 		fmt.Fprintln(os.Stderr, "worldconv: -only takes outdoor or interiors")
@@ -237,13 +238,19 @@ func convert(game, out string, exe func(string) string, r row) string {
 	return ""
 }
 
+// worldDB is the world store interiorconv aligns each interior to.
+var worldDB string
+
 // convertInterior runs interiorconv on a city or dungeon and checks that it
-// wrote as many placements as the census counts converting.
+// wrote as many placements as the census counts converting. It prints how
+// the interior was aligned to the world store.
 func convertInterior(game, out string, exe func(string) string, r row) string {
 	dir := filepath.Join(out, fmt.Sprintf("zone%03d", r.Num))
-	if msg, err := exec.Command(exe("interiorconv"), "-game", game, "-zone", fmt.Sprint(r.Num), "-name", r.Name, "-out", out).CombinedOutput(); err != nil {
+	msg, err := exec.Command(exe("interiorconv"), "-game", game, "-zone", fmt.Sprint(r.Num), "-name", r.Name, "-out", out, "-world", worldDB).CombinedOutput()
+	if err != nil {
 		return "interiorconv: " + lastLine(msg)
 	}
+	fmt.Printf("zone %03d %-28s %s\n", r.Num, r.Name, alignLine(msg))
 	b, err := os.ReadFile(filepath.Join(dir, "props", "props.json"))
 	if err != nil {
 		return "no props.json"
@@ -261,6 +268,21 @@ func convertInterior(game, out string, exe func(string) string, r row) string {
 		return fmt.Sprintf("%d placements written, the census counts %d converting", len(m.Instances), r.Converting)
 	}
 	return ""
+}
+
+// alignLine is interiorconv's line about the alignment, without its zone
+// prefix, or "" when it printed none.
+func alignLine(b []byte) string {
+	for _, l := range strings.Split(string(b), "\n") {
+		l = strings.TrimSpace(l)
+		if strings.Contains(l, "world points") || strings.Contains(l, "not aligned") {
+			if i := strings.Index(l, ": "); i >= 0 {
+				l = l[i+2:]
+			}
+			return "aligned: " + l
+		}
+	}
+	return "aligned: (no report)"
 }
 
 func lastLine(b []byte) string {

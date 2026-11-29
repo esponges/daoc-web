@@ -15,8 +15,11 @@ import { instancePoint } from './props.js';
 
 export const BODY_RADIUS = 32;
 export const STEP_HEIGHT = 60;
-export const BODY_HEIGHT = 170;
-export const MAX_DROP = 110;
+export const BODY_HEIGHT = 90; // the server's BodyHeight: a little over a Norseman's head
+export const MAX_DROP = 110; // a creature's deepest step down indoors
+// The deepest drop a player walks off indoors, to fall to the floor below;
+// a void with no floor within it is a wall (the server's MaxFall).
+export const MAX_FALL = 1000;
 const WALL_NZ = 0.5;
 const FLOOR_NZ = 0.34; // a floor when its normal is at least this upright
 const BIN = 256;
@@ -253,9 +256,10 @@ export function buildInteriorWalls(manifest, raw, bounds) {
   return new Collision(tris, [], [bounds.min[0] - BIN, bounds.min[1] - BIN, bounds.max[0] + BIN, bounds.max[1] + BIN]);
 }
 
-// ledgeMover turns walls plus a floor into the mover a walker uses indoors.
-export function ledgeMover(walls, floor) {
-  const walkable = (x, y, z) => { const f = floor.below(x, y, z); return f !== null && z - f <= MAX_DROP; };
+// ledgeMover turns walls plus a floor into the mover a player uses indoors:
+// walls and voids stop them, a ledge with a floor below is fallen off.
+export function ledgeMover(walls, floor, drop = MAX_FALL) {
+  const walkable = (x, y, z) => { const f = floor.below(x, y, z); return f !== null && z - f <= drop; };
   return {
     slide(x0, y0, x1, y1, z) {
       const [nx, ny] = walls.slide(x0, y0, x1, y1, z);

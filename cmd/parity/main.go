@@ -18,11 +18,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"daocweb/internal/server/world"
 )
 
 func main() {
 	dump := flag.String("dump", filepath.Join("server", "data", "community", "opendaoc-db-core"), "the community database's table directory")
 	out := flag.String("out", filepath.Join("docs", "parity"), "directory for parity.json and README.md")
+	worldDB := flag.String("world", filepath.Join("server", "data", "world.db"), "world store the towns are read from; skipped when absent")
+	webData := flag.String("web", filepath.Join("web", "data"), "converted data the towns and interiors are checked on")
 	flag.Parse()
 	if _, err := os.Stat(filepath.Join(*dump, "mob.sql")); err != nil {
 		fmt.Fprintf(os.Stderr, "parity: no community database at %s: %v\n", *dump, err)
@@ -30,6 +34,10 @@ func main() {
 	}
 	rep, err := Run(*dump)
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "parity:", err)
+		os.Exit(1)
+	}
+	if err := addTowns(rep, *worldDB, *webData); err != nil {
 		fmt.Fprintln(os.Stderr, "parity:", err)
 		os.Exit(1)
 	}
@@ -55,6 +63,29 @@ func write(rep *Report, dir string) error {
 	var b strings.Builder
 	readme(&b, rep)
 	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(b.String()), 0o644)
+}
+
+// addTowns checks Midgard's towns and interiors when the world store and
+// the converted data are present.
+func addTowns(rep *Report, worldDB, webData string) error {
+	if _, err := os.Stat(worldDB); err != nil {
+		fmt.Printf("no world store at %s: towns not checked\n", worldDB)
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(webData, "zones.json")); err != nil {
+		fmt.Printf("no converted data at %s: towns not checked\n", webData)
+		return nil
+	}
+	cat, err := world.LoadCatalog(worldDB)
+	if err != nil {
+		return err
+	}
+	defer cat.CloseDB()
+	if rep.Towns, err = world.MidgardTowns(cat, webData); err != nil {
+		return err
+	}
+	rep.Interiors, err = world.MidgardInteriorCreatures(cat, webData)
+	return err
 }
 
 // done counts the implemented items of a list and their share of the uses.
@@ -105,6 +136,27 @@ func summary(w io.Writer, rep *Report) {
 		fmt.Fprintf(w, "  %-22s %d, none implemented\n", c.Name, c.Uses)
 	}
 	fmt.Fprintf(w, "  %-22s %d gaps in %d bands\n", "levelling gear", gearGaps(rep.LevellingGear), len(rep.LevellingGear))
+	shops := 0
+	for _, it := range rep.NotClassicStock {
+		shops += it.Uses
+	}
+	fmt.Fprintf(w, "  %-22s %d lists, %d merchants (not classic)\n", "later servers' stock", len(rep.NotClassicStock), shops)
+	if len(rep.Towns) > 0 {
+		ready := 0
+		for _, t := range rep.Towns {
+			if t.Ready {
+				ready++
+			}
+		}
+		fmt.Fprintf(w, "  %-22s %d of %d ready\n", "towns", ready, len(rep.Towns))
+	}
+	if len(rep.Interiors) > 0 {
+		on, all := 0, 0
+		for _, in := range rep.Interiors {
+			on, all = on+in.OnFloor, all+in.Spawns
+		}
+		fmt.Fprintf(w, "  %-22s %d of %d creatures on a floor at their height, in %d interiors\n", "interior creatures", on, all, len(rep.Interiors))
+	}
 	fmt.Fprintf(w, "  rules: %d documented, %d reference, %d provisional (%d searched, no source)\n",
 		rep.RulesByStatus["documented"], rep.RulesByStatus["reference"], rep.RulesByStatus["provisional"], rep.RulesSearched)
 }
@@ -136,6 +188,30 @@ func readme(b *strings.Builder, rep *Report) {
 		}
 	}
 	gearTable(b, rep.LevellingGear)
+	b.WriteString("\n## Later servers' stock lists\n\nMerchants that are plain merchants by class but sell a later server's stock; they answer with the not-classic line.\n\n| list | merchants | why |\n| --- | --- | --- |\n")
+	for _, it := range rep.NotClassicStock {
+		fmt.Fprintf(b, "| %s | %d | %s |\n", it.Name, it.Uses, it.NotClassic)
+	}
+	if len(rep.Towns) > 0 {
+		b.WriteString("\n## Towns\n\nMidgard's towns, found from the world store's bind points and service NPCs, and whether each is ready to play (openspec `town-readiness`).\n\n| town | zone | services | bind points | ready |\n| --- | --- | --- | --- | --- |\n")
+		for _, t := range rep.Towns {
+			mark := "yes"
+			if !t.Ready {
+				mark = "no: " + strings.Join(t.Reasons, "; ")
+			}
+			fmt.Fprintf(b, "| %s | %s | %d | %d | %s |\n", t.Name, t.ZoneName, t.Services, t.Binds, mark)
+		}
+	}
+	if len(rep.Interiors) > 0 {
+		b.WriteString("\n## Creatures in the interiors\n\nSpawns with a floor within 60 units of their height; the rest keep their imported height, where the converted layout leaves a piece out.\n\n| interior | spawns | on a floor | without | aligned |\n| --- | --- | --- | --- | --- |\n")
+		for _, in := range rep.Interiors {
+			al := "no"
+			if in.Aligned {
+				al = "yes"
+			}
+			fmt.Fprintf(b, "| %s | %d | %d | %d | %s |\n", in.Name, in.Spawns, in.OnFloor, in.Spawns-in.OnFloor, al)
+		}
+	}
 	b.WriteString("\n## Rules\n\n| rule | status |\n| --- | --- |\n")
 	for _, r := range rep.Rules {
 		fmt.Fprintf(b, "| %s | %s |\n", r.ID, r.Status)

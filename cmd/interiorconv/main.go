@@ -58,8 +58,20 @@ func main() {
 	num := flag.Int("zone", 125, "zone number")
 	name := flag.String("name", "", "display name for the manifest")
 	out := flag.String("out", filepath.Join("web", "data"), "output directory")
+	worldDB := flag.String("world", filepath.Join("server", "data", "world.db"), "world store whose spawns and arrivals the interior is aligned to; skipped when absent")
+	alignOnly := flag.Bool("align", false, "only align the zone's existing output to the world store")
 	flag.Parse()
-	if err := run(*game, *num, *name, *out); err != nil {
+	var err error
+	if !*alignOnly {
+		err = run(*game, *num, *name, *out)
+	}
+	if err == nil {
+		err = align(*out, *num, *worldDB)
+	}
+	if err == nil {
+		err = writeLandings(*out, *num, *worldDB)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "interiorconv:", err)
 		os.Exit(1)
 	}

@@ -62,6 +62,15 @@ export function buildFloor(manifest, raw) {
   return makeFloor(new Float32Array(tris));
 }
 
+// alignText says how the interior was aligned to the world store's spawns
+// and arrivals (interiorconv), for the developer panel.
+export function alignText(man) {
+  const a = man.aligned;
+  if (!a) return 'not aligned to the world';
+  const s = (a.shift || [0, 0, 0]).map((v) => Math.round(v)).join(', ');
+  return 'aligned by (' + s + '): ' + a.after + ' of ' + a.points + ' world points on a floor (was ' + a.before + ')';
+}
+
 // spawnAt finds where to stand at an entrance: on the floor under the
 // box's centre, or failing that the nearest floor within a few hundred
 // units around it, searched in rings. An exit's box stands on its floor, so
@@ -145,7 +154,7 @@ export async function loadInterior(man, zoneDir, { fetchJSON, fetchBuffer }) {
       ['i-tris', floor.triangles.toLocaleString() + ' floor triangles'],
       ['i-atlas', '—'],
       ['i-align', 'origin ' + man.transform.origin.map((v) => Math.round(v)).join(', ') +
-        ' · ' + man.transform.onSurface + '/' + man.transform.points + ' exits and lights on the geometry'],
+        ' · ' + man.transform.onSurface + '/' + man.transform.points + ' exits and lights on the geometry · ' + alignText(man)],
       ['i-water', (man.entrances || []).length + ' exits, ' + (man.lights || []).length + ' lights'],
     ],
     heightAtCell: (cx, cy) => groundAt(cx * cell, cy * cell),

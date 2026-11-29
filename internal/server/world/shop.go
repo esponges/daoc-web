@@ -107,7 +107,7 @@ func (z *Zone) Interact(p *Player, id int64) {
 	case KindSmith:
 		z.openSmith(p, n)
 	case KindNotClassic:
-		nc, _ := importer.NotClassicOf(n.Spawn.ClassType)
+		nc, _ := importer.NotClassicFor(n.Spawn.ClassType, n.Spawn.ItemsList)
 		sys(p, n.title()+" says: \"I cannot help you with that; it is not part of this world.\" ("+nc.Reason+")")
 	case KindTrainer:
 		z.openTrainer(p, n)

@@ -54,7 +54,15 @@ func NewZone(w *World, id int, name string, g Ground, mv Mover, spawns []Spawn) 
 	}
 	for _, sp := range spawns {
 		n := newNPC(sp, w.Cat, rand.New(rand.NewSource(sp.ID*31+int64(id))))
-		n.Body.Z = g.GroundAt(n.Body.X, n.Body.Y, n.Body.Z)
+		if in, ok := g.(*Interior); ok && in.col != nil {
+			// indoors, the floor nearest its own height, not one a storey
+			// up or down; with none near it keeps its height
+			if f, ok := in.FloorNearest(n.Body.X, n.Body.Y, n.Body.Z); ok {
+				n.Body.Z = f
+			}
+		} else {
+			n.Body.Z = g.GroundAt(n.Body.X, n.Body.Y, n.Body.Z)
+		}
 		z.npcs = append(z.npcs, n)
 		z.byID[n.ID] = n
 	}
@@ -62,9 +70,19 @@ func NewZone(w *World, id int, name string, g Ground, mv Mover, spawns []Spawn) 
 	z.loadGraves()
 	if w.Cat != nil {
 		for _, e := range w.Cat.Exits {
-			if e.SrcZone == id {
-				z.exits = append(z.exits, e)
+			if e.SrcZone != id {
+				continue
 			}
+			// An exit standing where the layout left a piece out could never
+			// be walked into: it is moved onto the nearest floor, so whoever
+			// came in can leave.
+			if in, ok := g.(*Interior); ok {
+				if moved, ok := in.PlaceExit(e, w.Cat.ExitsInto(id)); ok {
+					w.Log("zone %d: the exit to zone %d at (%.0f, %.0f, %.0f) has no floor near; moved to (%.0f, %.0f, %.0f)", id, e.DstZone, e.X, e.Y, e.Z, moved.X, moved.Y, moved.Z)
+					e = moved
+				}
+			}
+			z.exits = append(z.exits, e)
 		}
 	}
 	return z

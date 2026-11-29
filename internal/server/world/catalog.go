@@ -426,6 +426,9 @@ func LoadCatalog(path string) (*Catalog, error) {
 	var shopParts int
 	db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE (type='table' AND name='merchant_stock') OR (type='table' AND name='spawn' AND sql LIKE '%classtype TEXT%')`).Scan(&shopParts)
 	if c.hasShops = shopParts == 2; c.hasShops {
+		if err := c.clerkBinds(q); err != nil {
+			return nil, err
+		}
 		if err := q(`SELECT list,item FROM merchant_stock ORDER BY list,page,slot`, func(r *sql.Rows) error {
 			var l, it string
 			if err := r.Scan(&l, &it); err != nil {
@@ -645,3 +648,14 @@ func (c *Catalog) CloseDB() {
 
 // Pack is how many of an item one purchase gives and one price covers.
 func (i *Item) Pack() int { return max(1, i.PackSize) }
+
+// ExitsInto is every exit whose target is the zone.
+func (c *Catalog) ExitsInto(zone int) []Exit {
+	var out []Exit
+	for _, e := range c.Exits {
+		if e.DstZone == zone {
+			out = append(out, e)
+		}
+	}
+	return out
+}

@@ -1,12 +1,37 @@
 package world
 
 import (
+	"database/sql"
 	"fmt"
 	"math"
 
 	"daocweb/internal/server/protocol"
 	"daocweb/internal/server/store"
 )
+
+// clerkBinds gives a bind point to each zone that has a Bindstone Clerk and
+// none of its own, at the clerk. The capitals' bind rows in the community
+// data (Jordheim's, Tir na Nog's) lie outside their cities and are dropped at
+// import, which left a player no way to bind in them; the data stands a
+// Bindstone Clerk at each, and a clerk of that kind keeps a bindstone. Where
+// the stone stands exactly no adopted source says, so this is provisional.
+func (c *Catalog) clerkBinds(q func(string, func(*sql.Rows) error) error) error {
+	has := map[int]bool{}
+	for _, b := range c.Binds {
+		has[b.Zone] = true
+	}
+	return q(`SELECT zone,x,y,z,realm FROM spawn WHERE classtype='DOL.GS.RoyalTreasuryClerk' ORDER BY id`, func(r *sql.Rows) error {
+		b := Bind{Radius: DefaultBindRadius}
+		if err := r.Scan(&b.Zone, &b.X, &b.Y, &b.Z, &b.Realm); err != nil {
+			return err
+		}
+		if !has[b.Zone] {
+			has[b.Zone] = true
+			c.Binds = append(c.Binds, b)
+		}
+		return nil
+	})
+}
 
 // DefaultBindRadius is how near a bind point a player must stand to bind
 // there when the data gives it no radius.

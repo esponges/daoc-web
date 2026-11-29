@@ -15,11 +15,11 @@ import (
 // walls, are triangles; what blocks is whatever stands between knee and head
 // height above the walker's feet, and anything lower is stepped over.
 const (
-	BodyRadius = 32.0  // a walker's radius, units
-	StepHeight = 60.0  // the highest thing stepped over, units
-	BodyHeight = 170.0 // above the feet, the highest thing that blocks
-	wallNZ     = 0.5   // a triangle blocks when its normal is this flat or flatter
-	floorNZ    = 0.34  // and is a floor when its normal is at least this upright
+	BodyRadius = 32.0 // a walker's radius, units
+	StepHeight = 60.0 // the highest thing stepped over, units
+	BodyHeight = 90.0 // above the feet, the highest thing that blocks: a little over a Norseman (78 drawn) and under a doorway's lintel
+	wallNZ     = 0.5  // a triangle blocks when its normal is this flat or flatter
+	floorNZ    = 0.34 // and is a floor when its normal is at least this upright
 	binSize    = 256.0
 )
 

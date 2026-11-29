@@ -9,6 +9,7 @@ import (
 
 	"daocweb/internal/importer"
 	"daocweb/internal/server/rules"
+	"daocweb/internal/server/world"
 )
 
 // Midgard is what the census measures: the realm's regions and its classes as
@@ -54,6 +55,13 @@ type Report struct {
 	RulesSearched  int            `json:"rulesSearched"` // rules without a documented source that were searched for one
 	Placements     int            `json:"placements"`
 	LevellingGear  []GearRow      `json:"levellingGear"`
+	// NotClassicStock are the merchants' stock lists of later servers, by
+	// placements selling them.
+	NotClassicStock []Item `json:"notClassicStock"`
+	// Towns and Interiors come from the world store and the converted data,
+	// when both are present.
+	Towns     []world.Town              `json:"towns,omitempty"`
+	Interiors []world.InteriorCreatures `json:"interiors,omitempty"`
 }
 
 // Run reads the dump and the registry.
@@ -86,13 +94,16 @@ func Run(dump string) (*Report, error) {
 	}); err != nil {
 		return nil, err
 	}
-	kinds, creatureSpells := map[string]int{}, map[string]int{}
+	kinds, creatureSpells, stock := map[string]int{}, map[string]int{}, map[string]int{}
 	if err := read("mob", func(r *importer.Row) error {
 		if !midgardRegions[r.Int("Region")] {
 			return nil
 		}
 		rep.Placements++
 		kinds[r.Str("ClassType")]++
+		if _, later := importer.NotClassicStock[r.Str("ItemsListTemplateID")]; later {
+			stock[r.Str("ItemsListTemplateID")]++
+		}
 		for _, id := range tplSpells[r.Str("NPCTemplateID")] {
 			if t := spellType[id]; t != "" {
 				creatureSpells[t]++
@@ -105,6 +116,10 @@ func Run(dump string) (*Report, error) {
 	for k, n := range creatureSpells {
 		rep.CreatureSpells = append(rep.CreatureSpells, Item{Name: k, Uses: n, Implemented: rules.ImplementedSpell(k)})
 	}
+	for list, nc := range importer.NotClassicStock {
+		rep.NotClassicStock = append(rep.NotClassicStock, Item{Name: list, Uses: stock[list], NotClassic: nc.Reason})
+	}
+	sort.Slice(rep.NotClassicStock, func(i, j int) bool { return rep.NotClassicStock[i].Name < rep.NotClassicStock[j].Name })
 	for k, n := range kinds {
 		it := Item{Name: k, Uses: n, Implemented: kindImplemented(k)}
 		if nc, ok := importer.NotClassicOf(k); ok {

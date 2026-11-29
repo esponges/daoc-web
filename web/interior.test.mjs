@@ -7,8 +7,14 @@
 // web/data; without it they are skipped.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { buildFloor, buildSolid, spawnAt, openWay, STEP } from './interior.js';
+import { alignText, buildFloor, buildSolid, spawnAt, openWay, STEP } from './interior.js';
 import { here, check, finish } from './testkit.mjs';
+
+// The developer panel's alignment line, without data.
+check('an aligned interior shows its shift and points',
+  alignText({ aligned: { shift: [365, -190, -115], before: 8, after: 190, points: 204 } }) ===
+    'aligned by (365, -190, -115): 190 of 204 world points on a floor (was 8)');
+check('an interior without one says so', alignText({}) === 'not aligned to the world');
 
 const dir = new URL('./data/zone125/', import.meta.url);
 if (!existsSync(new URL('props/props.bin', dir))) {

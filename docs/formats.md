@@ -759,9 +759,39 @@ the layouts seem to leave parts of those two dungeons out, and no transform
 can put them back. The test holds them at what they reach (0.65 and 0.78)
 rather than at nine in ten.
 
+**Aligning to the world store.** The fit above is judged by exit-box centres,
+which hang mid-air (Jordheim's boxes run from 8000 to 8256), and by lights,
+which stand off the walls. On 128-unit cells its score is flat over a few
+hundred units, so it lands close enough to draw but not to play in. Measured
+on 2026-11-29 against the community data: with the install fit, Jordheim
+stood 8 of its 200 townspeople on a floor and put all four gate arrivals
+over a hole or under the city, and Spindelhalla stood 13 of 433 creatures.
+The world store pins the place down where the install does not. Searching
+the eight orientations and a ±1500-unit grid over Jordheim's points finds
+one sharp winner: the fit's own orientation, moved (365, −190, −115), which
+stands 190 of 204 points; the next orientation stands 114. Every interior
+was off by its own amount, from 100 to 550 units, so each is aligned by its
+own points. `interiorconv` (and `interiorconv -align` alone, on what is
+already written) searches for the shift, within 800 on the ground and 400
+in height, that stands the most points within 25 units of a floor. The
+points are the zone's spawns and its arrivals, an arrival counting as ten.
+The shift moves the instances, the origin, the bounds, the entrances and the
+lights together, and is taken only when it gains a tenth of the points;
+`zone.json` records it under `aligned`. The figures for each interior are in
+`openspec/changes/midgard-cities-and-zoning/findings.md`.
+
+**Landings.** Some arrivals still strand a walker after alignment: Cursed
+Tomb's and Nisse's Lair's lie in a pit about 200 below the floor around them,
+and Trollheim's and Tuscaran Glacier's lie where the layout leaves a piece
+out. For each such way in, the converter writes a landing into `zone.json`
+(`landings`, from → to). A landing is the nearest floor, within 2,500 units,
+from which a walker gets 600 units into the place, and the server sets an
+arriving player there. An exit whose trigger has no floor near is moved to
+the landing of the way in from the same zone.
+
 `zone.json` for an interior has `kind`, the fitted `transform`, the
-geometry's `bounds`, its `entrances` and `lights`, and the fog colour and
-distance from its `SECTOR.DAT`. Those fogs are the outdoor sky blue or a
+geometry's `bounds`, its `entrances` and `lights`, the `aligned` record and
+the `landings`, and the fog colour and distance from its `SECTOR.DAT`. Those fogs are the outdoor sky blue or a
 pale grey, which inside reads as a bright haze, so the viewer closes the
 view with a near-black fog from 1500 to 9000 units instead. It finds the floor by casting down
 onto the upward-facing triangles, gathered once and binned on a 256-unit

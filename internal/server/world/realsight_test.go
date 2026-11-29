@@ -88,7 +88,7 @@ func TestRealSpindelhallaLineOfSight(t *testing.T) {
 		d := 100 + float64(i%12)*150
 		x1, y1 := x0+d*math.Cos(a), y0+d*math.Sin(a)
 		fl := in.GroundAt(x1, y1, z0)
-		if in.walkable(x1, y1, fl) {
+		if in.walkable(x1, y1, fl, MaxDrop) {
 			ok := in.Sees([3]float64{x0, y0, z0 + 150}, [3]float64{x1, y1, fl + 150})
 			if d < 200 {
 				near++
