@@ -102,6 +102,15 @@ Crafting: a client sends `craftop` with `op` `open` (ask for the window), `join`
 
 Creation also takes `face` and `hair` (1 up; 0 or absent is the race's default look); the server refuses a face above 6 or a hair colour above 10 (4 for a Troll). `welcome` and a player entity carry them as `fc` and `hc` when chosen; `/api/me` archetypes carry their `race`. The client turns the numbers into skins with `data/appearance.json`. A client that does not know these fields ignores them.
 
+## The account
+
+`GET /api/me` (HTTP, with the session cookie) gives the account's characters and the characters that may be created, for the login and the character selection and creation screens. Every field below was added after the first version; a page that does not know a field ignores it.
+
+- Each entry of `characters` has `id`, `name`, `arch`, `label`, `level`, `zone`, `zoneName` and `female` (true for a female character, absent for male), and also `race` and `class` (the numbers as in the snapshot's `rc`, and the rules' class number), `className`, `face` and `hair` (the chosen face and hair colour, 0 for the race's default), and `eq`, what the character wears in the same `[slot, model, colour, extension]` form as a player entity's `eq` (an empty list when nothing is worn), so a screen can draw them without entering the world.
+- Each entry of `archetypes` has `key` and `label`, and also `race`, `raceName`, `class`, `className`, `baseClass` (the class it grows from before level 5: Viking, Seer, Rogue or Mystic), `base` (the race's eight base stats, in the order strength, constitution, dexterity, quickness, intelligence, piety, empathy, charisma), `defaultBuild` (how far the class's default creation build raises each of the eight, spending exactly 30 points), and `start` (`zone` and `zoneName` of the town the server starts this race and class in; absent when the data has none).
+- `max` is how many characters the account may keep (4, or 50 for the administrator), and `admin` is true for the administrator.
+- `POST /api/characters` takes `female`, `face` and `hair` (see above), and `build`, how far each of the eight stats is raised above `base`, which must spend exactly 30 points by the creation rule (`rules-character-stats`), and is refused with a reason otherwise.
+
 ## Requests
 
 | type | body | does |

@@ -131,6 +131,47 @@ func LoadSkin(uiDir, skin string) (*Skin, []string, error) {
 	}
 	s := &Skin{Root: dir}
 	var missing []string
+	load := s.loader(&missing)
+	// assets.xml names the fonts and textures every other file refers to.
+	load("assets.xml")
+	for _, m := range []*Node{mainNode, skinMain} {
+		for _, c := range m.Children {
+			if c.Tag == "Include" {
+				load(c.Text)
+			}
+		}
+	}
+	return s, missing, nil
+}
+
+// LoadFrontEnd reads the pregame interface (the splash, character selection
+// and creation screens): <dir>/uimain.xml and every file it includes, all
+// beside it. It is the same window format as a skin, so the result is a Skin.
+// extra names files beside it that uimain.xml does not include but that are
+// wanted anyway (the install ships character_location.xml unused). A missing
+// file is returned in missing and does not stop the load.
+func LoadFrontEnd(dir string, extra ...string) (*Skin, []string, error) {
+	mainNode, err := readFile(filepath.Join(dir, "uimain.xml"))
+	if err != nil {
+		return nil, nil, err
+	}
+	s := &Skin{Root: dir}
+	var missing []string
+	load := s.loader(&missing)
+	for _, c := range mainNode.Children {
+		if c.Tag == "Include" {
+			load(c.Text)
+		}
+	}
+	for _, name := range extra {
+		load(name)
+	}
+	return s, missing, nil
+}
+
+// loader returns a function that reads one layout file of s, and the files it
+// includes, once each; names that cannot be read are appended to missing.
+func (s *Skin) loader(missing *[]string) func(name string) {
 	seen := map[string]bool{}
 	var load func(name string)
 	load = func(name string) {
@@ -139,9 +180,9 @@ func LoadSkin(uiDir, skin string) (*Skin, []string, error) {
 			return
 		}
 		seen[key] = true
-		n, err := readFile(filepath.Join(dir, name))
+		n, err := readFile(filepath.Join(s.Root, name))
 		if err != nil {
-			missing = append(missing, name)
+			*missing = append(*missing, name)
 			return
 		}
 		s.Files = append(s.Files, name)
@@ -153,16 +194,7 @@ func LoadSkin(uiDir, skin string) (*Skin, []string, error) {
 			s.Elements = append(s.Elements, c)
 		}
 	}
-	// assets.xml names the fonts and textures every other file refers to.
-	load("assets.xml")
-	for _, m := range []*Node{mainNode, skinMain} {
-		for _, c := range m.Children {
-			if c.Tag == "Include" {
-				load(c.Text)
-			}
-		}
-	}
-	return s, missing, nil
+	return load
 }
 
 func readFile(p string) (*Node, error) {

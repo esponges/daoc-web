@@ -18,6 +18,7 @@ import (
 
 	"daocweb/internal/server/auth"
 	"daocweb/internal/server/protocol"
+	"daocweb/internal/server/rules"
 	"daocweb/internal/server/store"
 	"daocweb/internal/server/world"
 )
@@ -529,5 +530,94 @@ func TestAdminPassesCharacterCap(t *testing.T) {
 	json.NewDecoder(r.Body).Decode(&me)
 	if me.Max != AdminMaxCharacters {
 		t.Errorf("admin max: %d, want %d", me.Max, AdminMaxCharacters)
+	}
+}
+
+// The account lists carry what the selection and creation screens draw, and
+// keep the fields the plain login page reads.
+func TestMeCarriesWhatTheFrontEndDraws(t *testing.T) {
+	ts, c, w := testServer(t)
+	login(t, ts, c)
+	r := post(t, c, ts.URL+"/api/characters", map[string]any{"name": "Grimm", "arch": "troll-warrior", "female": true, "face": 3, "hair": 4})
+	if r.StatusCode != 201 {
+		t.Fatalf("create: %d", r.StatusCode)
+	}
+	resp, err := c.Get(ts.URL + "/api/me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var me struct {
+		Characters []struct {
+			ID        int64    `json:"id"`
+			Name      string   `json:"name"`
+			Label     string   `json:"label"`
+			Female    bool     `json:"female"`
+			Race      int      `json:"race"`
+			Class     int      `json:"class"`
+			ClassName string   `json:"className"`
+			Eq        [][4]int `json:"eq"`
+			Face      int      `json:"face"`
+			Hair      int      `json:"hair"`
+		} `json:"characters"`
+		Archetypes []struct {
+			Key          string `json:"key"`
+			Label        string `json:"label"`
+			Race         int    `json:"race"`
+			RaceName     string `json:"raceName"`
+			Class        int    `json:"class"`
+			ClassName    string `json:"className"`
+			BaseClass    string `json:"baseClass"`
+			Base         [8]int `json:"base"`
+			DefaultBuild [8]int `json:"defaultBuild"`
+			Start        *struct {
+				Zone     int    `json:"zone"`
+				ZoneName string `json:"zoneName"`
+			} `json:"start"`
+		} `json:"archetypes"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&me); err != nil {
+		t.Fatal(err)
+	}
+	if len(me.Characters) != 1 {
+		t.Fatalf("%d characters", len(me.Characters))
+	}
+	ch := me.Characters[0]
+	if ch.Name != "Grimm" || ch.Label != "Troll Warrior" || !ch.Female {
+		t.Errorf("the old fields changed: %+v", ch)
+	}
+	if ch.Race != 6 || ch.Class != rules.ClassWarrior || ch.ClassName != "Warrior" {
+		t.Errorf("race %d class %d %q, want a Troll (6) Warrior (%d)", ch.Race, ch.Class, ch.ClassName, rules.ClassWarrior)
+	}
+	if want := w.WornGear(ch.ID); len(ch.Eq) != len(want) || len(ch.Eq) == 0 {
+		t.Errorf("worn gear %v, want %v (and something worn)", ch.Eq, want)
+	}
+	if ch.Face != 3 || ch.Hair != 4 {
+		t.Errorf("face %d hair %d, want 3 and 4", ch.Face, ch.Hair)
+	}
+	found := false
+	for _, a := range me.Archetypes {
+		if a.Key != "kobold-shaman" {
+			continue
+		}
+		found = true
+		if a.Label != "Kobold Shaman" || a.Race != 8 || a.RaceName != "Kobold" || a.ClassName != "Shaman" || a.BaseClass != "Seer" {
+			t.Errorf("kobold shaman = %+v", a)
+		}
+		if a.Base != [8]int{50, 50, 70, 70, 60, 60, 60, 60} {
+			t.Errorf("Kobold base stats = %v", a.Base)
+		}
+		total := 0
+		for _, n := range a.DefaultBuild {
+			total += n
+		}
+		if total != 30 {
+			t.Errorf("default build %v spends %d, want 30", a.DefaultBuild, total)
+		}
+		if a.Start == nil || a.Start.ZoneName == "" {
+			t.Errorf("no start town: %+v", a.Start)
+		}
+	}
+	if !found {
+		t.Error("kobold-shaman is not offered")
 	}
 }

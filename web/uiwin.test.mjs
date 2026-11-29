@@ -235,6 +235,39 @@ check('click reported once', clicks === 1);
 b.listeners.pointerdown(); b.listeners.pointerleave(); b.listeners.pointerup();
 check('release off the button is no click', clicks === 1);
 
+// The pregame's pictures and held buttons.
+const pdata = new UIData({
+  skin: 'pre',
+  sizes: { 'pregame.mpk/shot.tga': [100, 40], 'atlantis/a.tga': [256, 256] },
+  bitmap: layout.bitmap,
+  elements: [
+    n('Texture', { Name: 'page1', File: 'atlantis/a.tga' }),
+    n('Canvas', { Name: 'shot_canvas', File: 'pregame.mpk/shot.tga' }),
+    n('ButtonTemplate', { Name: 'radio', Size: { X: 20, Y: 20 }, Font: [n('Name', 'f'), n('ColorPressed', { R: 255, G: 192, B: 0, A: 255 })], Texture: [n('TextureName', 'page1'), n('Normal', { X: 0, Y: 0 }), n('Pressed', { X: 20, Y: 0 }), n('PressedHighlit', { X: 20, Y: 0 })] }),
+    n('WindowTemplate', [
+      n('Name', 'pre'), n('WindowId', 'Pre'), n('Width', 300), n('Height', 120),
+      n('StaticFileImageDef', [n('ControlId', 1000), n('Canvasname', 'shot_canvas'), n('Position', { X: -1, Y: 0 })]),
+      n('StaticFileImageDef', [n('ControlId', 1001), n('Canvasname', 'missing_canvas'), n('Position', { X: 0, Y: 0 })]),
+      n('ButtonDef', [n('TemplateName', 'radio'), n('ControlId', 1030), n('Position', { X: 5, Y: 5 })]),
+    ]),
+  ],
+}, 'data/ui/pregame');
+check('canvas resolves', eq(pdata.canvas('shot_canvas'), { url: 'data/ui/pregame/pregame.mpk/shot.png', w: 100, h: 40 }), JSON.stringify(pdata.canvas('shot_canvas')));
+const pw = buildWindow(doc, pdata, 'Pre', {});
+check('canvas is centred by an X of -1', pw.ctl['1000'].style.left === '100px' && pw.ctl['1000'].style.width === '100px', pw.ctl['1000'].style.left);
+check('canvas is the background image', pw.ctl['1000'].style.backgroundImage.includes('shot.png'));
+check('an undefined canvas is skipped', !('1001' in pw.ctl));
+pw.setPressed('1030');
+pw.ctl['1030'].listeners.pointerenter();
+check('setPressed holds the pressed look', pw.ctl['1030'].style.backgroundPosition === '-20px 0px', pw.ctl['1030'].style.backgroundPosition);
+pw.setPressed('1030', false);
+pw.ctl['1030'].listeners.pointerleave();
+check('and lets go', pw.ctl['1030'].style.backgroundPosition === '0px 0px', pw.ctl['1030'].style.backgroundPosition);
+const centred = n('LabelDef', [n('Position', { X: 854, Y: 5 }), n('Width', 100), n('Height', 10), n('Alignment', [n('CenterHorizontally', 'true')])]);
+check('a skin centres a CenterHorizontally control', place(centred, 1024, 768, 1024, 768).x === 1316);
+check('the pregame keeps its own place', place(centred, 1024, 768, 1024, 768, false).x === 854);
+check('which is which comes from the layout', new UIData({ skin: 'pregame', elements: [] }, '').centres === false && new UIData({ skin: 'atlantis', elements: [] }, '').centres === true);
+
 // The real converted chat window, when the converter has been run.
 const real = 'web/data/ui/atlantis/layout.json';
 if (existsSync(real)) {
@@ -247,6 +280,20 @@ if (existsSync(real)) {
   check('real bitmap fonts', rd.bitmapFont('arial11') && rd.bitmapFont('arial11').glyphs.size >= 223);
   check('real icon sheets', rd.layout.icons.length === 19);
 } else console.log('skip real layout (run go run ./cmd/uiconv)');
+
+// The real converted pregame, when the converter has been run.
+const realPre = 'web/data/ui/pregame/layout.json';
+if (existsSync(realPre)) {
+  const pd = new UIData(JSON.parse(readFileSync(realPre, 'utf8')), 'data/ui/pregame/');
+  for (const id of ['Splash', 'CharacterSelection', 'CharacterCreation', 'CharacterCustomizeStats', 'CharacterLocation', 'DeleteConfirm']) {
+    check('real pregame window ' + id, (() => { try { return buildWindow(doc, pd, id).el.children.length > 0; } catch { return false; } })());
+  }
+  const sel = buildWindow(doc, pd, 'CharacterSelection', { labels: true });
+  check('real selection canvas', sel.ctl['1001'] && sel.ctl['1001'].style.width === '1024px' && sel.ctl['1001'].style.height === '768px', sel.ctl['1001'] && sel.ctl['1001'].style.width);
+  check('real selection has ten radio slots', [1030, 1031, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1039].every((i) => String(i) in sel.ctl), Object.keys(sel.ctl).join());
+  const cre = buildWindow(doc, pd, 'CharacterCreation', { labels: true });
+  check('real creation has its name box and descriptions', !!cre.edit('name_edit') && !!cre.area('race_desc_text') && !!cre.area('class_desc_text'));
+} else console.log('skip real pregame layout (run go run ./cmd/uiconv)');
 
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

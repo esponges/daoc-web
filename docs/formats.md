@@ -978,6 +978,56 @@ smoothly varying alpha channel the engine uses for something else:
 erases the face. `charconv` flattens it and keeps the colour, which is a correct
 skin tone.
 
+### The pregame interface
+
+The front end (splash, realm, character selection and creation) is in
+`pregame/`, in the same `WindowTemplate` XML as a skin. `pregame/uimain.xml`
+includes `asset.xml` (fonts, textures and canvases), `styles.xml` and one file
+per screen. Differences from `ui/<skin>/`:
+
+- **Paths are relative to the install**, not to `ui/`: `ui/fonts/arial09.tga`.
+  Most art is inside archives, written `archive://pregame/pregame.mpk:<entry>`
+  (`pregame.mpk`, `pregame002.mpk`, `pregame003.mpk`). `uiconv` rewrites each to
+  `<archive file>/<entry>` in lower case (`pregame.mpk/character_selection.tga`)
+  in `web/data/ui/pregame/layout.json` and writes the PNG at that path, so two
+  archives holding the same entry name (`hair_colors_palettes.tga` is in two)
+  stay apart and the browser finds a PNG by the layout's text as for a skin.
+- **Screens are canvases.** The 1024 by 768 `Canvas` entries
+  (`character_selection_canvas`, `character_creation_canvas`, …) are 32-bit
+  frames with a transparent middle; the game drew a 3D scene (`charScreenMid.nif`
+  in `pregame/charScreenMid.npk`) through it. The windows draw them with
+  `StaticFileImageDef` (`X` of -1 centres it).
+- **`character_location.xml` is not in `uimain.xml`.** The file is intact and
+  its canvas is defined in `asset.xml`, so `uiconv` loads it explicitly. The
+  `Splash` window names a canvas (`catacombs_title`) that `asset.xml` does not
+  define; the converter does not need it.
+- **`character_customize.xml` is an older screen** that `uimain.xml` does not
+  include. It is the one with the colour pickers (`ImagePickerDef`); the
+  included `character_customize_basic.xml` has only camera buttons and labels,
+  so face and hair colour are chosen with previous and next buttons.
+- **`CenterHorizontally` does not move a pregame control.** In a skin it centres
+  the control in its window; the pregame screens give every control its own
+  `Position` and set the flag as well, so the renderer ignores it there.
+- **Splash images** are `splash.mpk` (eight 1024 by 768 24-bit TGAs; two pairs
+  are identical). The backdrop of the selection screens is `Mid_panarama.dds`,
+  an uncompressed 4096 by 512 ARGB strip of Midgard's snow. `uiconv` writes both
+  as JPEG (quality 85) under `web/data/ui/pregame/` and lists them in the layout
+  as `splash` and `backdrop`.
+- **The art is from the 2021 client** (the splash is dated 2021). The 1.65-era
+  pregame art is not in this install; the screens and controls are the
+  original's, the look is this version's.
+- **Texts**: `charman/summary.mpk` (`summary.txt`) and `charman/startlocs.mpk`
+  (`startlocs.txt`) are `[KEY]`, a title line, a blank line and the body, with
+  keys of race and base class (`NORS-WARR` is "Norse Viking"; `SPIR` is Seer,
+  `NROG` Rogue, `MYST` Mystic) and, for start towns, a trailing number
+  (`NORS-WARR-1`, "Mularn Village"). `charman/names.dat` is `[race-first]`,
+  `[race-second]` and `[race-third]` lists of syllables, one per line, `viking`
+  being the Norseman; a name is one of each, joined. `uiconv` writes all three
+  as `web/data/ui/pregame/text.json`.
+- **`charScreenMid.nif`** (Gamebryo 10.1) stops `internal/nif` at block 421, a
+  `NiKeyframeData` with a non-finite float. It has no named character
+  positions, so the game placed characters in code. Drawing it is a later spike.
+
 ## Animation
 
 The character plays DAoC's own recorded animations. A procedural gait remains

@@ -1,5 +1,7 @@
 // Log in, pick or make a character, and go play.
 
+import { landing, pregameURL } from './pregamelogic.js';
+
 // The game's own typeface, when the interface has been converted.
 fetch('data/ui/atlantis/fonts/myriadpro-regular.ttf', { method: 'HEAD' })
   .then((r) => { if (r.ok) document.body.classList.add('stock'); })
@@ -17,10 +19,24 @@ async function api(path, opts) {
 
 const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
+// The game's own character screens replace the plain list when they have been
+// converted (go run ./cmd/uiconv). pregame.html sends a player back here with
+// ?plain=1 when it cannot run, so the two never bounce.
+const plain = new URLSearchParams(location.search).has('plain');
+const hasPregame = () => fetch('data/ui/pregame/layout.json', { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+
 async function render() {
   const cfg = await api('/api/config');
   let me = null;
   try { me = await api('/api/me'); } catch (e) { if (e.status !== 401) throw e; }
+  const stock = !!me && await hasPregame();
+  if (landing({ me, hasPregame: stock, plain }) === 'pregame') {
+    // A message that came with /quit or a failed load goes with them.
+    location.replace(pregameURL(new URLSearchParams(location.search).get('msg')));
+    return;
+  }
+  // The administrator stays on this form, with the way to the stock screens.
+  show('stock-link', stock);
   show('login', !me);
   show('chars', !!me);
   if (!me) {
@@ -69,7 +85,7 @@ function refreshLook() {
     const sel = $(id), keep = sel.value;
     sel.replaceChildren(new Option('Default', '0'));
     for (let i = 1; i <= n; i++) sel.add(new Option(label + ' ' + i, String(i)));
-    if (Number(keep) <= n) sel.value = keep;
+    if (keep && Number(keep) <= n) sel.value = keep;
   };
   fill('face', 'Face', l ? l.faces.length : 6);
   fill('hair', 'Hair', l ? l.hair.length : 10);

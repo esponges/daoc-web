@@ -18,6 +18,9 @@
   input, select, button, a.btn { font: inherit; color: #fff; background: rgba(255,255,255,.07); border: 1px solid rgba(120,170,220,.4);
     border-radius: 6px; padding: 7px 10px; }
   input, select { width: 100%; }
+  /* The open list takes the select's colours: an opaque background, or Windows
+     draws white text on white. */
+  select, option { background: #16202c; color: #dfe9f3; }
   button, a.btn { cursor: pointer; text-decoration: none; display: inline-block; margin-top: 10px; }
   button:hover, a.btn:hover { background: rgba(143,208,255,.18); }
   button.primary, a.primary { border-color: #ffd76a; color: #ffe9a0; }
@@ -30,6 +33,7 @@
   .char small { color: #7e9ab4; display: block; }
   .char button, .char a { margin: 0; }
   .hidden { display: none; }
+  main a:not(.btn) { color: #8fd0ff; }
   footer { margin-top: 18px; color: #5f7890; font-size: 12px; }
 </style>
 </head>
@@ -54,6 +58,7 @@
     <div>Logged in as <b id="who"></b> <button id="logout" type="button" style="margin:0 0 0 8px;padding:2px 8px">log out</button></div>
     <h2>Your characters</h2>
     <div class="chars" id="list"></div>
+    <div id="stock-link" class="hidden" style="margin-top:8px"><a href="pregame.html">Stock character screens</a></div>
     <div id="create">
       <h2>New character</h2>
       <form id="new">

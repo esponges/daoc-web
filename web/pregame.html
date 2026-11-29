@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAoC Web: characters</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  /* The screens are 1024 by 768 in the game; the stage is scaled to fit. */
+  #fit { position: absolute; left: 0; top: 0; width: 1024px; height: 768px; transform-origin: 0 0; overflow: hidden; background: #000; user-select: none; }
+  /* Midgard's snow, panning slowly behind the frame. */
+  #backdrop { position: absolute; inset: 0; background-repeat: no-repeat; background-size: auto 720px; background-position: -1500px 30px;
+    animation: pan 120s linear infinite alternate; }
+  @keyframes pan { from { background-position: -1500px 30px; } to { background-position: -2500px 30px; } }
+  #fig { position: absolute; inset: 0; width: 1024px; height: 768px; pointer-events: none; }
+  #pic { position: absolute; left: 0; top: 0; width: 512px; height: 768px; background-repeat: no-repeat; display: none; }
+  #ui { position: absolute; inset: 0; }
+  .choice { position: absolute; left: 819px; width: 128px; margin-top: 18px; text-align: center; color: #e6d3a0; font: 13px/16px sans-serif; }
+  .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); }
+</style>
+</head>
+<body>
+<div id="fit">
+  <div id="backdrop"></div>
+  <div id="pic"></div>
+  <canvas id="fig" width="1024" height="768"></canvas>
+  <div id="ui"></div>
+</div>
+<script type="module" src="pregame.js"></script>
+</body>
+</html>

@@ -52,6 +52,16 @@ if (!data) {
       console.error(id, e);
     }
   };
+  if (params.get('skin') === 'pregame') {
+    // One front-end window at full size: ?skin=pregame&window=CharacterCreation
+    stage.style.width = '1024px';
+    stage.style.height = '768px';
+    const w = show(params.get('window') || 'CharacterSelection', 0, 0, { labels: true, captions: true });
+    for (const name of ['race_desc_text', 'class_desc_text', 'loc_0_text', 'loading_text', 'stat_desc_text']) {
+      const a = w && w.area(name);
+      if (a) a.setText( 'Sample text for ' + name + ' that is long enough to wrap onto more than one line of the text area.');
+    }
+  } else {
   // ?w=Merchant,MiniPet,stats_spells draws just those windows (WindowId or Name) in a row.
   // ?w=all is every window the stock-windows change builds.
   const ALL = 'StatsAttributes,stats_spells,stats_spec_abil,stats_combat,Merchant,mini_pet,Vault,new_quest_journal,train,Interact,Concentration,Timer,WindowQuiver,Chat';
@@ -85,6 +95,7 @@ if (!data) {
     stage.appendChild(t);
   };
   [['arial9', 400], ['arial11', 420], ['arial14', 440], ['title', 464], ['button_large', 500], ['brit9s', 530], ['chat_small', 560], ['chat_large', 580]].forEach(([f, y]) => sample(f, y));
+  }
   }
 }
 </script>

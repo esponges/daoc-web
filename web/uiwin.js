@@ -42,10 +42,15 @@ export class UIData {
     this.windows = new Map(); // WindowId -> WindowTemplate node
     this.byName = new Map(); // template Name -> WindowTemplate node (some windows share or lack an id)
     this.textures = new Map(); // texture name -> file
+    this.canvases = new Map(); // canvas name -> file: a whole-screen picture
+    // In a skin's window CenterHorizontally centres the control in the window.
+    // The pregame's screens give every control its own place, flag or not.
+    this.centres = layout.skin !== 'pregame';
     this.fonts = new Map(); // TTF name -> {file, height}
     for (const e of layout.elements) {
       const name = str(e, 'Name');
       if (e.t === 'Texture' && name) this.textures.set(name, str(e, 'File'));
+      else if (e.t === 'Canvas' && name) this.canvases.set(name, str(e, 'File'));
       else if (e.t === 'TTFFont' && name) this.fonts.set(name, { file: str(e, 'File').toLowerCase(), height: num(e, 'Height', 12) });
       else if (e.t === 'WindowTemplate') {
         const id = str(e, 'WindowId');
@@ -72,6 +77,14 @@ export class UIData {
   // texture resolves a texture name to its PNG url and size.
   texture(name) {
     const file = this.textures.get(name);
+    if (!file) return undefined;
+    const size = this.layout.sizes && this.layout.sizes[file];
+    return { url: this.base + pngPath(file), w: size ? size[0] : 0, h: size ? size[1] : 0 };
+  }
+
+  // canvas resolves a canvas name (a screen's picture) to its PNG url and size.
+  canvas(name) {
+    const file = this.canvases.get(name);
     if (!file) return undefined;
     const size = this.layout.sizes && this.layout.sizes[file];
     return { url: this.base + pngPath(file), w: size ? size[0] : 0, h: size ? size[1] : 0 };
@@ -406,13 +419,13 @@ export function button(doc, data, tplName, x, y, onClick, label = '') {
   };
   const labelBox = box(doc, 0, 0, size.x, size.y);
   labelBox.style.pointerEvents = 'none';
-  let over = false, down = false, disabled = false;
+  let over = false, down = false, disabled = false, selected = false;
   const look = (state) => {
     const p = tn && (pt(tn, state) || pt(tn, 'Normal'));
     if (p) paint(e, data, { tex: str(tn, 'TextureName'), sx: p.x, sy: p.y, sw: size.x, sh: size.y, dw: size.x, dh: size.y });
-    if (!label) return;
     labelBox.textContent = '';
-    const t = text(doc, data, fontName, label, colors[disabled ? 'Disabled' : down ? 'Pressed' : over ? 'Highlit' : 'Normal']);
+    if (!label) return;
+    const t = text(doc, data, fontName, label, colors[disabled ? 'Disabled' : down || selected ? 'Pressed' : over ? 'Highlit' : 'Normal']);
     const bf = data.bitmapFont(fontName);
     if (bf) {
       t.style.left = px(Math.max(0, (size.x - layoutText(bf, label).width) / 2));
@@ -422,8 +435,8 @@ export function button(doc, data, tplName, x, y, onClick, label = '') {
     }
     labelBox.appendChild(t);
   };
-  if (label) e.appendChild(labelBox);
-  const refresh = () => look(disabled ? 'Normal' : down ? (over ? 'PressedHighlit' : 'Pressed') : over ? 'NormalHighlit' : 'Normal');
+  e.appendChild(labelBox);
+  const refresh = () => look(disabled ? 'Normal' : down || selected ? (over ? 'PressedHighlit' : 'Pressed') : over ? 'NormalHighlit' : 'Normal');
   e.addEventListener('pointerenter', () => ((over = true), refresh()));
   e.addEventListener('pointerleave', () => ((over = false), refresh()));
   e.addEventListener('pointerdown', () => {
@@ -437,6 +450,16 @@ export function button(doc, data, tplName, x, y, onClick, label = '') {
   });
   refresh();
   e.look = look;
+  // setLabel changes the button's label.
+  e.setLabel = (l) => {
+    label = l;
+    refresh();
+  };
+  // select holds the pressed look, as a chosen radio button does.
+  e.select = (on = true) => {
+    selected = on;
+    refresh();
+  };
   // disable greys a labelled button and stops its clicks.
   e.disable = (on = true) => {
     disabled = on;
@@ -664,7 +687,7 @@ export function compass(doc, data, tplName, w, h) {
 // placeIn resolves a control's Position against the window size, honouring
 // Alignment: OffsetRight / OffsetBottom measure from the right and bottom
 // edges, GrowWidth / GrowHeight stretch with the window.
-export function place(ctl, winW, winH, baseW, baseH) {
+export function place(ctl, winW, winH, baseW, baseH, centres = true) {
   const p = pt(ctl, 'Position') || { x: 0, y: 0 };
   const al = child(ctl, 'Alignment');
   const w0 = num(ctl, 'Width', num(ctl, 'width', 0)), h0 = num(ctl, 'Height', num(ctl, 'height', 0));
@@ -672,7 +695,7 @@ export function place(ctl, winW, winH, baseW, baseH) {
   const w = growW ? w0 + (winW - baseW) : w0;
   const h = growH ? h0 + (winH - baseH) : h0;
   // CenterHorizontally puts a control in the middle of the window (a title label, say).
-  const x = al && flag(al, 'OffsetRight') ? winW - p.x - w : al && flag(al, 'CenterHorizontally') && !growW ? Math.round((winW - w) / 2) + p.x : p.x;
+  const x = al && flag(al, 'OffsetRight') ? winW - p.x - w : centres && al && flag(al, 'CenterHorizontally') && !growW ? Math.round((winW - w) / 2) + p.x : p.x;
   const y = al && flag(al, 'OffsetBottom') ? winH - p.y - h : p.y;
   return { x, y, w, h };
 }
@@ -823,6 +846,18 @@ registerDrawer('StatusBarDef', (env, c, r) => {
   return sb.el;
 });
 
+// A screen's picture. An X of -1 centres it across the window.
+registerDrawer('StaticFileImageDef', (env, c) => {
+  const cv = env.data.canvas(str(c, 'Canvasname'));
+  if (!cv) return null;
+  const p = pt(c, 'Position') || { x: 0, y: 0 };
+  const el = box(env.doc, p.x < 0 ? (env.win.width - cv.w) / 2 : p.x, p.y, cv.w, cv.h);
+  el.style.backgroundImage = `url("${cv.url}")`;
+  el.style.backgroundRepeat = 'no-repeat';
+  el.style.backgroundSize = `${px(cv.w)} ${px(cv.h)}`;
+  return el;
+});
+
 // The controls that live in uictl.js join the table.
 for (const [type, fn] of Object.entries(createControls({ box, paint, px, sprite, hrImage, hrButton, icon, button, text, layoutText, frame, rgba, flag, child, num, str, pt }))) registerDrawer(type, fn);
 
@@ -854,6 +889,8 @@ export function buildWindow(doc, data, id, opts = {}) {
     setText(name, v, color) { (env.labels.get(name) || []).forEach((l) => l.set(v, color)); },
     has(name) { return env.bars.has(name) || env.labels.has(name); },
     button(event) { return env.buttons.get(event); },
+    // setPressed holds a button (by control id) in its pressed look, or lets go.
+    setPressed(id, on = true) { if (ctl[id] && ctl[id].select) ctl[id].select(on); },
     setHeading(deg) { env.compasses.forEach((c) => c.set(deg)); },
     // setIcon puts icon number n in the icon bound to an adapter, 0 clearing it.
     setIcon(name, n) { (env.icons.get(name) || []).forEach((i) => i.set(n)); },
@@ -901,7 +938,7 @@ export function buildWindow(doc, data, id, opts = {}) {
         if (c.t.endsWith('Def')) missingDrawing(c.t);
         continue;
       }
-      const el = draw(env, c, place(c, w, h, baseW, baseH));
+      const el = draw(env, c, place(c, w, h, baseW, baseH, data.centres));
       if (!el) continue;
       const cid = str(c, 'ControlId');
       if (cid) {

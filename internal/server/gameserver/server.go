@@ -108,6 +108,14 @@ type charView struct {
 	Level    int    `json:"level"`
 	Zone     int    `json:"zone"`
 	ZoneName string `json:"zoneName"`
+	// What the selection screen draws: the race and class numbers, the class
+	// name, and what the character wears in the form snapshots use.
+	Race      int      `json:"race"`
+	Class     int      `json:"class"`
+	ClassName string   `json:"className"`
+	Eq        [][4]int `json:"eq"`
+	Face      int      `json:"face"` // the chosen face and hair colour, 0 the default
+	Hair      int      `json:"hair"`
 }
 
 // genderOf is the stored gender number: 0 male, 1 female.
@@ -124,7 +132,29 @@ func (s *Server) view(c *store.Character) charView {
 	if zi := s.World.Cat.Zones[c.Zone]; zi != nil {
 		zn = zi.Name
 	}
-	return charView{ID: c.ID, Name: c.Name, Arch: a.ID, Label: a.Label, Female: c.Gender == 1, Level: c.Level, Zone: c.Zone, ZoneName: zn}
+	return charView{ID: c.ID, Name: c.Name, Arch: a.ID, Label: a.Label, Female: c.Gender == 1, Level: c.Level, Zone: c.Zone, ZoneName: zn,
+		Race: c.Race, Class: c.Class, ClassName: rules.Classes[c.Class].Name, Eq: s.World.WornGear(c.ID), Face: c.Face, Hair: c.Hair}
+}
+
+// archetypeView is a character that may be created, with what the creation
+// screens show: the race and class, the race's base stats, the class's default
+// build and the town the character starts in.
+func (s *Server) archetypeView(a world.Archetype) map[string]any {
+	v := map[string]any{"key": a.ID, "label": a.Label,
+		"race": a.Race, "class": a.Class, "className": rules.Classes[a.Class].Name, "baseClass": rules.Classes[a.Class].Base}
+	if r, ok := rules.Races[a.Race]; ok {
+		v["raceName"] = r.Name
+		v["base"] = r.Base
+	}
+	v["defaultBuild"] = rules.DefaultBuild(rules.Classes[a.Class])
+	if st, ok := s.World.Cat.StartFor(a.Realm, a.Race, a.Class); ok {
+		start := map[string]any{"zone": st.Zone}
+		if zi := s.World.Cat.Zones[st.Zone]; zi != nil {
+			start["zoneName"] = zi.Name
+		}
+		v["start"] = start
+	}
+	return v
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request, sess *auth.Session) {
@@ -144,7 +174,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request, sess *auth.Session) 
 	}
 	arch := []map[string]any{}
 	for _, a := range world.Archetypes {
-		arch = append(arch, map[string]any{"key": a.ID, "label": a.Label, "race": a.Race})
+		arch = append(arch, s.archetypeView(a))
 	}
 	writeJSON(w, map[string]any{"name": acct.Name, "admin": sess.Admin, "characters": out, "archetypes": arch, "max": maxChars(sess)})
 }

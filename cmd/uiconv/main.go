@@ -47,6 +47,10 @@ type Layout struct {
 	// Bitmap fonts by the name layouts use: the sheet's PNG and its glyph table.
 	Bitmap   map[string]*BitmapEntry `json:"bitmap"`
 	Elements []*ui.Node              `json:"elements"`
+	// Only the pregame has these: the loading splashes and the backdrop of the
+	// selection screens, JPEG files relative to the output.
+	Splash   []string `json:"splash,omitempty"`
+	Backdrop string   `json:"backdrop,omitempty"`
 }
 
 // IconSheet is one icons/<kind>_<first>.bmp: icon n is on the sheet whose
@@ -74,93 +78,14 @@ func run(game, skin, out string) error {
 		return err
 	}
 
-	files := map[string]bool{}
-	bitmapFonts := map[string]string{}
-	ttf := map[string]bool{}
-	tags := map[string]int{}
-	var walk func(n *ui.Node)
-	walk = func(n *ui.Node) {
-		tags[n.Tag]++
-		switch n.Tag {
-		case "Texture", "Canvas":
-			if f := n.Str("File"); f != "" {
-				files[f] = true
-			}
-		case "Font":
-			// A font definition in assets.xml has a File; a font reference
-			// inside a template has colours and no File.
-			if f := n.Str("File"); f != "" {
-				files[f] = true
-				bitmapFonts[n.Str("Name")] = f
-			}
-		case "TTFFont":
-			if f := n.Str("File"); f != "" {
-				ttf[f] = true
-			}
-		}
-		for _, c := range n.Children {
-			walk(c)
-		}
-	}
-	for _, e := range s.Elements {
-		walk(e)
-	}
-
-	lay := Layout{Skin: skin, Elements: s.Elements, Bitmap: map[string]*BitmapEntry{}, Sizes: map[string][2]int{}}
-	var missingTex, failedTex, odd []string
-	for _, f := range sortedKeys(files) {
-		b, err := readInsensitive(uiDir, f)
-		if err != nil {
-			missingTex = append(missingTex, f)
-			continue
-		}
-		img, err := ui.DecodeImage(f, b)
-		if err != nil {
-			failedTex = append(failedTex, fmt.Sprintf("%s (%v)", f, err))
-			continue
-		}
-		if err := writePNG(filepath.Join(skinOut, pngName(f)), img); err != nil {
-			return err
-		}
-		lay.Textures = append(lay.Textures, f)
-		lay.Sizes[f] = [2]int{img.Bounds().Dx(), img.Bounds().Dy()}
-		for name, ff := range bitmapFonts {
-			if !strings.EqualFold(ff, f) {
-				continue
-			}
-			bf, err := ui.ParseBitmapFont(img)
-			if err != nil {
-				failedTex = append(failedTex, fmt.Sprintf("%s (%v)", f, err))
-				continue
-			}
-			if len(bf.Glyphs) < 223 {
-				// Not the usual sheet layout; the browser falls back to another font.
-				odd = append(odd, fmt.Sprintf("%s: %d glyphs in %s, left out", name, len(bf.Glyphs), f))
-				continue
-			}
-			lay.Bitmap[name] = &BitmapEntry{File: f, BitmapFont: bf}
-		}
-	}
-	var missingFonts []string
-	for _, f := range sortedKeys(ttf) {
-		b, err := readInsensitive(uiDir, f)
-		if err != nil {
-			missingFonts = append(missingFonts, f)
-			continue
-		}
-		dst := filepath.Join(skinOut, strings.ToLower(f))
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(dst, b, 0o644); err != nil {
-			return err
-		}
-		lay.Fonts = append(lay.Fonts, strings.ToLower(f))
+	lay, rep, err := convertElements(skin, s.Elements, newResolver(uiDir, game), skinOut)
+	if err != nil {
+		return err
 	}
 	if lay.Icons, err = convertIcons(game, skinOut); err != nil {
 		return err
 	}
-	if err := convertArt(game, skinOut, &lay); err != nil {
+	if err := convertArt(game, skinOut, lay); err != nil {
 		return err
 	}
 
@@ -171,29 +96,70 @@ func run(game, skin, out string) error {
 	if err := os.WriteFile(filepath.Join(skinOut, "layout.json"), b, 0o644); err != nil {
 		return err
 	}
+	summarize("skin "+skin, s, lay, rep, missingIncludes, len(b))
+	return runPregame(game, out)
+}
 
+// summarize prints what a conversion wrote and what it could not.
+func summarize(what string, s *ui.Skin, lay *Layout, rep *convReport, missingIncludes []string, size int) {
 	windows := 0
 	for _, e := range s.Elements {
 		if e.Tag == "WindowTemplate" {
 			windows++
 		}
 	}
-	fmt.Printf("skin %s: %d files, %d elements at top level, %d windows\n", skin, len(s.Files), len(s.Elements), windows)
+	fmt.Printf("%s: %d files, %d elements at top level, %d windows\n", what, len(s.Files), len(s.Elements), windows)
 	fmt.Printf("textures: %d written, %d missing, %d failed; fonts: %d TrueType, %d bitmap; icon sheets: %d\n",
-		len(lay.Textures), len(missingTex), len(failedTex), len(lay.Fonts), len(lay.Bitmap), len(lay.Icons))
+		len(lay.Textures), len(rep.missingTex), len(rep.failedTex), len(lay.Fonts), len(lay.Bitmap), len(lay.Icons))
 	report("missing includes", missingIncludes)
-	report("missing textures", missingTex)
-	report("failed textures", failedTex)
-	report("missing fonts", missingFonts)
-	report("unusual font sheets", odd)
+	report("missing textures", rep.missingTex)
+	report("failed textures", rep.failedTex)
+	report("missing fonts", rep.missingFonts)
+	report("unusual font sheets", rep.odd)
 	var unknown []string
-	for _, t := range sortedKeys(tags) {
+	for _, t := range sortedKeys(rep.tags) {
 		if !knownTags[t] {
-			unknown = append(unknown, fmt.Sprintf("%s x%d", t, tags[t]))
+			unknown = append(unknown, fmt.Sprintf("%s x%d", t, rep.tags[t]))
 		}
 	}
 	report("unknown elements", unknown)
-	fmt.Printf("wrote %s (%d KB)\n", filepath.Join(skinOut, "layout.json"), len(b)/1024)
+	fmt.Printf("wrote %s/layout.json (%d KB)\n", lay.Skin, size/1024)
+}
+
+// runPregame converts the front end (the splash, character selection and
+// creation screens) to <out>/pregame, as a skin of its own. An install
+// without a pregame folder has no front end and is left alone.
+func runPregame(game, out string) error {
+	dir := filepath.Join(game, "pregame")
+	// character_location.xml is not in the install's uimain.xml but is intact.
+	s, missingIncludes, err := ui.LoadFrontEnd(dir, "character_location.xml")
+	if err != nil {
+		fmt.Printf("no pregame interface (%v); skipped\n", err)
+		return nil
+	}
+	pregameOut := filepath.Join(out, "pregame")
+	if err := os.MkdirAll(pregameOut, 0o755); err != nil {
+		return err
+	}
+	// Plain references are relative to the install (ui/fonts/arial09.tga).
+	lay, rep, err := convertElements("pregame", s.Elements, newResolver(game, game), pregameOut)
+	if err != nil {
+		return err
+	}
+	if err := convertPregameArt(game, pregameOut, lay); err != nil {
+		return err
+	}
+	if err := convertPregameText(game, pregameOut); err != nil {
+		return err
+	}
+	b, err := json.Marshal(lay)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(pregameOut, "layout.json"), b, 0o644); err != nil {
+		return err
+	}
+	summarize("pregame", s, lay, rep, missingIncludes, len(b))
 	return nil
 }
 

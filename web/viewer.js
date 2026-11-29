@@ -102,7 +102,12 @@ const PLAYER_HP = 220;
 
 const $ = (id) => document.getElementById(id);
 
+// The loading splash (splash.js), when the page has one: told what is loading
+// and when the first frame is drawn. Otherwise there is nothing to tell.
+const loading = globalThis.daocLoading || { step() {}, done() {} };
+
 function fail(msg) {
+  loading.done();
   const el = $('err');
   el.textContent = 'viewer error\n\n' + msg;
   el.style.display = 'grid';
@@ -715,12 +720,14 @@ async function main() {
   if (PLAY) {
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws');
     net = new NetClient({ ws, ground: { groundAt: (x, y, z) => groundFn(x, y, z), clamp: (x, y) => clampFn(x, y), waterAt: (x, y) => waterFn(x, y) } });
+    loading.step('Connecting to the server');
     try {
       welcome = await net.hello(Number(PLAY));
     } catch (e) {
       location.replace('login.html?msg=' + encodeURIComponent(e.message));
       return;
     }
+    loading.step('Entering the world');
     if (welcome.zone !== ZONE_NUM) { location.replace('?zone=' + welcome.zone + '&play=' + PLAY); return; }
     net.on.zone = (m) => location.replace('?zone=' + m.zone + '&play=' + PLAY);
     // A /quit that ran its time: back to the character selection.
@@ -732,6 +739,7 @@ async function main() {
   const man = await fetchJSON(ZONE + '/zone.json').catch((e) => {
     throw new Error(`zone ${ZONE_NUM} is not converted (${e.message}); run go run ./cmd/worldconv`);
   });
+  loading.step('Loading ' + (man.name || 'the zone'));
   // A city or dungeon has no heightmap; its zone.json says which it is.
   const world = man.kind
     ? await loadInterior(man, ZONE, { fetchJSON, fetchBuffer })
@@ -775,6 +783,7 @@ async function main() {
   }
 
   // --- scenery ---
+  loading.step('Placing the scenery');
   // Props are optional: a zone that has not been through propconv should
   // still render its terrain rather than failing to start.
   let props = null;
@@ -1671,6 +1680,7 @@ async function main() {
       glChecked = true;
       const err = gl.getError();
       if (err) console.warn('WebGL error 0x' + err.toString(16) + ' in the first frame of zone ' + ZONE_NUM);
+      loading.done();
     }
 
     requestAnimationFrame(frame);

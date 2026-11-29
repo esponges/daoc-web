@@ -19,3 +19,4 @@ body.stock { font-family: "daoc-stock", sans-serif; }
 body.stock main { border-color: #7a6a45; background: rgba(12,10,8,.92); border-radius: 3px; }
 body.stock h1, body.stock h2 { color: #e6c36a; font-weight: bold; }
 body.stock input, body.stock select, body.stock button, body.stock a.btn { font: inherit; border-color: #7a6a45; border-radius: 2px; }
+body.stock select, body.stock option { background: #1a1610; color: #f0e6cf; }

@@ -96,6 +96,23 @@ func (w *World) recalcGear(p *Player) {
 	}
 }
 
+// WornGear is what a saved character wears, in the form snapshots use, for a
+// character who is not in the world (the selection screen draws them).
+func (w *World) WornGear(charID int64) [][4]int {
+	items, err := w.Store.Items(charID)
+	if err != nil {
+		w.Log("loading items of character %d: %v", charID, err)
+		return [][4]int{}
+	}
+	inv := map[int]*invItem{}
+	for _, it := range items {
+		if !inVault(it.Slot) {
+			inv[it.Slot] = &invItem{ID: it.ItemID, Slot: it.Slot, Count: it.Count}
+		}
+	}
+	return gearOf(inv, w.Cat.Items)
+}
+
 // gearOf lists what a player wears as the pieces an NPC's equipment lists:
 // [slot, model, colour, extension]. The slot is the item table's own, which is
 // also what the community database uses for an NPC, so the client draws both

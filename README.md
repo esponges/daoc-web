@@ -479,6 +479,15 @@ DOM from that; `web/hud.js` and `web/pack.js` are the windows. Without
 developer panel (zone, grid, triangles, key help) is hidden while playing;
 the backquote key shows it.
 
+The same command also converts the game's front end from `pregame/` into
+`web/data/ui/pregame/`: the stock frames of the character selection and creation
+screens, the eight loading splash images, the Midgard backdrop and the install's
+race, class and start-town descriptions (see "The pregame interface" in
+`docs/formats.md`). A logged-in player who is not the administrator lands on
+those screens (`web/pregame.html`). The administrator keeps the plain form, with a
+link to them, and `login.html?plain=1` opens it for anyone. Without that folder
+the plain login page and loading heading are used.
+
 What the install does and does not hold:
 
 - **Bitmap fonts carry their own metrics.** Under each row of glyphs in a font
