@@ -34,7 +34,7 @@
   - **Scripting:** `globalThis.daoc.net` gives `gm('tp x y [z]')`, `gm('goto <zone>')`, `chat('say', '/bind')` and `release()`; `daoc.player` holds the position.
   - **Held keys:** the viewer drops them on blur, so re-send `keydown` every 40 ms while holding (see the `hold()` pattern in the previous change's session). Yaw: forward is (sin yaw, −cos yaw), so east is π/2.
   - **Viewer:** `/?zone=N`, with `daoc.warp(cx, cy)` and `daoc.goto(cx, cy, above)` in cells of 256 units.
-- Real-data tests skip without `server/data/world.db` or `web/data`. `TestMidgardTownsReady` takes about 40 s, and `TestMidgardInteriorWays` about 40 s.
+- Real-data tests skip without `server/data/world.db` or `web/data`. `TestMidgardTownsReady` takes about 6 minutes (skipped with `-short`), and `TestMidgardInteriorWays` about 40 s.
 - Another session works in this repo too (it committed `stock-character-screens`). Stage only this change's files when committing. The user's standing preference (memory): don't ask permission between steps, verify yourself, commit with the attribution lines, keep going.
 - The parity README's rules line is checked by `TestReadmeAgreesWithBaseline`. If another session adds rules, update `README.md`'s "Rules" row after re-running `go run ./cmd/parity`.
 
