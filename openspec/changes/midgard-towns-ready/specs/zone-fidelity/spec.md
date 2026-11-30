@@ -7,23 +7,31 @@ A fixture at X = 0 and Y = 0 whose model's geometry lies more than one zone bloc
 
 #### Scenario: Aegirhamn
 - **WHEN** zone 151 (Aegir's Landing) is converted and viewed at the town square
-- **THEN** Aegirhamn's buildings and deck stand there, and the townspeople's imported heights (about 3,866) are within 25 units of a floor of them
+- **THEN** Aegirhamn's buildings and deck stand there, and its townspeople stand on them
 
 #### Scenario: Other places built the same way
-- **WHEN** Munin Sound (155), Delling Crater (153) and the Gripklosa Mountains (152) are converted
-- **THEN** Knarr, the crater and the Trollheim Entrance stand in their zones, and the share of each zone's spawns more than 150 units above the ground falls to under 3 percent, against 13 percent in Aegir's Landing and 16 in Delling Crater before
+- **WHEN** Aegir's Landing (151), Delling Crater (153) and Munin Sound (155) are converted
+- **THEN** Aegirhamn, the crater and Knarr stand in their zones, and the share of each zone's walking spawns (those not flagged flying) more than 150 units above the ground is under 3 percent
+- **AND** Trollheim's way out arrives on the Trollheim Entrance in the Gripklosa Mountains
 
 #### Scenario: An ordinary fixture
 - **WHEN** a fixture stands anywhere but (0, 0), or its model lies near its own origin
 - **THEN** it is placed as before
 
-### Requirement: Home-realm border keep gates stand open
-In a home-realm zone (Midgard's regions 100 and 151, and the other realms' home regions), a fixture model whose node tree has door nodes (`door001`, `door002`, and so on, holding gate leaves and portcullises) SHALL be converted without those nodes' meshes: they are neither drawn nor collided. Doors that open and close in the frontiers are out of scope. Status: provisional.
+### Requirement: Home-realm doors stand open
+In a home-realm zone (regions 1, 51, 100, 151, 181 and 200), a fixture model whose node tree has door nodes (`door001`, `door002`, and so on, holding gate leaves and portcullises) SHALL be converted without those nodes' meshes: they are neither drawn nor collided. The classic frontiers share those regions, so relic keeps, frontier keeps, gate forts and mile forts, told by their model names, SHALL keep their doors. Doors that open and close are out of scope. Status: provisional.
 
 #### Scenario: Svasud Faste
-- **WHEN** a player stands at Svasud Faste's bindstone, inside the border keep, and walks out
-- **THEN** they pass through the gateway into the open, more than 600 units away
+- **WHEN** Svasud Faste's keep is walked from outside it, or from its courtyard
+- **THEN** each of its services is reached, through the open gateways
 
 #### Scenario: A frontier keep
-- **WHEN** a keep stands in a frontier zone
+- **WHEN** a relic keep or frontier keep stands in a frontier zone
 - **THEN** its doors are converted as before
+
+### Requirement: Hung fabric does not block indoors
+In a city or dungeon, where the drawn geometry is what blocks, upright faces of a fabric texture SHALL NOT block a walker, on the server and in the client alike. A flat face of one stays a floor.
+
+#### Scenario: A curtain in a doorway
+- **WHEN** a player walks through a doorway of Jordheim that has a curtain tied back across part of it
+- **THEN** they pass through

@@ -16,3 +16,14 @@ Where the install's scenery places a Bindstone model in a zone and the community
 #### Scenario: A bindstone the data already has
 - **WHEN** a Bindstone model stands within 750 units of a bind row
 - **THEN** no second bind point is added
+
+### Requirement: A player is not set down boxed in
+Outdoors, when a player is placed on release or on entering a zone, and a walk from that place neither gets 1,000 units away nor goes on over 4,000 places, the server SHALL stand them at the nearest place within 600 units, about level with it, from which it does. When there is none, they stay.
+
+#### Scenario: Svasud Faste's bind row
+- **WHEN** a player releases at Svasud Faste's bind row, which lies in a closed pocket of the keep's walls
+- **THEN** they stand outside the pocket and can walk away
+
+#### Scenario: Open country
+- **WHEN** a player is placed where they can walk away
+- **THEN** they stay exactly there

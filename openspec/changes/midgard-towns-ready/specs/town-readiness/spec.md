@@ -18,7 +18,7 @@ Every listed Midgard town where the game places a bindstone SHALL have a bind po
 - **THEN** having no bind point does not keep it from being ready
 
 ### Requirement: A ready town's services stand where they can be reached
-Every service NPC in a listed town SHALL stand where the server sets it: on a floor or the ground, within interact range of a place a player can walk to from the town's bind point or its first service. Its interaction SHALL open its service or answer with the not-classic line.
+Every service NPC in a listed town SHALL stand where the server sets it: on a floor or the ground, within interact range of a place a player can walk to from the town's bind point or its first service. The census's walk SHALL not miss such a way for its own coarseness: it steps eight ways, keeps places for each storey, and goes on until every service is reached. Its interaction SHALL open its service or answer with the not-classic line.
 
 #### Scenario: A trainer on a floor
 - **WHEN** a player walks up to any trainer in Jordheim and right-clicks it

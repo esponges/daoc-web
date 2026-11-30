@@ -588,14 +588,19 @@ builder cannot draw is named once on the console.
   fall; a creature keeps to its storey, and a drop with no floor is a wall.
   What blocks a walker is what stands between a step (60) and a little over a
   head (90) above the feet.
-- **Midgard's towns: 13 of 22 ready.** The parity census finds the towns
-  from the bind points and service NPCs and checks each
-  ([Towns](docs/parity/README.md#towns)). Audliten, Nalliten, Gna Faste, Fort
-  Veldon and a hamlet in northern East Svealand have no bind row in the
-  community data; Svasud Faste's bindstone is inside a fort whose gate is a
-  door, and doors are not built; Aegirhamn's townspeople stand on its stone
-  deck, which the outdoor collision does not have, so they are set on the
-  ground beneath it (Knarr's two and Mularn's stable master likewise).
+- **Midgard's towns: 22 of 24 ready.** The parity census finds the towns
+  from the bind points and service NPCs, walks to each service, and checks
+  each town ([Towns](docs/parity/README.md#towns)); two of the 24 are lone
+  bindstones. A town needs a bind point only where the install places a
+  bindstone (Audliten, Nalliten, Fort Veldon, Gna Faste and a hamlet in East
+  Svealand have none), and the install's stones with no row in the community
+  data are bind points too. Not ready: **Jordheim**, where 10 of 97 services
+  stand on platforms over a rise a walker cannot climb, and **Aegirhamn**,
+  where 3 cannot be walked to.
+- **No door opens or shuts.** In the realms' own lands doors are left out, so
+  border keeps stand open; relic and frontier keeps keep theirs shut.
+  Indoors, hung fabric is walked through. A player placed in a closed pocket
+  outdoors, as at Svasud Faste's bind row, is stood just outside it.
 - **Population and numbers are a community database's, not the live game's.**
   Spawns, levels, loot tables and styles are the OpenDAoC database's, which
   models patch 1.65; the hit points, damage, experience and weapon-skill

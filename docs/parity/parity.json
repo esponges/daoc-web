@@ -2920,10 +2920,7 @@
       "zoneName": "Vale of Mularn",
       "services": 25,
       "binds": 2,
-      "ready": false,
-      "reasons": [
-        "1 services off the ground"
-      ]
+      "ready": true
     },
     {
       "name": "Fort Veldon",
@@ -2931,13 +2928,18 @@
       "zoneName": "Vale of Mularn",
       "services": 14,
       "binds": 0,
-      "ready": false,
-      "reasons": [
-        "no bind point"
-      ]
+      "ready": true
     },
     {
       "name": "Svasud Faste",
+      "zone": 100,
+      "zoneName": "Vale of Mularn",
+      "services": 0,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "Vale of Mularn (12179, 16749)",
       "zone": 100,
       "zoneName": "Vale of Mularn",
       "services": 0,
@@ -2958,10 +2960,7 @@
       "zoneName": "East Svealand",
       "services": 12,
       "binds": 0,
-      "ready": false,
-      "reasons": [
-        "no bind point"
-      ]
+      "ready": true
     },
     {
       "name": "East Svealand (4418, 52770)",
@@ -2969,16 +2968,21 @@
       "zoneName": "East Svealand",
       "services": 10,
       "binds": 0,
-      "ready": false,
-      "reasons": [
-        "no bind point"
-      ]
+      "ready": true
     },
     {
       "name": "Vasudheim",
       "zone": 101,
       "zoneName": "East Svealand",
       "services": 28,
+      "binds": 1,
+      "ready": true
+    },
+    {
+      "name": "East Svealand (40312, 21128)",
+      "zone": 101,
+      "zoneName": "East Svealand",
+      "services": 0,
       "binds": 1,
       "ready": true
     },
@@ -2996,10 +3000,7 @@
       "zoneName": "Gotar",
       "services": 8,
       "binds": 0,
-      "ready": false,
-      "reasons": [
-        "no bind point"
-      ]
+      "ready": true
     },
     {
       "name": "Fort Atla",
@@ -3023,11 +3024,7 @@
       "zoneName": "Myrkwood Forest",
       "services": 11,
       "binds": 0,
-      "ready": false,
-      "reasons": [
-        "no bind point",
-        "walled in: no walk from it gets 600 units away"
-      ]
+      "ready": true
     },
     {
       "name": "West Skona",
@@ -3043,10 +3040,7 @@
       "zoneName": "Uppland",
       "services": 6,
       "binds": 1,
-      "ready": false,
-      "reasons": [
-        "walled in: no walk from it gets 600 units away"
-      ]
+      "ready": true
     },
     {
       "name": "Malmohus (54722, 11898)",
@@ -3062,7 +3056,10 @@
       "zoneName": "Jordheim",
       "services": 97,
       "binds": 1,
-      "ready": true
+      "ready": false,
+      "reasons": [
+        "10 services out of reach"
+      ]
     },
     {
       "name": "Aegir's Landing (44941, 44220)",
@@ -3072,7 +3069,7 @@
       "binds": 1,
       "ready": false,
       "reasons": [
-        "38 services off the ground"
+        "3 services out of reach"
       ]
     },
     {
@@ -3105,10 +3102,7 @@
       "zoneName": "Munin Sound",
       "services": 22,
       "binds": 1,
-      "ready": false,
-      "reasons": [
-        "2 services off the ground"
-      ]
+      "ready": true
     }
   ],
   "interiors": [

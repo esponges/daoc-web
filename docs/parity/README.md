@@ -19,7 +19,7 @@ Midgard (regions 100, 101, 151): 29932 placements
   quests not classic     81 (an XP Item collection quest: an NPC pays experience for a creature's drop)
   levelling gear         0 gaps in 10 bands
   later servers' stock   15 lists, 5 merchants (not classic)
-  towns                  13 of 22 ready
+  towns                  22 of 24 ready
   interior creatures     2764 of 3859 creatures on a floor at their height, in 13 interiors
   rules: 27 documented, 67 reference, 59 provisional (44 searched, no source)
 ```
@@ -337,27 +337,29 @@ Midgard's towns, found from the world store's bind points and service NPCs, and 
 | town | zone | services | bind points | ready |
 | --- | --- | --- | --- | --- |
 | Haggerfel | Vale of Mularn | 24 | 1 | yes |
-| Mularn | Vale of Mularn | 25 | 2 | no: 1 services off the ground |
-| Fort Veldon | Vale of Mularn | 14 | 0 | no: no bind point |
+| Mularn | Vale of Mularn | 25 | 2 | yes |
+| Fort Veldon | Vale of Mularn | 14 | 0 | yes |
 | Svasud Faste | Vale of Mularn | 0 | 1 | yes |
+| Vale of Mularn (12179, 16749) | Vale of Mularn | 0 | 1 | yes |
 | East Svealand (4011, 22855) | East Svealand | 14 | 1 | yes |
-| Audliten | East Svealand | 12 | 0 | no: no bind point |
-| East Svealand (4418, 52770) | East Svealand | 10 | 0 | no: no bind point |
+| Audliten | East Svealand | 12 | 0 | yes |
+| East Svealand (4418, 52770) | East Svealand | 10 | 0 | yes |
 | Vasudheim | East Svealand | 28 | 1 | yes |
+| East Svealand (40312, 21128) | East Svealand | 0 | 1 | yes |
 | Huginfel | West Svealand | 21 | 3 | yes |
-| Nalliten | Gotar | 8 | 0 | no: no bind point |
+| Nalliten | Gotar | 8 | 0 | yes |
 | Fort Atla | Gotar | 43 | 1 | yes |
 | Galplen | Myrkwood Forest | 27 | 1 | yes |
-| Gna Faste | Myrkwood Forest | 11 | 0 | no: no bind point; walled in: no walk from it gets 600 units away |
+| Gna Faste | Myrkwood Forest | 11 | 0 | yes |
 | West Skona | Skona Ravine | 1 | 2 | yes |
-| Svasud Faste | Uppland | 6 | 1 | no: walled in: no walk from it gets 600 units away |
+| Svasud Faste | Uppland | 6 | 1 | yes |
 | Malmohus (54722, 11898) | Malmohus | 0 | 1 | yes |
-| Jordheim | Jordheim | 97 | 1 | yes |
-| Aegir's Landing (44941, 44220) | Aegir's Landing | 44 | 1 | no: 38 services off the ground |
+| Jordheim | Jordheim | 97 | 1 | no: 10 services out of reach |
+| Aegir's Landing (44941, 44220) | Aegir's Landing | 44 | 1 | no: 3 services out of reach |
 | Dyrfjell | Aegir's Landing | 17 | 1 | yes |
 | Bjarken | Gripklosa Mountains | 27 | 3 | yes |
 | Hagall | Faraheim | 31 | 1 | yes |
-| Knarr | Munin Sound | 22 | 1 | no: 2 services off the ground |
+| Knarr | Munin Sound | 22 | 1 | yes |
 
 ## Creatures in the interiors
 

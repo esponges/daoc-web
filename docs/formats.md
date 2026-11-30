@@ -658,6 +658,29 @@ Not every placed name is a model file in `zones/Nifs`:
 - **Borrowed models.** Malmohus places two ruins that live in
   `frontiers/NIFS`, so the classic zones search there after their own.
 
+**Zone-space pieces.** Some fixtures stand at (0, 0), with no heading and no
+ground flag, and their model's geometry lies tens of thousands of units from
+its own origin: Aegirhamn (`NAegirhamn01`–`03`), Knarr's pieces, all of
+Delling Crater, the Gripklosa Mountains' "Trollheim Entrance", and pieces in
+zones 54, 55, 56, 182, 184 and 185. They are pieces of the zone modelled in
+zone coordinates, with **y negated**: Aegirhamn's run from y −48,421 to
+−41,574 while its townspeople stand at y 43,000–45,000. `propconv` takes a
+fixture at (0, 0) whose model lies more than a zone block (8,192) out to be
+one, bakes the model mirrored in y (winding reversed, hull too), and places it
+at (0, 0, 0). Placed as they were, they were drawn and collided outside the
+zone; the share of walking spawns left in mid-air fell from 13% in Aegir's
+Landing to 0.4%, and Trollheim's way out went from 545 above the ground to on
+it. Ordinary fixtures are **not** mirrored: of the spawns that stand on a
+raised floor in eight Midgard zones, 134 find one with the models as they are
+and 126 with them mirrored.
+
+**Doors.** A model's door nodes are named `door001`, `door002` and so on, and
+hold gate leaves, portcullises and their hulls. Nothing here opens them, so in
+the realms' own lands (regions 1, 51, 100, 151, 181 and 200) they are neither
+drawn nor collided, which opens the home border keeps. The classic frontiers
+share those regions, so relic keeps, frontier keeps, gate forts and mile forts
+are told by name and keep their doors.
+
 Zone 100 places **1006 fixtures from 60 distinct models**, all of which convert,
 and it is a lopsided distribution: 551 are one pine and 228 one evergreen, so
 two models account for 77% of the zone. Props never move, so `propconv` bakes
