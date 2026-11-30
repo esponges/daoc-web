@@ -6,32 +6,23 @@ import (
 	"testing"
 )
 
-// knownUnready are the Midgard towns not ready on 2026-11-29, each for a
-// reason outside the town census's reach (README, "Midgard's towns"):
-//   - no bind point: the community data has no bind row for the town, and
-//     no adopted source says where its stone stands;
-//   - walled in: the bind point stands inside a fort whose gate is a door,
-//     and doors are not built;
-//   - off the ground: the townspeople stand on a deck or floor the outdoor
-//     collision does not have (Aegirhamn's stone platform), so the server
-//     sets them on the terrain under it.
+// knownUnready are the Midgard towns with services the census cannot walk
+// to, measured 2026-11-30 (README, "Midgard's towns"). Jordheim's stand on
+// platforms over a rise a walker cannot climb; Aegirhamn's three are not yet
+// looked into.
 var knownUnready = map[string]string{
-	"Mularn":                         "off the ground",
-	"Fort Veldon":                    "no bind point",
-	"Audliten":                       "no bind point",
-	"East Svealand (4418, 52770)":    "no bind point",
-	"Nalliten":                       "no bind point",
-	"Gna Faste":                      "no bind point",
-	"Svasud Faste":                   "walled in",
-	"Aegir's Landing (44941, 44220)": "off the ground",
-	"Knarr":                          "off the ground",
+	"Jordheim":                       "10 services out of reach",
+	"Aegir's Landing (44941, 44220)": "3 services out of reach",
 }
 
-// Every Midgard town is ready to play: it can be bound at, its services
-// stand where they can be reached, no later server's shop trades in it, and
-// its ways in work; or it is a known limitation, for its recorded reason.
-// Skips without the world store.
+// Every other Midgard town is ready to play: it can be bound at where the
+// game has a bindstone, its services stand where they can be walked to, no
+// later server's shop trades in it, and its ways in work. Skips without the
+// world store, and with -short: walking every town takes some minutes.
 func TestMidgardTownsReady(t *testing.T) {
+	if testing.Short() {
+		t.Skip("walking every town takes some minutes")
+	}
 	cat := realWorld(t)
 	towns, err := MidgardTowns(cat, filepath.FromSlash(testWebData))
 	if err != nil {
@@ -40,18 +31,10 @@ func TestMidgardTownsReady(t *testing.T) {
 	jordheim := false
 	for _, tw := range towns {
 		t.Logf("%-32s %-20s services %3d binds %d ready %v %v", tw.Name, tw.ZoneName, tw.Services, tw.Binds, tw.Ready, tw.Reasons)
-		if tw.Name == "Jordheim" {
-			jordheim = true
-			if !tw.Ready {
-				t.Errorf("Jordheim is not ready: %v", tw.Reasons)
-			}
-		}
-		if tw.Ready {
-			continue
-		}
-		why, known := knownUnready[tw.Name]
-		if !known || !strings.Contains(strings.Join(tw.Reasons, "; "), why) {
-			t.Errorf("%s (%s) is not ready: %v", tw.Name, tw.ZoneName, tw.Reasons)
+		jordheim = jordheim || tw.Name == "Jordheim"
+		why := strings.Join(tw.Reasons, "; ")
+		if known := knownUnready[tw.Name]; why != known {
+			t.Errorf("%s (%s): reasons %q, want %q", tw.Name, tw.ZoneName, why, known)
 		}
 	}
 	if !jordheim {

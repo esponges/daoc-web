@@ -242,7 +242,9 @@ export function buildInteriorWalls(manifest, raw, bounds) {
   manifest.models.forEach((model, mi) => {
     if (!perModel[mi].length) return;
     for (const g of model.groups) {
-      if (g.billboard || g.additive) continue;
+      // Hung fabric, a curtain tied back in a doorway, is walked through,
+      // as the server has it (cloth in collision.go).
+      if (g.billboard || g.additive || (g.texture || '').includes('fabric')) continue;
       for (let t = g.first; t + 2 < g.first + g.count; t += 3) {
         const a = v(ix[t]), b = v(ix[t + 1]), c = v(ix[t + 2]);
         for (const inst of perModel[mi]) {

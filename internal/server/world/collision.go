@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"daocweb/internal/server/rules"
 )
@@ -278,12 +279,19 @@ type propsManifest struct {
 	Instances   []instance   `json:"instances"`
 }
 
+// cloth says whether a draw group is hung fabric: a curtain tied back in a
+// doorway, which a walker passes. Indoors, where what is drawn is what
+// blocks, one shut the halls behind it (measured 2026-11-30, Jordheim).
+// web/collision.js says the same.
+func cloth(texture string) bool { return strings.Contains(texture, "fabric") }
+
 type propsModel struct {
 	Groups []struct {
-		First     int  `json:"first"`
-		Count     int  `json:"count"`
-		Billboard bool `json:"billboard"`
-		Additive  bool `json:"additive"`
+		First     int    `json:"first"`
+		Count     int    `json:"count"`
+		Billboard bool   `json:"billboard"`
+		Additive  bool   `json:"additive"`
+		Texture   string `json:"texture"`
 	} `json:"groups"`
 }
 
@@ -394,6 +402,7 @@ func LoadInteriorGeometry(webData string, zone int, bounds [2][3]float64) (*Coll
 			if g.Billboard || g.Additive {
 				continue
 			}
+			hung := cloth(g.Texture)
 			for t := g.First; t+2 < g.First+g.Count; t += 3 {
 				ia := binary.LittleEndian.Uint32(raw[pm.VertexBytes+t*4:])
 				ib := binary.LittleEndian.Uint32(raw[pm.VertexBytes+(t+1)*4:])
@@ -401,7 +410,11 @@ func LoadInteriorGeometry(webData string, zone int, bounds [2][3]float64) (*Coll
 				va, vb, vc := vert(ia), vert(ib), vert(ic)
 				for k := range perModel[mi] {
 					in := &perModel[mi][k]
-					b.add(newTri(in.place(va), in.place(vb), in.place(vc)), true)
+					tr := newTri(in.place(va), in.place(vb), in.place(vc))
+					if nz, ok := normalZ(tr); hung && ok && nz < wallNZ {
+						continue // no wall; a flat piece of it stays a floor
+					}
+					b.add(tr, true)
 				}
 			}
 		}

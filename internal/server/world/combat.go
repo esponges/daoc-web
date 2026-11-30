@@ -711,6 +711,7 @@ func (z *Zone) respawnPlayer(p *Player) {
 		return
 	}
 	p.Body = Body{X: x, Y: y, Z: z.G.GroundAt(x, y, zz), Yaw: yaw}
+	z.unstickPlayer(p)
 	p.correct = true
 }
 

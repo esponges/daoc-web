@@ -22,7 +22,8 @@ const (
 	townLink     = 2000.0 // service NPCs and bind points this close are one town
 	townServices = 5      // a cluster with this many services and no bind point is a town
 	townNameNear = 3000.0 // a horse route's end this near names the town
-	serviceReach = 200.0  // a service NPC stands within this of a floor a player reaches
+	serviceReach = 200.0  // a service NPC stands within this of a place a player reaches
+	serviceRise  = 150.0  // and within this of it in height
 )
 
 // serviceKinds are the NPC kinds that make a town: what a player comes for.
@@ -50,6 +51,7 @@ type townPoint struct {
 // MidgardTowns finds Midgard's towns and checks each. webData is the
 // converted data the towns' grounds are read from.
 func MidgardTowns(cat *Catalog, webData string) ([]Town, error) {
+	cat.SceneryBinds(webData)
 	var zones []int
 	for id, z := range cat.Zones {
 		if midgardRegions[z.Region] && z.Converted {
@@ -85,6 +87,7 @@ func MidgardTowns(cat *Catalog, webData string) ([]Town, error) {
 			continue
 		}
 		g, mv := groundFor(webData, zone)
+		stones := sceneryStones(webData, zone)
 		for _, grp := range groups {
 			t := Town{Zone: zone, ZoneName: cat.Zones[zone].Name}
 			var sx, sy float64
@@ -101,7 +104,7 @@ func MidgardTowns(cat *Catalog, webData string) ([]Town, error) {
 				continue
 			}
 			t.Name = townName(zone, t, names)
-			t.Reasons = checkTown(cat, g, mv, zone, grp, t, rng)
+			t.Reasons = checkTown(cat, g, mv, zone, grp, t, stones, rng)
 			t.Ready = len(t.Reasons) == 0
 			towns = append(towns, t)
 		}
@@ -215,26 +218,21 @@ func groundFor(webData string, zone int) (Ground, Mover) {
 }
 
 // checkTown says what keeps a town from being ready; nothing when it is.
-func checkTown(cat *Catalog, g Ground, mv Mover, zone int, grp []townPoint, t Town, rng *rand.Rand) []string {
+// stones are the zone's scenery bindstones.
+func checkTown(cat *Catalog, g Ground, mv Mover, zone int, grp []townPoint, t Town, stones [][3]float64, rng *rand.Rand) []string {
 	var why []string
 	if g == nil {
 		return []string{"its zone is not converted"}
 	}
-	if t.Binds == 0 {
+	// A bind point is asked for only where the game places a stone. A city's
+	// clerk keeps one, and is a bind point already.
+	if t.Binds == 0 && stoneBeside(stones, grp) {
 		why = append(why, "no bind point")
 	}
 	in, indoors := g.(*Interior)
-	var off []string
 	for _, p := range grp {
 		if p.sp == nil {
 			continue
-		}
-		if indoors {
-			if !in.floorWithin(p.x, p.y, p.z, serviceReach) {
-				off = append(off, p.sp.Name)
-			}
-		} else if gz := g.GroundAt(p.x, p.y, p.z); math.Abs(gz-p.z) > 100 {
-			off = append(off, p.sp.Name)
 		}
 		if _, later := importer.NotClassicStock[p.sp.ItemsList]; later {
 			if newNPC(*p.sp, cat, rng).Kind != KindNotClassic {
@@ -242,8 +240,8 @@ func checkTown(cat *Catalog, g Ground, mv Mover, zone int, grp []townPoint, t To
 			}
 		}
 	}
-	if len(off) > 0 {
-		why = append(why, fmt.Sprintf("%d services off the ground", len(off))) // counted, not named: the names are the data's
+	if off := outOfReach(g, mv, grp); off > 0 {
+		why = append(why, fmt.Sprintf("%d services out of reach", off)) // counted, not named: the names are the data's
 	}
 	if indoors {
 		why = append(why, interiorWaysIn(cat, in, zone)...)
@@ -288,9 +286,22 @@ func interiorWaysIn(cat *Catalog, in *Interior, zone int) []string {
 	return why
 }
 
-// openOutdoors says whether a walker from the town's bind point, or its
-// first service, gets OpenReach away over dry ground.
-func openOutdoors(g Ground, mv Mover, grp []townPoint) bool {
+// stoneBeside says whether a scenery bindstone stands within townLink of
+// any of a town's points.
+func stoneBeside(stones [][3]float64, grp []townPoint) bool {
+	for _, s := range stones {
+		for _, p := range grp {
+			if math.Hypot(p.x-s[0], p.y-s[1]) <= townLink {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// townStart is where a walk of a town begins: its bind point, else its
+// first service, set where the server would set a player placed there.
+func townStart(g Ground, mv Mover, grp []townPoint) (x, y, z float64) {
 	from := grp[0]
 	for _, p := range grp {
 		if p.bind {
@@ -298,13 +309,61 @@ func openOutdoors(g Ground, mv Mover, grp []townPoint) bool {
 			break
 		}
 	}
-	dry := func(x, y, z float64) bool { return !g.IsWet(x, y) }
-	for _, p := range walkFlood(g, mv, from.x, from.y, from.z, 4000, OpenReach, dry) {
-		if math.Hypot(p[0]-from.x, p[1]-from.y) >= OpenReach {
-			return true
+	if in, ok := g.(*Interior); ok {
+		x, y, z, _ = in.Arrive(from.x, from.y, from.z)
+		return x, y, z
+	}
+	x, y, z, _ = unstick(g, mv, from.x, from.y, from.z)
+	return x, y, g.GroundAt(x, y, z)
+}
+
+// standsAt is where the server stands an NPC: on the ground or deck under
+// it outdoors, on the floor nearest its own height indoors.
+func standsAt(g Ground, x, y, z float64) float64 {
+	if in, ok := g.(*Interior); ok {
+		if f, found := in.FloorNearest(x, y, z); found {
+			return f
+		}
+		return z
+	}
+	return g.GroundAt(x, y, z)
+}
+
+// outOfReach counts a town's services that stand more than serviceReach
+// from every place a walk from the town's start takes in.
+func outOfReach(g Ground, mv Mover, grp []townPoint) int {
+	x, y, z := townStart(g, mv, grp)
+	var targets [][3]float64
+	for _, p := range grp {
+		if p.sp != nil {
+			targets = append(targets, [3]float64{p.x, p.y, standsAt(g, p.x, p.y, p.z)})
 		}
 	}
-	return false
+	stands := func(_, _, _ float64) bool { return true }
+	if in, ok := g.(*Interior); ok {
+		stands = func(x, y, z float64) bool {
+			_, floor := in.col.FloorBelow(x, y, z)
+			return floor
+		}
+	}
+	off := 0
+	for _, got := range townReach(g, mv, x, y, z, targets, stands) {
+		if !got {
+			off++
+		}
+	}
+	return off
+}
+
+// openOutdoors says whether a walker from the town's start gets OpenReach
+// away over dry ground; from a stone that stands in water, by swimming too.
+func openOutdoors(g Ground, mv Mover, grp []townPoint) bool {
+	x, y, z := townStart(g, mv, grp)
+	dry := func(x, y, _ float64) bool { return !g.IsWet(x, y) }
+	if g.IsWet(x, y) {
+		dry = anywhere
+	}
+	return free(g, mv, x, y, z, OpenReach, dry, map[walkKey]bool{})
 }
 
 // MidgardInteriors is Midgard's capital and its dungeons.

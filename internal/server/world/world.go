@@ -72,6 +72,11 @@ func New(c Config) *World {
 		c.DefaultZone = 100
 	}
 	ensureTaskItem(c.Cat)
+	if c.Cat != nil {
+		if n := c.Cat.SceneryBinds(c.WebData); n > 0 {
+			c.Log("%d bind points added at the scenery's bindstones", n)
+		}
+	}
 	w := &World{Config: c, zones: map[int]*Zone{}, online: map[int64]*Player{}, drops: map[int][]string{}, groups: newGroups(), guilds: newGuildBook()}
 	w.loadGuilds()
 	qs, err := LoadQuests(c.QuestDir)
@@ -301,6 +306,8 @@ func (z *Zone) join(p *Player) {
 			w.Log("%s arrived off the floor in zone %d at (%.0f, %.0f, %.0f); set on the floor at (%.0f, %.0f, %.0f)", c.Name, z.ID, x, y, c.Z, nx, ny, nz)
 			p.Body.X, p.Body.Y, p.Body.Z = nx, ny, nz
 		}
+	} else if !ok {
+		z.unstickPlayer(p)
 	}
 	z.settleBind(p)
 	if prepareCharacter(c) {
