@@ -16,6 +16,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -69,7 +70,20 @@ type Model struct {
 	Hull *Hull `json:"-"`
 	// Radius is a trunk radius for a model with no hull; see zone.ModelDef.
 	Radius float32 `json:"-"`
+	// DoorsLeftOut counts the meshes, drawn and hull alike, left out for
+	// standing under a door node; see Options.OpenDoors.
+	DoorsLeftOut int `json:"-"`
 }
+
+// Options changes how a model is baked.
+type Options struct {
+	// OpenDoors leaves out everything under a door node (door001, door002
+	// and so on: a border keep's gate leaves and portcullises), so that the
+	// gateway is neither drawn shut nor collided.
+	OpenDoors bool
+}
+
+var doorNode = regexp.MustCompile(`(?i)^door\d+$`)
 
 // Hull is a model's collision triangles.
 type Hull struct {
@@ -139,7 +153,7 @@ func ModelDirs(game string, frontier bool) []string {
 
 // ConvertModel reads a scenery model from the first of dirs that holds it
 // and bakes it into verts and indices; see Bake.
-func ConvertModel(dirs []string, name, file string, verts *[]Vertex, indices *[]uint32) (*Model, error) {
+func ConvertModel(dirs []string, name, file string, verts *[]Vertex, indices *[]uint32, opts ...Options) (*Model, error) {
 	if c := ClusterOf(dirs, file); c != nil {
 		return bakeCluster(dirs, c, name, file, verts, indices)
 	}
@@ -159,7 +173,7 @@ func ConvertModel(dirs []string, name, file string, verts *[]Vertex, indices *[]
 		if err != nil {
 			return nil, err
 		}
-		mo, err := Bake(f, name, file, verts, indices)
+		mo, err := Bake(f, name, file, verts, indices, opts...)
 		if errors.Is(err, ErrNoGeometry) && i < len(dirs)-1 {
 			first = err
 			continue
@@ -171,8 +185,12 @@ func ConvertModel(dirs []string, name, file string, verts *[]Vertex, indices *[]
 
 // Bake flattens a parsed model, appending its vertices and indices to the
 // shared buffers, and describes the draws that address them.
-func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*Model, error) {
+func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32, opts ...Options) (*Model, error) {
 	mo := &Model{Name: name, File: file}
+	var opt Options
+	if len(opts) > 0 {
+		opt = opts[0]
+	}
 	tn := newTexNamer(f, file)
 
 	// Animation hangs off its target by reference from the controller's
@@ -199,8 +217,8 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*
 	base := uint32(len(*verts))
 	_ = base
 
-	var walk func(ref int32, parent nif.Transform, st texState, depth int, hull bool)
-	walk = func(ref int32, parent nif.Transform, st texState, depth int, hull bool) {
+	var walk func(ref int32, parent nif.Transform, st texState, depth int, hull, door bool)
+	walk = func(ref int32, parent nif.Transform, st texState, depth int, hull, door bool) {
 		if depth > 64 {
 			return
 		}
@@ -210,6 +228,7 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*
 		}
 		switch b := blk.(type) {
 		case *nif.Node:
+			door = door || opt.OpenDoors && doorNode.MatchString(b.Name)
 			if isCollision(b.Name) && !hull {
 				if !isHull(b.Name) {
 					return
@@ -231,10 +250,11 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*
 				}
 			}
 			for _, c := range b.Children {
-				walk(c, world, st, depth+1, hull)
+				walk(c, world, st, depth+1, hull, door)
 			}
 
 		case *nif.LODNode:
+			door = door || opt.OpenDoors && doorNode.MatchString(b.Name)
 			if isCollision(b.Name) && !hull {
 				if !isHull(b.Name) {
 					return
@@ -246,7 +266,7 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*
 			// Only the nearest level is kept: props are seen from the
 			// ground, and drawing every level would stack them.
 			if len(b.Children) > 0 {
-				walk(b.Children[0], world, st, depth+1, hull)
+				walk(b.Children[0], world, st, depth+1, hull, door)
 			}
 
 		case *nif.TriShape:
@@ -260,6 +280,10 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*
 			st = applyProps(tn, b.Properties, st)
 			d, _ := f.Block(b.Data).(*nif.ShapeData)
 			if d == nil || len(d.Vertices) == 0 || len(d.Triangles) == 0 {
+				return
+			}
+			if door || opt.OpenDoors && doorNode.MatchString(b.Name) {
+				mo.DoorsLeftOut++
 				return
 			}
 			if hull {
@@ -337,7 +361,7 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32) (*
 		}
 	}
 	for _, root := range f.Roots {
-		walk(root, nif.Identity, texState{}, 0, false)
+		walk(root, nif.Identity, texState{}, 0, false, false)
 	}
 
 	keys := make([]groupKey, 0, len(byTex))
