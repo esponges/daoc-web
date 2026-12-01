@@ -1,0 +1,39 @@
+{
+  "id": "epic-seer-48",
+  "title": "The Desire of a God (level 48)",
+  "source": "camelot.allakhazam.com/quests.html?cquest=720 (retold in our own words; the page gives experience only and no amount; the earlier parts (levels 43 and 45) name Vagn, Thorkatla and Fjall, who are not in the world data, so they are not written and this part has no prerequisite)",
+  "min_level": 48,
+  "max_level": 50,
+  "classes": [
+    "Healer",
+    "Shaman"
+  ],
+  "giver": "Inaksha",
+  "offer": "Seek Lyngheid at Fort Atla, and then the two beasts she names.",
+  "complete": "Both are dead.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Lyngheid",
+      "text": "Speak to Lyngheid at Fort Atla."
+    },
+    {
+      "kind": "kill",
+      "target": "Storslange",
+      "count": 1,
+      "text": "Kill Storslange at the second lake of Skona Ravine, at night."
+    },
+    {
+      "kind": "kill",
+      "target": "Ulfketill",
+      "count": 1,
+      "text": "Kill Ulfketill among the jotun of the Vanern Swamp."
+    },
+    {
+      "kind": "talk",
+      "npc": "Inaksha",
+      "text": "Return to Inaksha."
+    }
+  ],
+  "rewards": {}
+}

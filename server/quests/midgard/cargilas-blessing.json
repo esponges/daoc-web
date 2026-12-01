@@ -1,0 +1,26 @@
+{
+  "id": "cargilas-blessing",
+  "title": "Cargila's Blessing",
+  "source": "camelot.allakhazam.com/quests.html?cquest=372 (retold in our own words; the page gives 65 silver and no experience; the Boots of Stealthy Evasion are not in the world data)",
+  "min_level": 40,
+  "max_level": 50,
+  "giver": "Geiri",
+  "offer": "The rare timber cat Cargila prowls near the Varulvhamn entrance. Her pelt is blessed. Kill her.",
+  "complete": "Here is your silver.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Cargila",
+      "count": 1,
+      "text": "Kill Cargila near the Varulvhamn entrance."
+    },
+    {
+      "kind": "talk",
+      "npc": "Geiri",
+      "text": "Return to Geiri."
+    }
+  ],
+  "rewards": {
+    "money": 6500
+  }
+}

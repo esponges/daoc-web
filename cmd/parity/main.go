@@ -27,6 +27,7 @@ func main() {
 	out := flag.String("out", filepath.Join("docs", "parity"), "directory for parity.json and README.md")
 	worldDB := flag.String("world", filepath.Join("server", "data", "world.db"), "world store the towns are read from; skipped when absent")
 	webData := flag.String("web", filepath.Join("web", "data"), "converted data the towns and interiors are checked on")
+	questDir := flag.String("quests", filepath.Join("server", "quests"), "the authored quest files")
 	flag.Parse()
 	if _, err := os.Stat(filepath.Join(*dump, "mob.sql")); err != nil {
 		fmt.Fprintf(os.Stderr, "parity: no community database at %s: %v\n", *dump, err)
@@ -36,6 +37,9 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "parity:", err)
 		os.Exit(1)
+	}
+	if qs, err := world.LoadQuests(*questDir); err == nil {
+		rep.QuestsAuthored = len(qs.All())
 	}
 	if err := addTowns(rep, *worldDB, *webData); err != nil {
 		fmt.Fprintln(os.Stderr, "parity:", err)
@@ -141,6 +145,7 @@ func summary(w io.Writer, rep *Report) {
 		shops += it.Uses
 	}
 	fmt.Fprintf(w, "  %-22s %d lists, %d merchants (not classic)\n", "later servers' stock", len(rep.NotClassicStock), shops)
+	fmt.Fprintf(w, "  %-22s %d authored quest files\n", "quests", rep.QuestsAuthored)
 	if len(rep.Towns) > 0 {
 		ready := 0
 		for _, t := range rep.Towns {
@@ -192,6 +197,7 @@ func readme(b *strings.Builder, rep *Report) {
 	for _, it := range rep.NotClassicStock {
 		fmt.Fprintf(b, "| %s | %d | %s |\n", it.Name, it.Uses, it.NotClassic)
 	}
+	fmt.Fprintf(b, "\n## Quests\n\n%d quests are authored in server/quests (the data quests are counted above).\n", rep.QuestsAuthored)
 	if len(rep.Towns) > 0 {
 		b.WriteString("\n## Towns\n\nMidgard's towns, found from the world store's bind points and service NPCs, and whether each is ready to play (openspec `town-readiness`).\n\n| town | zone | services | bind points | ready |\n| --- | --- | --- | --- | --- |\n")
 		for _, t := range rep.Towns {

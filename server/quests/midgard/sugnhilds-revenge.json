@@ -1,0 +1,28 @@
+{
+  "id": "sugnhilds-revenge",
+  "title": "Sugnhild's Revenge",
+  "source": "camelot.allakhazam.com/quests.html?cquest=229 (retold in our own words; the page gives 33 silver and 2,600,000 experience, read here as 3300 copper and a tenth of a level)",
+  "min_level": 22,
+  "max_level": 50,
+  "requires": "living-warning",
+  "giver": "Sugnhild",
+  "offer": "The man behind it all is Konung Botolf Redhands. Kill him in the back of the fort.",
+  "complete": "Redhands is dead. Take this.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Konung Botolf Redhands",
+      "count": 1,
+      "text": "Kill Konung Botolf Redhands in the Blodfelag fort."
+    },
+    {
+      "kind": "talk",
+      "npc": "Sugnhild",
+      "text": "Return to Sugnhild."
+    }
+  ],
+  "rewards": {
+    "xp_pct": 10,
+    "money": 3300
+  }
+}

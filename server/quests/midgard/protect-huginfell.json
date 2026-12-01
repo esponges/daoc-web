@@ -1,0 +1,24 @@
+{
+  "id": "protect-huginfell",
+  "title": "Protect Huginfell",
+  "source": "camelot.allakhazam.com/quests.html?cquest=164 (retold in our own words; the page gives no experience or coin amount, so none is paid; the Helm of the Aki is not in the world data)",
+  "min_level": 16,
+  "max_level": 50,
+  "giver": "Gudlor",
+  "offer": "The Blodfelag camp past the svartalf village threatens Huginfell. Their leader, Thegn Aki, must fall.",
+  "complete": "Huginfell sleeps easier.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Thegn Aki",
+      "count": 1,
+      "text": "Kill Thegn Aki in the Blodfelag camp's cabin."
+    },
+    {
+      "kind": "talk",
+      "npc": "Gudlor",
+      "text": "Return to Gudlor in Huginfell."
+    }
+  ],
+  "rewards": {}
+}

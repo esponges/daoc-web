@@ -1,0 +1,24 @@
+{
+  "id": "big-paw",
+  "title": "Big Paw",
+  "source": "camelot.allakhazam.com/quests.html?cquest=2599 (retold in our own words; the page gives no figures; the Luminescent Choker is not in the world data)",
+  "min_level": 38,
+  "max_level": 50,
+  "giver": "Finna",
+  "offer": "A magical bear called Big Paw troubles Skona Ravine, west of Varulvhamn. Kill it.",
+  "complete": "The bear is dead.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Big Paw",
+      "count": 1,
+      "text": "Kill Big Paw in Skona Ravine."
+    },
+    {
+      "kind": "talk",
+      "npc": "Finna",
+      "text": "Return to Finna in Fort Atla."
+    }
+  ],
+  "rewards": {}
+}

@@ -16,6 +16,11 @@ func TestQuestDataResolves(t *testing.T) {
 	if len(qs.All()) == 0 {
 		t.Fatal("no quests are authored")
 	}
+	for _, d := range qs.All() {
+		if d.Requires != "" && qs.Get(d.Requires) == nil {
+			t.Errorf("quest %q requires %q, which is not authored", d.ID, d.Requires)
+		}
+	}
 	db := filepath.Join("..", "..", "..", "server", "data", "world.db")
 	if _, err := os.Stat(db); err != nil {
 		t.Skip("no world store to check the quests against")

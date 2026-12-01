@@ -60,8 +60,10 @@ type Report struct {
 	NotClassicStock []Item `json:"notClassicStock"`
 	// Towns and Interiors come from the world store and the converted data,
 	// when both are present.
-	Towns     []world.Town              `json:"towns,omitempty"`
-	Interiors []world.InteriorCreatures `json:"interiors,omitempty"`
+	// QuestsAuthored counts the quest files in server/quests (not the data quests).
+	QuestsAuthored int                       `json:"questsAuthored"`
+	Towns          []world.Town              `json:"towns,omitempty"`
+	Interiors      []world.InteriorCreatures `json:"interiors,omitempty"`
 }
 
 // Run reads the dump and the registry.

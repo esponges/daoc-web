@@ -19,6 +19,7 @@ Midgard (regions 100, 101, 151): 29932 placements
   quests not classic     81 (an XP Item collection quest: an NPC pays experience for a creature's drop)
   levelling gear         0 gaps in 10 bands
   later servers' stock   15 lists, 5 merchants (not classic)
+  quests                 24 authored quest files
   towns                  24 of 24 ready
   interior creatures     2767 of 3859 creatures on a floor at their height, in 13 interiors
   rules: 27 documented, 67 reference, 59 provisional (44 searched, no source)
@@ -329,6 +330,10 @@ Merchants that are plain merchants by class but sell a later server's stock; the
 | WorldHiberniaMerchant | 0 | an Atlas server shop: dungeon drops sold over the counter |
 | WorldMidgardMerchant | 1 | an Atlas server shop: dungeon drops sold over the counter |
 | launch_rewards_merchant | 1 | a launch-reward merchant of a later server |
+
+## Quests
+
+24 quests are authored in server/quests (the data quests are counted above).
 
 ## Towns
 

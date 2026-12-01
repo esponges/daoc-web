@@ -1,0 +1,24 @@
+{
+  "id": "smygas-raid",
+  "title": "Smyga's Raid",
+  "source": "camelot.allakhazam.com/quests.html?cquest=414 (retold in our own words; the page gives no figures, and its Smyga's Helm is not in the world data; its first part names the Hobgoblin Anklebiter, who is not in the world data, so this part has no prerequisite)",
+  "min_level": 10,
+  "max_level": 20,
+  "giver": "Carr",
+  "offer": "Now the leader himself: Smyga, on the hilltop of the camp.",
+  "complete": "The camp is broken.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Smyga",
+      "count": 1,
+      "text": "Kill Smyga on the hilltop of the hobgoblin camp."
+    },
+    {
+      "kind": "talk",
+      "npc": "Carr",
+      "text": "Tell Carr."
+    }
+  ],
+  "rewards": {}
+}

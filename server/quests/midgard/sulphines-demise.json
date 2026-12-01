@@ -1,0 +1,30 @@
+{
+  "id": "sulphines-demise",
+  "title": "Sulphine's Demise",
+  "source": "camelot.allakhazam.com/quests.html?cquest=183 (retold in our own words; the page gives no figures; the Flameforged Sword is not in the world data; the page limits it to melee classes)",
+  "min_level": 23,
+  "max_level": 50,
+  "giver": "Macalena",
+  "offer": "Arnkatla has a task about a great sulphur crab. Speak to her.",
+  "complete": "The crab is dead.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Arnkatla",
+      "text": "Speak to Arnkatla in Haggerfel.",
+      "say": "Sulphine, in Muspelheim by the lava lake. Kill her."
+    },
+    {
+      "kind": "kill",
+      "target": "Sulphine",
+      "count": 1,
+      "text": "Kill Sulphine in Muspelheim."
+    },
+    {
+      "kind": "talk",
+      "npc": "Arnkatla",
+      "text": "Return to Arnkatla."
+    }
+  ],
+  "rewards": {}
+}

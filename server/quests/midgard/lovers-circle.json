@@ -1,0 +1,37 @@
+{
+  "id": "lovers-circle",
+  "title": "Lover's Circle",
+  "source": "camelot.allakhazam.com/quests.html?cquest=137 (retold in our own words; the page gives 40 silver, and a level 15 log of experience, read here as a tenth of a level)",
+  "min_level": 15,
+  "max_level": 50,
+  "giver": "Sugnhild",
+  "offer": "A sprite called Swift wears my lost ring. Win it back.",
+  "complete": "My ring! Take this silver.",
+  "items": [
+    {
+      "id": "quest_illbane_ring",
+      "name": "Ring of Illbane"
+    }
+  ],
+  "steps": [
+    {
+      "kind": "item",
+      "target": "Swift",
+      "item": "quest_illbane_ring",
+      "count": 1,
+      "chance": 100,
+      "text": "Kill the sprite Swift near the boundary gates of West Svealand."
+    },
+    {
+      "kind": "deliver",
+      "npc": "Sugnhild",
+      "item": "quest_illbane_ring",
+      "count": 1,
+      "text": "Return the ring to Sugnhild."
+    }
+  ],
+  "rewards": {
+    "xp_pct": 10,
+    "money": 4000
+  }
+}

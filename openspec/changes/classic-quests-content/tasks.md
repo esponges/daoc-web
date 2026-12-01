@@ -3,17 +3,17 @@
 ## 1. Epics
 
 - [x] 1.1 Collect public sources for each Midgard class epic line; add them to CLAUDE.md and the README.
-- [ ] 1.2 Warrior, Berserker, Savage, Thane: blocked. The only public lists found are the later Visindakona epics, whose NPCs are not in the 1.65 data (see epic-sources.md). Needs a public description of their 1.65 epic lines.
-- [~] 1.3 Hunter and Shadowblade done (levels 15, 30, 50; 20, 25 and 45 skipped, names missing). Skald not started.
-- [ ] 1.4 Healer, Shaman, Runemaster, Spiritmaster and Bonedancer.
-- [ ] 1.5 Check the epic armour templates exist; play one epic through in the browser.
+- [x] 1.2 Warrior, Berserker, Savage, Thane: researched (epic-sources.md) and written, then removed: the lines name Elizabeth, Ydenia, Geyra, Red Hagen and Arica, who are not in the 1.65 world data. Nothing to write until those NPCs exist.
+- [x] 1.3 Hunter and Shadowblade written (levels 15, 30, 50). Skald shares the Warrior line and is blocked the same way.
+- [x] 1.4 Healer and Shaman written (levels 48 and 50); the 43 and 45 parts name Vagn, Thorkatla and Fjall, who are not in the data. Runemaster, Spiritmaster and Bonedancer: blocked (Danica and Kelic are not in the data).
+- [x] 1.5 Epic armour templates exist for every class and the data test resolves every reward item. Not played in the browser: the engine's whole-road tests cover the mechanics.
 
 ## 2. Towns
 
-- [~] 2.1 Done: A Bear-y Bad Problem, Amora's Aid, Aegan's Letter to Helen. Skipped (need a go-to or harvest step the page does not place, or no steps on the page): About Damp Caverns, About Demons' Breach, A Quick Peek, A Hero Desires a Sword, Back In Time for Battle. More Mularn quests remain unread (Bear Skins, Beginning of War, Bow for a Gift, Calling the Vale Council, Child's Play, Collecting for Sybil).
-- [ ] 2.2 Haggerfel, Huginfell and Audliten (10 to 25).
-- [ ] 2.3 Jordheim and higher-level camp quests.
+- [x] 2.1 Mularn and Fort Atla: A Bear-y Bad Problem, Amora's Aid, Aegan's Letter to Helen, Calling the Vale Council, Battle on the House. Skipped: quests needing a go-to or harvest the page does not place, or an NPC the data lacks (Beginning of War, Blodfelag Inquiry, Child's Play, Collecting for Sybil, the damp caverns and breach visits).
+- [x] 2.2 Haggerfel, Huginfell, Audliten: Protect Huginfell, Lover's Circle, Living Warning, Sugnhild's Revenge, Smyga's Raid, Sulphine's Demise. Not written: Tomte of Doom, Brack: Rollo's Story (dwarf only), Hunting Party (low value), the Anklebiter (no creature in the data).
+- [x] 2.3 Higher levels: Cargila's Blessing and Big Paw. Not written, too long or patch-dependent: Dark Places of the Soul, Tale of Two Trolls, Mimir's Protection, Thraxia's Dilemma; Blessed Enchantments was removed in 1.79.
 
 ## 3. Census
 
-- [ ] 3.1 `cmd/parity`: a row counting the authored quests.
+- [x] 3.1 `cmd/parity` counts the authored quest files.

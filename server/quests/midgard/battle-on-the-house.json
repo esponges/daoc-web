@@ -1,0 +1,27 @@
+{
+  "id": "battle-on-the-house",
+  "title": "Battle on the House",
+  "source": "camelot.allakhazam.com/quests.html?cquest=2605 (retold in our own words; the page states 482 experience and 1 silver and some copper, read here as a tenth of a level and 100 copper)",
+  "min_level": 6,
+  "max_level": 10,
+  "giver": "Kristen",
+  "offer": "I left my sword and shield in Haggerfel. Mildrid has them; fetch them for me.",
+  "complete": "My sword and shield, at last. Have a coin.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Mildrid",
+      "text": "Speak to Mildrid in Haggerfel.",
+      "say": "Kristen's things, yes. Take them back to her."
+    },
+    {
+      "kind": "talk",
+      "npc": "Kristen",
+      "text": "Bring the sword and shield to Kristen in Vasudheim."
+    }
+  ],
+  "rewards": {
+    "xp_pct": 10,
+    "money": 100
+  }
+}

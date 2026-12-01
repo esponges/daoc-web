@@ -1,0 +1,22 @@
+{
+  "id": "calling-the-vale-council",
+  "title": "Calling the Vale Council",
+  "source": "camelot.allakhazam.com/quests.html?cquest=3259 (retold in our own words; the page gives 125 copper and 270 experience at level 5, read here as a tenth of a level; its class-specific sleeves are not in the world data)",
+  "min_level": 3,
+  "max_level": 5,
+  "giver": "Gnup",
+  "offer": "The council must meet. Take word to Messenger Grendlmeir on the road to Haggerfel.",
+  "complete": "The council is called. Here, for your legs.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Messenger Grendlmeir",
+      "text": "Find Messenger Grendlmeir on the road between Mularn and Haggerfel.",
+      "say": "I will carry the call on."
+    }
+  ],
+  "rewards": {
+    "xp_pct": 10,
+    "money": 125
+  }
+}

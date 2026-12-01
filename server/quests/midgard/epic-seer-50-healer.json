@@ -1,0 +1,42 @@
+{
+  "id": "epic-seer-50-healer",
+  "title": "The Desire of a God (Healer)",
+  "source": "camelot.allakhazam.com/quests.html?cquest=652 (retold in our own words; the page gives the six armour pieces as the reward and no amount)",
+  "min_level": 50,
+  "max_level": 50,
+  "classes": [
+    "Healer"
+  ],
+  "requires": "epic-seer-48",
+  "giver": "Inaksha",
+  "offer": "Loken of Raumarik is the last. Then Miri will set your armour in your hands.",
+  "complete": "The epic armour is yours.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Loken",
+      "count": 1,
+      "text": "Kill Loken in Raumarik."
+    },
+    {
+      "kind": "talk",
+      "npc": "Inaksha",
+      "text": "Tell Inaksha."
+    },
+    {
+      "kind": "talk",
+      "npc": "Miri",
+      "text": "Take the sealed pouch to Miri in Jordheim."
+    }
+  ],
+  "rewards": {
+    "items": [
+      "HealerEpicVest",
+      "HealerEpicLegs",
+      "HealerEpicArms",
+      "HealerEpicHelm",
+      "HealerEpicGloves",
+      "HealerEpicBoots"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "living-warning",
+  "title": "Living Warning",
+  "source": "camelot.allakhazam.com/quests.html?cquest=228 (retold in our own words; the page gives no experience or coin amount, so none is paid; its Flame Helm is not in the world data)",
+  "min_level": 21,
+  "max_level": 50,
+  "giver": "Gudlor",
+  "offer": "A guard of ours, Fridgeir Gestsson, is held in the Blodfelag keep west of Audliten.",
+  "complete": "Fridgeir is free. We owe you.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Fridgeir Gestsson",
+      "text": "Free Fridgeir Gestsson in the Blodfelag keep."
+    },
+    {
+      "kind": "talk",
+      "npc": "Gudlor",
+      "text": "Return to Gudlor."
+    }
+  ],
+  "rewards": {}
+}
