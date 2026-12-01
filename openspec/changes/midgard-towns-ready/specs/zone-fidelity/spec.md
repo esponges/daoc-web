@@ -29,9 +29,20 @@ In a home-realm zone (regions 1, 51, 100, 151, 181 and 200), a fixture model who
 - **WHEN** a relic keep or frontier keep stands in a frontier zone
 - **THEN** its doors are converted as before
 
-### Requirement: Hung fabric does not block indoors
-In a city or dungeon, where the drawn geometry is what blocks, upright faces of a fabric texture SHALL NOT block a walker, on the server and in the client alike. A flat face of one stays a floor.
+### Requirement: A city is walked on its own collision meshes
+In a city, the server and the client SHALL collide with, and stand on, the collision meshes of the city's pieces, and its door nodes SHALL be left out of both what is drawn and what is walked on. A dungeon, and a city converted without the meshes, SHALL be walked on its drawn geometry. Status: provisional.
 
-#### Scenario: A curtain in a doorway
+#### Scenario: Jordheim
+- **WHEN** the census walks Jordheim from its bindstone clerk
+- **THEN** every service is reached
+
+#### Scenario: A doorway with a curtain
 - **WHEN** a player walks through a doorway of Jordheim that has a curtain tied back across part of it
-- **THEN** they pass through
+- **THEN** they pass through, and the client's prediction agrees with the server
+
+### Requirement: A walker fits the houses' doorways
+A walker's radius SHALL be 24 units, on the server and in the client. Jordheim's house doorways are about 64 units clear. Status: provisional.
+
+#### Scenario: A house in Jordheim
+- **WHEN** a player walks straight at a house doorway of Jordheim
+- **THEN** they pass through it

@@ -19,8 +19,8 @@ Midgard (regions 100, 101, 151): 29932 placements
   quests not classic     81 (an XP Item collection quest: an NPC pays experience for a creature's drop)
   levelling gear         0 gaps in 10 bands
   later servers' stock   15 lists, 5 merchants (not classic)
-  towns                  22 of 24 ready
-  interior creatures     2764 of 3859 creatures on a floor at their height, in 13 interiors
+  towns                  23 of 24 ready
+  interior creatures     2767 of 3859 creatures on a floor at their height, in 13 interiors
   rules: 27 documented, 67 reference, 59 provisional (44 searched, no source)
 ```
 
@@ -354,7 +354,7 @@ Midgard's towns, found from the world store's bind points and service NPCs, and 
 | West Skona | Skona Ravine | 1 | 2 | yes |
 | Svasud Faste | Uppland | 6 | 1 | yes |
 | Malmohus (54722, 11898) | Malmohus | 0 | 1 | yes |
-| Jordheim | Jordheim | 97 | 1 | no: 10 services out of reach |
+| Jordheim | Jordheim | 97 | 1 | yes |
 | Aegir's Landing (44941, 44220) | Aegir's Landing | 44 | 1 | no: 3 services out of reach |
 | Dyrfjell | Aegir's Landing | 17 | 1 | yes |
 | Bjarken | Gripklosa Mountains | 27 | 3 | yes |
@@ -367,7 +367,7 @@ Spawns with a floor within 60 units of their height; the rest keep their importe
 
 | interior | spawns | on a floor | without | aligned |
 | --- | --- | --- | --- | --- |
-| Jordheim | 200 | 189 | 11 | yes |
+| Jordheim | 200 | 192 | 8 | yes |
 | Spindelhalla | 433 | 420 | 13 | yes |
 | Vendo Caverns | 170 | 147 | 23 | yes |
 | Varulvhamn | 487 | 368 | 119 | yes |

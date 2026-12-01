@@ -573,8 +573,8 @@ builder cannot draw is named once on the console.
   mouth or a city gate in an outdoor zone takes a player in, and the way back out.
   Each city and dungeon is aligned to the world store when converted: the
   install alone places it within a few hundred units, and the community
-  data's creatures and arrivals say where its floors are (Jordheim stood 8 of
-  its 200 townspeople on a floor before, 189 after). Where an arrival would
+  data's creatures and arrivals say where its floors are (Jordheim stood 2 of
+  its 200 townspeople on a floor before, 192 after). Where an arrival would
   still strand a player, in a pit or where the layout leaves a piece out, the
   converter records a landing nearby and the exit back is moved to it.
   Dungeons have no water: the game's pools and underground rivers are not converted.
@@ -587,19 +587,19 @@ builder cannot draw is named once on the console.
   Indoors a player can step off a ledge onto a floor up to 1,000 below and
   fall; a creature keeps to its storey, and a drop with no floor is a wall.
   What blocks a walker is what stands between a step (60) and a little over a
-  head (90) above the feet.
-- **Midgard's towns: 22 of 24 ready.** The parity census finds the towns
+  head (90) above the feet; a walker's radius is 24. Jordheim is walked on its
+  pieces' own collision meshes, the dungeons on what is drawn.
+- **Midgard's towns: 23 of 24 ready.** The parity census finds the towns
   from the bind points and service NPCs, walks to each service, and checks
   each town ([Towns](docs/parity/README.md#towns)); two of the 24 are lone
   bindstones. A town needs a bind point only where the install places a
   bindstone (Audliten, Nalliten, Fort Veldon, Gna Faste and a hamlet in East
   Svealand have none), and the install's stones with no row in the community
-  data are bind points too. Not ready: **Jordheim**, where 10 of 97 services
-  stand on platforms over a rise a walker cannot climb, and **Aegirhamn**,
-  where 3 cannot be walked to.
-- **No door opens or shuts.** In the realms' own lands doors are left out, so
-  border keeps stand open; relic and frontier keeps keep theirs shut.
-  Indoors, hung fabric is walked through. A player placed in a closed pocket
+  data are bind points too. Not ready: **Aegirhamn**, where 3 services cannot
+  be walked to.
+- **No door opens or shuts.** In the realms' own lands and in Jordheim doors
+  are left out, so border keeps stand open; relic and frontier keeps keep
+  theirs shut. A player placed in a closed pocket
   outdoors, as at Svasud Faste's bind row, is stood just outside it.
 - **Population and numbers are a community database's, not the live game's.**
   Spawns, levels, loot tables and styles are the OpenDAoC database's, which

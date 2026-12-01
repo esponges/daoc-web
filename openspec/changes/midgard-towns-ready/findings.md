@@ -35,7 +35,27 @@ Mularn's stable master passes.
 
 ## Jordheim
 
-The old census checked only that a floor lay under each service. Walking to them: 15 of 97 could not be reached. Curtains tied back in doorways accounted for 5 (the curtain's triangles left a gap narrower than a walker). Leaving out the city pieces' door nodes changed nothing, and was not kept. **10 remain**, on platforms or floors at z 8000 and 8220: on one traced path a walker would have to rise 206 in one step, so it can be walked down and not up. Not looked further into.
+The old census checked only that a floor lay under each service. Walking to them on the drawn geometry, 15 of 97 could not be reached. The cause was not stairs: each stranded service stood in a house whose floor lay within 80 units of the city's, at almost the same height, and its doorway was shut. (A "206 rise" traced earlier was a drop from a platform, not the way in. Making curtains passable on the drawn geometry gave 10, a stop-gap since removed.)
+
+Services out of reach, walked from the clerk:
+
+| walked on | radius | door nodes | out of reach |
+| --- | --- | --- | --- |
+| drawn | 32 | kept | 15 |
+| drawn | 24 | kept | 10 |
+| drawn | 20 | kept | 8 |
+| collision meshes | 32 | kept | 10 |
+| collision meshes | 24 | kept | 3 (one hall, `jord07`) |
+| collision meshes | 20 | kept | 3 |
+| collision meshes | 24 | left out | **0** |
+
+**The other interiors.** All 13 Midgard interiors have a mesh for every piece (but 2 tiny ones in zone 226). On the meshes the dungeons stand a few more creatures on a floor (Nisse's Lair 202 against 200, Iarnvidiur's 421 against 420, Trollheim 559 against 558; Cursed Tomb 198 against 199), but Cursed Tomb's way in then reaches 49 places and no way out: a strip with no floor parts them. So dungeons stay on the drawn geometry.
+
+**Radius.** 24, from 32, everywhere. Jordheim's doorways are about 64 clear. The smaller walker turned up one older fault: the indoor ledge's single-axis move was not checked against walls, and a creature in Tuscaran Glacier ended 1.5 into one. It is checked now.
+
+**A client fault, older than this change.** The viewer sought an indoor floor from the height it drew last, so a move up to another floor left the character and camera in empty space (seen after a teleport into the city). It now seeks from the server's height.
+
+Seen in play: through a house doorway with a curtain and down onto the ground outside, the client's height agreeing with the server's at each step.
 
 ## Aegirhamn
 

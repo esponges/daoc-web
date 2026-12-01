@@ -25,7 +25,7 @@
 - [ ] 4.2 Check services where the server places them, against a flood from the town's bind point or first service (up to 12,000 cells), each within 200 of a reached place; count, don't name. Verify: Aegirhamn's 38 and Knarr's 2 pass after task 1, and Mularn's stable master passes, or is recorded with what blocks him.
   - The check is built, with a finer walk than planned (findings.md). Mularn and Knarr pass. Aegirhamn does not yet: task 7.2.
 - [ ] 4.3 Drop `knownUnready` from `towns_test.go`: every Midgard town must be ready. Verify: `go test ./internal/server/world -run TestMidgardTownsReady` passes, with 22 of 22.
-  - 22 of 24 places pass; `knownUnready` is down to Jordheim and Aegirhamn: tasks 7.1 and 7.2.
+  - 23 of 24 places pass; `knownUnready` is down to Aegirhamn: task 7.2.
 
 ## 5. Handedness of ordinary fixtures
 
@@ -40,7 +40,8 @@
 
 See `findings.md`. 4.2 and 4.3 wait on these.
 
-- [ ] 7.1 Jordheim: 10 services stand on floors at z 8000 and 8220 that can be walked down from and not up to (a rise of 206 on one traced path). Find what the way up is (a stair piece the converter leaves out or collides wrongly, or a lift or teleport) and make it walkable. Verify: no Jordheim service is out of reach.
+- [x] 7.1 Jordheim: 10 services stand on floors at z 8000 and 8220 that can be walked down from and not up to (a rise of 206 on one traced path). Find what the way up is (a stair piece the converter leaves out or collides wrongly, or a lift or teleport) and make it walkable. Verify: no Jordheim service is out of reach.
+  - Done. No stair was missing: the doorways were shut by curtains, trim and a closed door, and were narrower than the walker (findings.md, "Jordheim").
 - [ ] 7.2 Aegirhamn: 3 services are out of reach. Find what stands between them and the town. Verify: none is.
 
 ## Workflow follow-up

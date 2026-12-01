@@ -812,6 +812,18 @@ from which a walker gets 600 units into the place, and the server sets an
 arriving player there. An exit whose trigger has no floor near is moved to
 the landing of the way in from the same zone.
 
+**What is walked on.** Every piece carries a collision mesh (its `collidee`
+branch) beside what is drawn. In **Jordheim** it is what a player walks on:
+`interiorconv` writes it, mirrored like the piece, as `collision.bin`. On the
+drawn geometry 15 of the city's 97 services could not be walked to, curtains
+tied back across doorways and their trim narrowing them; on the meshes all
+can, given two more things. The city's door nodes are left out (a hall in
+`jord07` is shut without that), and a walker's radius is 24: its house
+doorways are about 64 clear. The meshes also stand more of its townspeople on
+a floor (192 of 200 against 189). **Dungeons** are walked on what is drawn.
+Their meshes were tried: they gain a few creatures a floor, but in Cursed
+Tomb they part the way in from the way out, which what is drawn joins.
+
 `zone.json` for an interior has `kind`, the fitted `transform`, the
 geometry's `bounds`, its `entrances` and `lights`, the `aligned` record and
 the `landings`, and the fog colour and distance from its `SECTOR.DAT`. Those fogs are the outdoor sky blue or a

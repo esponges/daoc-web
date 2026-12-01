@@ -3056,10 +3056,7 @@
       "zoneName": "Jordheim",
       "services": 97,
       "binds": 1,
-      "ready": false,
-      "reasons": [
-        "10 services out of reach"
-      ]
+      "ready": true
     },
     {
       "name": "Aegir's Landing (44941, 44220)",
@@ -3110,7 +3107,7 @@
       "zone": 120,
       "name": "Jordheim",
       "spawns": 200,
-      "onFloor": 189,
+      "onFloor": 192,
       "aligned": true
     },
     {
