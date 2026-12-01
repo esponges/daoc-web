@@ -3,8 +3,8 @@
 ## 1. Epics
 
 - [x] 1.1 Collect public sources for each Midgard class epic line; add them to CLAUDE.md and the README.
-- [ ] 1.2 Write the epic files for the warrior-type classes (Warrior, Berserker, Savage, Thane).
-- [ ] 1.3 Skald, Hunter and Shadowblade.
+- [ ] 1.2 Warrior, Berserker, Savage, Thane: blocked. The only public lists found are the later Visindakona epics, whose NPCs are not in the 1.65 data (see epic-sources.md). Needs a public description of their 1.65 epic lines.
+- [~] 1.3 Hunter and Shadowblade done (levels 15, 30, 50; 20, 25 and 45 skipped, names missing). Skald not started.
 - [ ] 1.4 Healer, Shaman, Runemaster, Spiritmaster and Bonedancer.
 - [ ] 1.5 Check the epic armour templates exist; play one epic through in the browser.
 

@@ -30,3 +30,20 @@ Reward: 704 XP at level 5, 90 copper, a class jewel.
 
 - No page read states a level 50 epic armour step. Task 1.5 depends on finding one; if none, record that.
 - Only list A level 5 has been read in detail. Each quest page must be read when its file is written.
+
+## Finding (2026-12-01): which epics are 1.65
+
+The nine-step lists above (Visindakona Siv, Magna, Guri; Silvertone, Armond, Botolf Redhands...) are the
+later epic lines. The 1.65 world data has none of their givers (no "Visindakona" NPC) and few of their
+targets (no Messenger Hound, Bjorgnerfell, Siegloden, Blodvakt, Admiral Maeto, Ingmar, Aermir...). The data does
+have epic armour templates for every class (XxxEpicVest, XxxEpicArms ...), so each class had an older epic line
+that the class pages do not describe. The Hunter and Shadowblade line is the older one ("A War of Old", Allakhazam cquest 131, 204, 205,
+242, 2046, 653; pages say characters made after patch 1.79 do not get it). Its NPCs Morlin Caan, Masrim,
+Scout Argyle, Pellinistra and Oona are in the data, and so are the `HunterEpic*` and `ShadowbladeEpic*` armour
+templates. So the Hunter and Shadowblade epic is the 1.65 shape; the other classes' 1.65 epic lines
+still need a public description (not found on the class pages).
+
+Written: war-of-old-15, war-of-old-30, war-of-old-50-hunter, war-of-old-50-shadowblade.
+Not written, names missing from the data: level 20 (Keapi, Lieutenant Salurn), level 25 (the Galplen barkeep
+and an unnamed witch), level 45 (Fionnuala, Ajniollia). No amounts of experience or coin are published, and the
+mid-chain reward items are not in the data, so the intermediate parts pay nothing.

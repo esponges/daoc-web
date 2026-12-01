@@ -1,0 +1,45 @@
+{
+  "id": "war-of-old-30",
+  "title": "A War of Old (level 30)",
+  "source": "camelot.allakhazam.com/quests.html?cquest=242 (retold in our own words; the page states no experience or coin amount and its reward items are not in the world data, so none is paid; the levels 20 and 25 parts name NPCs the world data lacks and are not written)",
+  "min_level": 30,
+  "max_level": 50,
+  "classes": ["Hunter", "Shadowblade"],
+  "requires": "war-of-old-15",
+  "giver": "Morlin Caan",
+  "offer": "The war is not done. Masrim at Fort Atla has another task for you.",
+  "complete": "A werewolf witch less. Well done.",
+  "items": [
+    { "id": "quest_pellinistra_wand", "name": "Pellinistra's wand" }
+  ],
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Masrim",
+      "text": "Speak to Masrim at Fort Atla.",
+      "say": "Pellinistra, a werewolf, leads her kind in Skona Ravine. Bring me her wand."
+    },
+    {
+      "kind": "item",
+      "target": "Pellinistra",
+      "item": "quest_pellinistra_wand",
+      "count": 1,
+      "chance": 100,
+      "text": "Kill Pellinistra in the werewolf camp of Skona Ravine and take her wand."
+    },
+    {
+      "kind": "deliver",
+      "npc": "Masrim",
+      "item": "quest_pellinistra_wand",
+      "count": 1,
+      "text": "Bring the wand to Masrim.",
+      "say": "Take word of it back to Morlin Caan."
+    },
+    {
+      "kind": "talk",
+      "npc": "Morlin Caan",
+      "text": "Return to Morlin Caan in Jordheim."
+    }
+  ],
+  "rewards": {}
+}

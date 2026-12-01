@@ -1,0 +1,43 @@
+{
+  "id": "war-of-old-15",
+  "title": "A War of Old (level 15)",
+  "source": "camelot.allakhazam.com/quests.html?cquest=131 (retold in our own words; the page states no experience or coin amount and its reward items are not in the world data, so none is paid)",
+  "min_level": 15,
+  "max_level": 50,
+  "classes": ["Hunter", "Shadowblade"],
+  "giver": "Morlin Caan",
+  "offer": "Undead from an old Albion army still walk the western roads. Masrim at Fort Atla keeps watch on them; go and hear what she needs.",
+  "complete": "The scouts are down. You have done the north a good turn.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Masrim",
+      "text": "Speak to Masrim at Fort Atla.",
+      "say": "A scout of that dead army, Argyle, leads a small band of them. Put them down."
+    },
+    {
+      "kind": "kill",
+      "target": "Scout Argyle",
+      "count": 1,
+      "text": "Kill Scout Argyle."
+    },
+    {
+      "kind": "kill",
+      "target": "undead scout",
+      "count": 2,
+      "text": "Kill two undead scouts."
+    },
+    {
+      "kind": "talk",
+      "npc": "Masrim",
+      "text": "Report to Masrim.",
+      "say": "Good. Go back to Morlin Caan."
+    },
+    {
+      "kind": "talk",
+      "npc": "Morlin Caan",
+      "text": "Return to Morlin Caan in Jordheim."
+    }
+  ],
+  "rewards": {}
+}

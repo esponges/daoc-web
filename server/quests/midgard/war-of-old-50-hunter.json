@@ -1,0 +1,34 @@
+{
+  "id": "war-of-old-50-hunter",
+  "title": "War Concluded (Hunter)",
+  "source": "camelot.allakhazam.com/quests.html?cquest=653 (retold in our own words; the page gives the six Call of the Hunt pieces as the reward and no experience or coin amount, so none is paid; the level 45 part names NPCs the world data lacks and is not written)",
+  "min_level": 50,
+  "max_level": 50,
+  "classes": ["Hunter"],
+  "requires": "war-of-old-30",
+  "giver": "Masrim",
+  "offer": "The leader of the dead army is a sorceress called Oona. End it.",
+  "complete": "The war is over. Take the armour this long road has earned.",
+  "steps": [
+    {
+      "kind": "kill",
+      "target": "Oona",
+      "count": 1,
+      "text": "Kill Oona, who holds a peninsula in Raumarik where two rivers meet."
+    },
+    {
+      "kind": "talk",
+      "npc": "Masrim",
+      "text": "Take word of Oona's end to Masrim.",
+      "say": "Then it is done. Show Morlin Caan."
+    },
+    {
+      "kind": "talk",
+      "npc": "Morlin Caan",
+      "text": "Report to Morlin Caan in Jordheim."
+    }
+  ],
+  "rewards": {
+    "items": ["HunterEpicVest", "HunterEpicLegs", "HunterEpicArms", "HunterEpicHelm", "HunterEpicGloves", "HunterEpicBoots"]
+  }
+}
