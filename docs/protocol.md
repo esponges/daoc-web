@@ -158,6 +158,10 @@ The kinds also include `buff` (a stat or armour buff), `dmgadd` (a damage add), 
 
 `book` is the spellbook, sent when it changes: `lines`, one per spec line, each with `spec`, `nm` and `sp`, its spells lowest level first. A spell has `id`, `nm`, `lv`, `pw` (power), `ct` (seconds to cast), `rg` (range), `tp` (the data's spell type), `tg` (its target), `ok` (false for a type the server cannot cast yet), `ic`, `rc` (recast seconds) and `pl` (true for a song or chant). A spell cast around the caster (range 0, an area) needs no target: send `cast` with `sp` (the spell `id`) and no `tg`.
 
+`recast` is sent to a caster when a spell with a recast lands: `id`, the spell, and `s`, the seconds until it can be cast again. Until then a `cast` of it is refused, and the spell bar darkens its slot and counts the seconds down.
+
+A locked style in `bar`'s `also` also carries `nd`, what it needs in the hands in words, such as "a hand to hand weapon in each hand".
+
 `inv` (pack, worn items and money), `bar` (styles), `corpse` (a corpse's
 loot), `shop`, `shopclose`, `chatmsg`, `err`, and `zone`: the character has moved to another zone,
 so the client reloads at `?zone=N&play=<id>` and joins again. Crossing an

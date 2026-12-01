@@ -20,4 +20,5 @@
 ## 3. Check
 
 - [x] 3.1 `go test -short ./...`, every `web/*.test.mjs`, `openspec validate trainer-window`.
-- [ ] 3.2 In the browser, as a Savage: right-click a Viking trainer in Mularn and a Savage trainer, train Hand to Hand by TRAIN and by double-click, INFO, the wrong trainer, walking away. Then the fallback with `web/data/ui/` moved aside.
+- [x] 3.2 In the browser, as a Savage: right-click a Viking trainer in Mularn and a Savage trainer, train Hand to Hand by TRAIN and by double-click, INFO, the wrong trainer, walking away. Then the fallback with `web/data/ui/` moved aside.
+  - Done 2026-11-30 with a test Savage at level 20: Skapi (Viking, Mularn) and Ronja (Savage, Gotar), TRAIN, double-click, INFO, Welgen (Healer) refused with "Seek a Savage or Viking trainer.", walking away closed the windows. The fallback first failed to start at all (fixed: `barHandlers is not defined`); then the plain panel trained and wrote INFO.
