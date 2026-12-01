@@ -1465,7 +1465,10 @@ async function main() {
     }
 
     // In the air or afloat the body is not on the ground: the server's height.
-    const playerGround = net && (net.me.air || net.swimming) ? net.me.z : groundAt(player.x, player.y, player.z);
+    // On it, the floor is sought from the server's height: from the height
+    // drawn last, a move up to another floor (a release, a teleport) would
+    // find none under it and leave the character where it was.
+    const playerGround = net && (net.me.air || net.swimming) ? net.me.z : groundAt(player.x, player.y, net ? net.me.z : player.z);
     player.z = playerGround;
     // A small vertical bob, twice per stride, sells the weight transfer. The
     // recorded clips already carry their own, so this is only for the
