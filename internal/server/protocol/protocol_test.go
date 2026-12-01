@@ -522,3 +522,15 @@ func TestTrainerGreetingAndUnlocksAreAdditive(t *testing.T) {
 		t.Errorf("fields missing: %s", s)
 	}
 }
+
+func TestGroupMemberPosition(t *testing.T) {
+	x, y := 30100, 0
+	b, _ := json.Marshal(GroupMember{Name: "Sigrid", X: &x, Y: &y})
+	if !strings.Contains(string(b), `"x":30100,"y":0`) {
+		t.Errorf("position missing (zero must be kept): %s", b)
+	}
+	b, _ = json.Marshal(GroupMember{Name: "Sigrid"})
+	if strings.Contains(string(b), `"x"`) || strings.Contains(string(b), `"y"`) {
+		t.Errorf("position present for a member elsewhere: %s", b)
+	}
+}

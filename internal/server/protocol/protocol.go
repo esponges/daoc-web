@@ -868,6 +868,9 @@ type GroupMember struct {
 	Dead    bool   `json:"dead,omitempty"`
 	Gone    bool   `json:"gone,omitempty"` // not in the game right now
 	You     bool   `json:"you,omitempty"`
+	// X, Y: position in zone units, only for a member in the receiver's zone
+	X *int `json:"x,omitempty"`
+	Y *int `json:"y,omitempty"`
 }
 
 // Group is a player's group as it stands; an empty list means no group.

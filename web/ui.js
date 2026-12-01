@@ -31,6 +31,7 @@ import { delveEntries, rightClick, DELVE_HINT, REMOVE_HINT } from './delve.js';
 import { createStockTrainer, pairLeft } from './trainwin.js';
 import { createStockTalk, healerTalk } from './talk.js';
 import { chatLine, createStockGroup, createPlainGroup, createInvitePrompt } from './group.js';
+import { createMapWindow } from './mapwin.js';
 import { createSpellPanel, createCastBar, castGuard, castEventEffect, findSpell } from './spells.js';
 
 const el = (tag, cls, text) => {
@@ -57,7 +58,7 @@ export function conColor(mob, me) {
   return '#ff5a5a';
 }
 
-export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
+export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource } = {}) {
   const root = el('div', 'game-ui');
   document.body.appendChild(root);
 
@@ -147,7 +148,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
         else if (a === 'quiver') { if (stockQuiver) stockQuiver.toggle(); else say('You have no quiver window.', 'sys'); }
       } });
     root.appendChild(charWins.el);
-    menuBar = createStockMenuBar(document, stock, { onAction: (a) => { if (a === 'inventory') togglePack(); else if (a === 'group') toggleGroup(); else if (a === 'journal') toggleTasks(); else charWins.toggle(a); } });
+    menuBar = createStockMenuBar(document, stock, { onAction: (a) => { if (a === 'inventory') togglePack(); else if (a === 'group') toggleGroup(); else if (a === 'journal') toggleTasks(); else if (a === 'map') mapWin.toggle(); else charWins.toggle(a); } });
     Object.assign(menuBar.el.style, { position: 'fixed', left: '50%', top: '0px', marginLeft: '-400px', zIndex: 12 });
     root.appendChild(menuBar.el);
     summary.el.style.top = '34px';
@@ -687,7 +688,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
     grouped = members.length > 0;
   };
   net.on.groupinv = (m) => invite.show(m.from, m.secs);
-  // The Command window (M): sit, sprint, attack, pray and release in one place.
+  // The Command window (Shift-M): sit, sprint, attack, pray and release in one place.
   const commandWin = createCommandWindow(document, stock, {
     mover,
     onAction: (a) => {
@@ -707,6 +708,11 @@ export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
   });
   if (!stock) Object.assign(commandWin.el.style, { position: 'fixed', left: '12px', top: '34%', zIndex: 12 });
   root.appendChild(commandWin.el);
+  // The map (M): the zone from above, with you and your group.
+  const mapWin = createMapWindow(document, stock, { source: mapSource, noMap: stock && stock.base ? stock.base + 'maps/no_map.png' : null, mover });
+  if (!stock) Object.assign(mapWin.el.style, { right: '12px', top: '160px' });
+  else Object.assign(mapWin.el.style, { left: '50%', top: '80px', marginLeft: '-162px' });
+  root.appendChild(mapWin.el);
   // The buffs a caster holds by concentration: a list to open (K), marked on the spell bar.
   const concWin = createConcWindow(document, stock, { onCancel: (id) => net.concCancel(id), mover });
   if (stock && !stock.window('concentration')) Object.assign(concWin.el.style, { left: '12px', top: '300px', zIndex: 14 });
@@ -766,6 +772,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
     const me = net.me;
     if (!me) return;
     if (menuBar) menuBar.update(me, net.inv.mo || 0);
+    mapWin.update({ x: me.x, y: me.y, yaw: me.yaw }, net.group, net.zone);
     // The game's time of day when the server has sent it, the player's own otherwise.
     if (clockWin) clockWin.update(net.clock ? clockFace(gameSeconds(net.clock, net.now())) : undefined);
     if (summary) {
@@ -808,7 +815,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
     if (e.code === 'Slash') { openChat('/'); e.preventDefault(); return true; }
     if (e.code === 'KeyI' && !e.repeat) { togglePack(); return true; }
     if (e.code === 'KeyJ' && !e.repeat) { toggleTasks(); questWin.toggle(); return true; }
-    if (e.code === 'KeyM' && !e.repeat) { commandWin.toggle(); return true; } // the command window
+    if (e.code === 'KeyM' && !e.repeat) { if (e.shiftKey) commandWin.toggle(); else mapWin.toggle(); return true; } // the map; Shift-M the command window
     if (e.code === 'KeyK' && !e.repeat) { concWin.toggle(); return true; } // the buffs held by concentration
     if (e.code === 'KeyP' && !e.repeat) { toggleSpells(); return true; } // the spellbook
     if (e.code === 'KeyO' && !e.repeat) { friendsWin.toggle(); return true; } // the friends list

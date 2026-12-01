@@ -26,6 +26,7 @@ import { loadOutdoorCollision, withFloors } from './collision.js';
 import { createRemote, eventAnim, postureFor, combatStance } from './remote.js';
 import { candidates, skinFor } from './race.js';
 import { createUI, conColor, money } from './ui.js';
+import { buildPicture } from './mapwin.js';
 import { ownCastLine } from './spells.js';
 import { eventLine, conColour } from './sheet.js';
 import { effectRows, effectIcon, effectChangeLines, spellLine, castLine, petLine, petNames } from './effects.js';
@@ -685,7 +686,7 @@ async function loadOutdoor(gl, man) {
   ];
 
   return {
-    kind: 'outdoor', cell, grid, extent, heights, overview, hud,
+    kind: 'outdoor', cell, grid, extent, heights, overview, hud, atlasImg, atlasPx: man.atlasPx,
     spawn: SPAWN,
     // The heightmap sample at a cell, for the console helpers.
     heightAtCell: (cx, cy) => H(Math.round(cx), Math.round(cy)),
@@ -918,7 +919,7 @@ async function main() {
     const stock = await loadUI();
     if (stock) { registerFonts(document, stock); document.body.classList.add('stock'); }
     else console.info('stock interface not converted (go run ./cmd/uiconv); using the built-in one');
-    ui = createUI(net, { log, stock, getTarget: () => combat.target });
+    ui = createUI(net, { log, stock, getTarget: () => combat.target, mapSource: () => (world.kind === 'outdoor' && world.atlasImg ? { name: man.name, extent: world.extent, canvas: buildPicture(document, { heights: world.heights, grid: world.grid, cell: world.cell, atlasImg: world.atlasImg, atlasPx: world.atlasPx }) } : { name: man.name }) });
     if (stock) { chatOut = (t, k) => ui.say(t, k); logEl.style.display = 'none'; }
     if (savedTorch(window.localStorage) === 'off') net.chat('say', '/torch off');
     log('Welcome, ' + welcome.name + '. Enter talks, 1 attacks, 1-0 use your first quickbar (Shift and Alt the second and third), I opens your pack, J your task, ` shows developer info.', 'info');

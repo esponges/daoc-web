@@ -399,6 +399,10 @@ func (w *World) sendMemberLocked(g *group, to *Player) {
 				v.ZoneN = info.Name
 			}
 			v.InRange = st.zone == me.zone && math.Hypot(st.x-me.x, st.y-me.y) <= GroupRange
+			if st.zone == me.zone {
+				x, y := int(math.Round(st.x)), int(math.Round(st.y))
+				v.X, v.Y = &x, &y
+			}
 		}
 		msg.Members = append(msg.Members, v)
 	}

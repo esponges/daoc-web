@@ -319,3 +319,31 @@ func TestGroupKillSharesExperience(t *testing.T) {
 			gain(a), gain(b), gain(far), gain(solo))
 	}
 }
+
+// A member in the receiver's zone carries a position for the map; one in
+// another zone carries none.
+func TestGroupMemberPositionForMap(t *testing.T) {
+	g := newGrouped(t)
+	a, b := g.join("Ragnar", 30000), g.join("Sigrid", 30100)
+	g.form(a, b)
+	g.ticks(TickRate)
+	_, gs, _ := inbox(a)
+	if len(gs) == 0 {
+		t.Fatal("no group message")
+	}
+	m := gs[len(gs)-1].Members[1]
+	if m.X == nil || m.Y == nil || *m.X != 30100 || *m.Y != 30000 {
+		t.Fatalf("Sigrid's position = %v,%v; want 30100,30000", m.X, m.Y)
+	}
+	delete(g.z.players, b.ID)
+	g.w.groups.mu.Lock()
+	st := g.w.groups.stats[b.Char.ID]
+	st.zone = 101
+	g.w.groups.stats[b.Char.ID] = st
+	g.w.groups.mu.Unlock()
+	g.ticks(TickRate)
+	_, gs, _ = inbox(a)
+	if m := gs[len(gs)-1].Members[1]; m.X != nil || m.Y != nil {
+		t.Errorf("a member in another zone has a position: %+v", m)
+	}
+}
