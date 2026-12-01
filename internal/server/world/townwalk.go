@@ -1,6 +1,9 @@
 package world
 
-import "math"
+import (
+	"container/heap"
+	"math"
+)
 
 // The finer walk, used by the town census and to tell whether a player is
 // boxed in: it answers whether a place can be walked to or from, so it must
@@ -42,32 +45,43 @@ func walkOne(g Ground, mv Mover, n [3]float64, k int) ([3]float64, bool) {
 // townReach says which of the targets, each [x, y, z], a walk from
 // (x, y, z) comes within serviceReach of, about level with it; it goes on
 // until it has them all or has nowhere left. stands says whether a place
-// reached is one to go on from.
+// reached is one to go on from. It goes on from the place nearest a target
+// still to be had: spreading evenly, a walk of open country used up its
+// places before it got across Aegirhamn.
 func townReach(g Ground, mv Mover, x, y, z float64, targets [][3]float64, stands func(x, y, z float64) bool) []bool {
 	got := make([]bool, len(targets))
 	left := len(targets)
-	mark := func(p [3]float64) {
+	// mark notes what a place has reached, and how near it is to the
+	// nearest target still wanted.
+	mark := func(p [3]float64) (near float64) {
+		near = math.Inf(1)
 		for i, t := range targets {
-			if !got[i] && math.Hypot(p[0]-t[0], p[1]-t[1]) <= serviceReach && math.Abs(p[2]-t[2]) <= serviceRise {
+			if got[i] {
+				continue
+			}
+			d := math.Hypot(p[0]-t[0], p[1]-t[1])
+			if d <= serviceReach && math.Abs(p[2]-t[2]) <= serviceRise {
 				got[i] = true
 				left--
+				continue
 			}
+			near = math.Min(near, d)
 		}
+		return near
 	}
 	start := [3]float64{x, y, g.GroundAt(x, y, z)}
 	seen := map[walkKey]bool{walkKeyOf(start[0], start[1], start[2]): true}
-	queue := [][3]float64{start}
-	mark(start)
-	for head := 0; head < len(queue) && left > 0 && len(queue) < townCells; head++ {
+	q := &walkQueue{{start, -mark(start)}}
+	for q.Len() > 0 && left > 0 && len(seen) < townCells {
+		n := heap.Pop(q).(walkPlace)
 		for k := 0; k < walkWays; k++ {
-			p, moved := walkOne(g, mv, queue[head], k)
+			p, moved := walkOne(g, mv, n.p, k)
 			key := walkKeyOf(p[0], p[1], p[2])
 			if !moved || seen[key] || !stands(p[0], p[1], p[2]) {
 				continue
 			}
 			seen[key] = true
-			queue = append(queue, p)
-			mark(p)
+			heap.Push(q, walkPlace{p, -mark(p)})
 		}
 	}
 	return got

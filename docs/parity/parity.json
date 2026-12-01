@@ -3064,10 +3064,7 @@
       "zoneName": "Aegir's Landing",
       "services": 44,
       "binds": 1,
-      "ready": false,
-      "reasons": [
-        "3 services out of reach"
-      ]
+      "ready": true
     },
     {
       "name": "Dyrfjell",

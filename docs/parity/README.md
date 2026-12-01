@@ -19,7 +19,7 @@ Midgard (regions 100, 101, 151): 29932 placements
   quests not classic     81 (an XP Item collection quest: an NPC pays experience for a creature's drop)
   levelling gear         0 gaps in 10 bands
   later servers' stock   15 lists, 5 merchants (not classic)
-  towns                  23 of 24 ready
+  towns                  24 of 24 ready
   interior creatures     2767 of 3859 creatures on a floor at their height, in 13 interiors
   rules: 27 documented, 67 reference, 59 provisional (44 searched, no source)
 ```
@@ -355,7 +355,7 @@ Midgard's towns, found from the world store's bind points and service NPCs, and 
 | Svasud Faste | Uppland | 6 | 1 | yes |
 | Malmohus (54722, 11898) | Malmohus | 0 | 1 | yes |
 | Jordheim | Jordheim | 97 | 1 | yes |
-| Aegir's Landing (44941, 44220) | Aegir's Landing | 44 | 1 | no: 3 services out of reach |
+| Aegir's Landing (44941, 44220) | Aegir's Landing | 44 | 1 | yes |
 | Dyrfjell | Aegir's Landing | 17 | 1 | yes |
 | Bjarken | Gripklosa Mountains | 27 | 3 | yes |
 | Hagall | Faraheim | 31 | 1 | yes |

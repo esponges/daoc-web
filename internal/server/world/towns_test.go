@@ -2,25 +2,14 @@ package world
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
-// knownUnready is the Midgard town with services the census cannot walk
-// to, measured 2026-11-30 (README, "Midgard's towns"). Aegirhamn's three
-// are not yet looked into.
-var knownUnready = map[string]string{
-	"Aegir's Landing (44941, 44220)": "3 services out of reach",
-}
-
-// Every other Midgard town is ready to play: it can be bound at where the
-// game has a bindstone, its services stand where they can be walked to, no
-// later server's shop trades in it, and its ways in work. Skips without the
-// world store, and with -short: walking every town takes some minutes.
+// Every Midgard town is ready to play: it can be bound at where the game has
+// a bindstone, its services stand where they can be walked to, no later
+// server's shop trades in it, and its ways in work. Skips without the world
+// store.
 func TestMidgardTownsReady(t *testing.T) {
-	if testing.Short() {
-		t.Skip("walking every town takes some minutes")
-	}
 	cat := realWorld(t)
 	towns, err := MidgardTowns(cat, filepath.FromSlash(testWebData))
 	if err != nil {
@@ -30,9 +19,8 @@ func TestMidgardTownsReady(t *testing.T) {
 	for _, tw := range towns {
 		t.Logf("%-32s %-20s services %3d binds %d ready %v %v", tw.Name, tw.ZoneName, tw.Services, tw.Binds, tw.Ready, tw.Reasons)
 		jordheim = jordheim || tw.Name == "Jordheim"
-		why := strings.Join(tw.Reasons, "; ")
-		if known := knownUnready[tw.Name]; why != known {
-			t.Errorf("%s (%s): reasons %q, want %q", tw.Name, tw.ZoneName, why, known)
+		if !tw.Ready {
+			t.Errorf("%s (%s) is not ready: %v", tw.Name, tw.ZoneName, tw.Reasons)
 		}
 	}
 	if !jordheim {

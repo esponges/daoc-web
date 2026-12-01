@@ -1,22 +1,19 @@
-# Handoff: midgard-towns-ready (in progress, 2026-11-30)
+# Handoff: midgard-towns-ready (done, 2026-11-30)
 
-13 of 16 tasks are done and committed. The change is **not** archived: 4.2, 4.3 and 7.2 are open. Read `findings.md` first.
+All 16 tasks are done. 24 of 24 Midgard places are ready (the 22 towns and 2 lone bindstones). Read `findings.md` for what was measured.
 
-## State
+## On another machine
 
-- `go run ./cmd/parity`: 23 of 24 Midgard places ready (22 towns and 2 lone bindstones). Not ready: Aegirhamn (3 services).
-- `TestMidgardTownsReady` passes with Aegirhamn in `knownUnready`. It takes about 3 minutes and is skipped with `-short`; run it with `-timeout 20m`.
-- Every converted outdoor zone's props and every Midgard interior were re-converted on 2026-11-30. On another machine: `go run ./cmd/worldconv -only outdoor`, then `-only interiors`.
+Re-convert: `go run ./cmd/worldconv -only outdoor`, then `-only interiors`, and restart the server. The world store is unchanged.
 
-## Left to do
+## Left over, none of it blocking
 
-1. **7.2 Aegirhamn.** Services near (41863, 43930), (42496, 43814) and on the deck at (42992, 43388). The first two are at deck height 3490-3510.
-2. Then 4.2 and 4.3: drop `knownUnready`, re-run parity, update the README's "Midgard's towns", archive.
-
-## Worth knowing
-
-- `walkFlood` (landings, interiors) is coarse: four ways, one place per 50 units whatever the storey. Do not trust a "cannot get there" from it; use `townReach` (`world/townwalk.go`). The recorded landings depend on `walkFlood`, so it was left alone. If landings are ever re-measured, consider moving them to the finer walk.
-- Probing an interior: the walk is slow (an unreachable target floods the whole city, about 4 minutes).
+- **Buildings are not checked.** "Ready" means each service can be walked to, not that every house, upper floor or platform in a town can be entered. No census does that.
+- **Dungeons walk on their drawn geometry.** Their collision meshes are in the install and are likely what the game walks on, but in Cursed Tomb they part the way in from the way out. Finding what the meshes leave out there would let dungeons use them too.
+- **The walker's radius (24) is this project's number**, set by Jordheim's doorways.
+- **Doors do not exist.** They are left out of home lands and Jordheim; `frontiers-and-keeps` owns real ones.
+- **`walkFlood`** (landings, `TestMidgardInteriorWays`) is coarse and gives false "cannot get there" results. The recorded landings depend on it. If landings are re-measured, move them to the finer walk (`world/townwalk.go`).
+- **Flying creatures** (flag 32) stand at their imported height with nothing under them, which is right for them, but nothing animates them as flying.
 
 ## Practical notes for this repo
 
@@ -33,7 +30,7 @@
   - **Scripting:** `globalThis.daoc.net` gives `gm('tp x y [z]')`, `gm('goto <zone>')`, `chat('say', '/bind')` and `release()`; `daoc.player` holds the position.
   - **Held keys:** the viewer drops them on blur, so re-send `keydown` every 40 ms while holding (see the `hold()` pattern in the previous change's session). Yaw: forward is (sin yaw, −cos yaw), so east is π/2.
   - **Viewer:** `/?zone=N`, with `daoc.warp(cx, cy)` and `daoc.goto(cx, cy, above)` in cells of 256 units.
-- Real-data tests skip without `server/data/world.db` or `web/data`. `TestMidgardTownsReady` takes about 3 minutes (skipped with `-short`), and `TestMidgardInteriorWays` about 40 s.
+- Real-data tests skip without `server/data/world.db` or `web/data`. `TestMidgardTownsReady` takes about 40 s, and `TestMidgardInteriorWays` about 40 s.
 - Another session works in this repo too (it committed `stock-character-screens`). Stage only this change's files when committing. The user's standing preference (memory): don't ask permission between steps, verify yourself, commit with the attribution lines, keep going.
 - The parity README's rules line is checked by `TestReadmeAgreesWithBaseline`. If another session adds rules, update `README.md`'s "Rules" row after re-running `go run ./cmd/parity`.
 

@@ -41,21 +41,19 @@ func unstick(g Ground, mv Mover, x, y, z float64) (nx, ny, nz float64, moved boo
 	return x, y, z, false
 }
 
-// walkQueue gives the places of a walk, the farthest from its start first.
-type walkQueue []struct {
-	p [3]float64
-	d float64
+// walkPlace is a place of a walk and its rank: the higher goes on first.
+type walkPlace struct {
+	p    [3]float64
+	rank float64
 }
 
+// walkQueue gives the places of a walk, the highest ranked first.
+type walkQueue []walkPlace
+
 func (q walkQueue) Len() int           { return len(q) }
-func (q walkQueue) Less(i, j int) bool { return q[i].d > q[j].d }
+func (q walkQueue) Less(i, j int) bool { return q[i].rank > q[j].rank }
 func (q walkQueue) Swap(i, j int)      { q[i], q[j] = q[j], q[i] }
-func (q *walkQueue) Push(v any) {
-	*q = append(*q, v.(struct {
-		p [3]float64
-		d float64
-	}))
-}
+func (q *walkQueue) Push(v any)        { *q = append(*q, v.(walkPlace)) }
 func (q *walkQueue) Pop() any {
 	old := *q
 	v := old[len(old)-1]
@@ -70,14 +68,10 @@ func anywhere(_, _, _ float64) bool { return true }
 // boxedCells places without finding an end. When not, the places it took in
 // are added to shut.
 func free(g Ground, mv Mover, x, y, z, reach float64, stands func(x, y, z float64) bool, shut map[walkKey]bool) bool {
-	start := [3]float64{x, y, z}
 	seen := map[walkKey]bool{walkKeyOf(x, y, z): true}
-	q := &walkQueue{{start, 0}}
+	q := &walkQueue{{[3]float64{x, y, z}, 0}}
 	for q.Len() > 0 {
-		n := heap.Pop(q).(struct {
-			p [3]float64
-			d float64
-		})
+		n := heap.Pop(q).(walkPlace)
 		for k := 0; k < walkWays; k++ {
 			p, ok := walkOne(g, mv, n.p, k)
 			if !ok || seen[walkKeyOf(p[0], p[1], p[2])] || !stands(p[0], p[1], p[2]) {
@@ -88,10 +82,7 @@ func free(g Ground, mv Mover, x, y, z, reach float64, stands func(x, y, z float6
 			if d >= reach || len(seen) >= boxedCells {
 				return true
 			}
-			heap.Push(q, struct {
-				p [3]float64
-				d float64
-			}{p, d})
+			heap.Push(q, walkPlace{p, d})
 		}
 	}
 	for k := range seen {

@@ -29,7 +29,7 @@ With the doors gone, every service is reached from outside the keep and from the
 
 ## The walk
 
-The planned check (a 12,000-place flood) failed towns that are fine. `walkFlood` steps four ways and keeps one place per 50-unit cell, whatever the storey: it missed rotated doorways and the way down from Jordheim's clerk, and large towns outran it. The census walks eight ways, keeps places per 25 units and per storey, and goes on until every service is reached (limit 150,000). It takes about 6 minutes when some are not reached, so `-short` skips it. `walkFlood` is unchanged: the interiors' recorded landings depend on it.
+The planned check (a 12,000-place flood) failed towns that are fine. `walkFlood` steps four ways and keeps one place per 50-unit cell, whatever the storey: it missed rotated doorways and the way down from Jordheim's clerk, and large towns outran it. The census walks eight ways, keeps places per 25 units and per storey, and goes on until every service is reached (limit 150,000). (How it picks its next place changed later; see "Aegirhamn".) `walkFlood` is unchanged: the interiors' recorded landings depend on it.
 
 Mularn's stable master passes.
 
@@ -59,7 +59,9 @@ Seen in play: through a house doorway with a curtain and down onto the ground ou
 
 ## Aegirhamn
 
-**3 remain** (two near (41900-42500, 43800-43900) at z 3500, one on the deck at (42992, 43388)): a walk of 150,000 places comes within 244 to 924 of them. Not looked into.
+3 services stayed out of reach after the zone-space fix, and nothing was wrong with them. They stand about 6,000 units from the town's bindstone, and of the 60,000 places a walk from each takes in, all but a few hundred are the town's too. A walk spreading evenly from the bindstone used up its 150,000 places over open country first. The census now goes on from the place nearest a service still wanted. That reaches all of them, and the whole census takes about 40 seconds, from 3 to 6 minutes.
+
+**Result: 24 of 24 places ready**, the 22 towns and the 2 lone bindstones.
 
 ## Handedness of ordinary fixtures
 

@@ -589,14 +589,14 @@ builder cannot draw is named once on the console.
   What blocks a walker is what stands between a step (60) and a little over a
   head (90) above the feet; a walker's radius is 24. Jordheim is walked on its
   pieces' own collision meshes, the dungeons on what is drawn.
-- **Midgard's towns: 23 of 24 ready.** The parity census finds the towns
-  from the bind points and service NPCs, walks to each service, and checks
-  each town ([Towns](docs/parity/README.md#towns)); two of the 24 are lone
+- **Midgard's towns: all 24 ready.** The parity census finds the towns from
+  the bind points and service NPCs, walks to each service, and checks each
+  town ([Towns](docs/parity/README.md#towns)); two of the 24 are lone
   bindstones. A town needs a bind point only where the install places a
   bindstone (Audliten, Nalliten, Fort Veldon, Gna Faste and a hamlet in East
   Svealand have none), and the install's stones with no row in the community
-  data are bind points too. Not ready: **Aegirhamn**, where 3 services cannot
-  be walked to.
+  data are bind points too. "Ready" says nothing of whether every building
+  can be entered.
 - **No door opens or shuts.** In the realms' own lands and in Jordheim doors
   are left out, so border keeps stand open; relic and frontier keeps keep
   theirs shut. A player placed in a closed pocket
