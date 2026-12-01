@@ -69,7 +69,42 @@ export function stylesView(slots, also) {
 // SPELL_ICON are the pictures of the spell sheet used for a spell by what it
 // does: the imported icon numbers do not match this install's sheets (see
 // CLAUDE.md), so a spell is drawn by its kind, as styles are by weapon line.
-export const SPELL_ICON = { damage: 76, heal: 11, buff: 20, debuff: 70, mez: 5, stun: 6, pet: 1, other: 0 };
+export const SPELL_ICON = { damage: 36, heal: 92, buff: 24, debuff: 137, mez: 5, stun: 6, pet: 2, other: 0 };
+
+// SPELL_TYPE_ICON picks a picture on the Shrouded Isles spell sheets (spl_0
+// to spl_400) for each spell type, first match wins; the imported icon numbers
+// match no sheet, so a type is as close as the data gets. Red is harm, teal
+// and blue are buffs, green is healing and nature.
+const SPELL_TYPE_ICON = [
+  [/Mesmerize(Duration)?Buff/i, 5], [/Mesmerize/i, 5], [/Stun/i, 6],
+  [/Resurrect/i, 93], [/PowerHeal|PowerRegen|PowerTransfer/i, 192], [/EnduranceHeal|EnduranceRegen/i, 44],
+  [/Lifedrain|LifeTransfer/i, 66], [/Bomber/i, 46], [/Nightshade|NearsightNuke/i, 77], [/Taunt/i, 96],
+  [/DamageOverTime|DoT|Bleed/i, 56], [/DamageShield/i, 27], [/DamageAdd|OffensiveProc|DefensiveProc|Proc/i, 86],
+  [/DamageSpeedDecrease|SpeedDecrease|Snare|Root/i, 65], [/CombatSpeedDebuff/i, 87],
+  [/Disease/i, 157], [/Nearsight/i, 243], [/Amnesia|Confusion/i, 302], [/Charm/i, 242],
+  [/Summon|PetSpell|Pet/i, 2], [/Bladeturn/i, 130], [/Ablative/i, 104], [/ArmorAbsorption/i, 114],
+  [/Debuff/i, 137], [/HealOverTime|HealthRegen|Regeneration/i, 71], [/Heal|Cure/i, 92],
+  [/CombatSpeedBuff|Haste/i, 53], [/SpeedEnhancement|Speed/i, 53],
+  [/ArmorFactor|Armou?r/i, 124], [/Dexterity|Quickness/i, 33], [/Acuity/i, 43], [/Strength|Constitution/i, 102],
+  [/Resist/i, 100], [/Shield|Ward/i, 100],
+  [/DirectDamage|Bolt|Archery|Damage/i, 36],
+  [/Buff/i, 24],
+];
+
+// spellIcon is the picture number for a spell by its server type name; a
+// spell aimed at the pet is drawn as a pet spell.
+export function spellIcon(tp = '', tg = '') {
+  if (/^Pet$/i.test(tg) && !/Summon|Charm/i.test(tp)) return SPELL_ICON.pet;
+  for (const [re, n] of SPELL_TYPE_ICON) if (re.test(tp)) return n;
+  return SPELL_ICON[spellKind(tp, tg)];
+}
+
+// levelBorder is the colour framing a spell's picture by its level: grey
+// under 10, then green, blue, purple and gold by tens.
+export function levelBorder(lv) {
+  if (!(lv > 0)) return undefined;
+  return lv >= 40 ? '#e0a020' : lv >= 30 ? '#a050d0' : lv >= 20 ? '#3a8ae0' : lv >= 10 ? '#40b050' : '#9a9a9a';
+}
 
 // spellKind sorts a spell by the server's type name (and who it aims at) into
 // the kinds above.
@@ -97,7 +132,8 @@ export function spellGroups(book, song = 0, open = {}) {
       return {
         id: s.id,
         text: s.nm + '  ' + s.lv + ', ' + s.pw + (s.hp ? ' hp, ' : ' pw, ') + cast + (s.ok ? '' : ' (not yet)') + (song && s.id === song ? '  (playing)' : ''),
-        icon: SPELL_ICON[spellKind(s.tp, s.tg)],
+        icon: spellIcon(s.tp, s.tg),
+        border: levelBorder(s.lv),
         on: !!s.ok,
         drag: s.ok ? 'spell:' + s.id : undefined,
         title: (s.ok ? 'Double-click to cast, drag onto a quickbar' : 'You cannot cast this yet') + ' · ' + DELVE_HINT,

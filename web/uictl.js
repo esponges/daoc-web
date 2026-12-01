@@ -310,6 +310,7 @@ export function createControls(h) {
           const ic = icon(doc, data, row.icon, x, Math.max(0, (rowH - iconPx) / 2));
           ic.style.transform = 'scale(' + iconPx / 32 + ')';
           ic.style.transformOrigin = '0 0';
+          if (row.border) ic.style.boxShadow = 'inset 0 0 0 2px ' + row.border;
           line.appendChild(ic);
           x += iconPx + 4;
         }

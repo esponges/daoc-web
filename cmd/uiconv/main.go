@@ -200,29 +200,49 @@ var iconName = regexp.MustCompile(`^(itm|wpn|spl|skl|cbt)_(\d+)\.bmp$`)
 
 // convertIcons writes the install's icon sheets to <skinOut>/icons as PNG.
 func convertIcons(game, skinOut string) ([]IconSheet, error) {
-	dir := filepath.Join(game, "icons")
-	ents, err := os.ReadDir(dir)
-	if err != nil {
+	// The install keeps two packs: icons/classic is the original Shrouded
+	// Isles set, icons/ the Trials of Atlantis one. Spell sheets come from
+	// the classic pack (spl_1800, which only the later pack has, fills in);
+	// the item, weapon, skill and combat pictures are picked by eye from the
+	// later art, which the classic folder has no weapon sheets for.
+	type src struct{ dir, name string }
+	have := map[string]src{}
+	for _, d := range []string{filepath.Join(game, "icons"), filepath.Join(game, "icons", "classic")} {
+		ents, err := os.ReadDir(d)
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if !e.IsDir() {
+				low := strings.ToLower(e.Name())
+				if d != filepath.Join(game, "icons") && !strings.HasPrefix(low, "spl_") {
+					continue
+				}
+				have[low] = src{d, e.Name()} // classic spell sheets overwrite
+			}
+		}
+	}
+	if len(have) == 0 {
 		return nil, nil // an install without icons still has a UI
 	}
 	var out []IconSheet
-	for _, e := range ents {
-		m := iconName.FindStringSubmatch(strings.ToLower(e.Name()))
+	for key, s := range have {
+		m := iconName.FindStringSubmatch(key)
 		if m == nil {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		b, err := os.ReadFile(filepath.Join(s.dir, s.name))
 		if err != nil {
 			return nil, err
 		}
 		img, err := ui.DecodeBMP(b)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+			return nil, fmt.Errorf("%s: %w", s.name, err)
 		}
 		if r := img.Bounds(); r.Dx() != 320 || r.Dy() != 320 {
-			return nil, fmt.Errorf("%s is %dx%d, want 320x320", e.Name(), r.Dx(), r.Dy())
+			return nil, fmt.Errorf("%s is %dx%d, want 320x320", s.name, r.Dx(), r.Dy())
 		}
-		name := strings.TrimSuffix(strings.ToLower(e.Name()), ".bmp") + ".png"
+		name := strings.TrimSuffix(key, ".bmp") + ".png"
 		if err := writePNG(filepath.Join(skinOut, "icons", name), img); err != nil {
 			return nil, err
 		}

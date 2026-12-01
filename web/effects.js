@@ -41,10 +41,10 @@ export const EFFECT_KINDS = {
 // this install's sheets (see CLAUDE.md). Each was picked by eye; a sheet's
 // number is its first icon's, add the cell's place (row * 10 + column).
 export const EFFECT_ICON = {
-  dot: 97, slow: 351, stun: 6, mez: 5, proc: 250, buff: 20, dmgadd: 86, speed: 207,
-  regen: 21, resist: 423, sick: 138, haste: 89, shield: 71, endregen: 41, powregen: 31,
-  debuff: 70, resdebuff: 431, combatslow: 189, disease: 74, nearsight: 280, fatigue: 50,
-  bladeturn: 81, ablative: 120, absorb: 101, camouflage: 7, stealth: 7, mezdur: 15,
+  dot: 56, slow: 65, stun: 6, mez: 5, proc: 86, buff: 24, dmgadd: 86, speed: 53,
+  regen: 71, resist: 100, sick: 137, haste: 53, shield: 27, endregen: 44, powregen: 192,
+  debuff: 137, resdebuff: 147, combatslow: 87, disease: 157, nearsight: 243, fatigue: 187,
+  bladeturn: 130, ablative: 104, absorb: 114, camouflage: 7, stealth: 7, mezdur: 5,
 };
 
 // effectIcon is the icon number for an effect kind: its own, or the plain

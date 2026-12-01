@@ -19,7 +19,7 @@ import { icon, text, button, styleIconNumber, MISC_ICON } from './uiwin.js';
 // carries a short name, as several share a picture.
 const ABILITY_ICON = { guard: 1231, protect: 1231, intercept: 1231, engage: 1231, 'critical shot': 924, 'rapid fire': 924 };
 export const ABILITY_SHORT = { guard: 'GRD', protect: 'PRT', intercept: 'INT', engage: 'ENG', 'critical shot': 'CRIT', 'rapid fire': 'RAPID', berserk: 'BRSK', charge: 'CHRG', quickcast: 'QC', distraction: 'DIST' };
-import { SPELL_ICON, spellKind } from './charwin.js';
+import { spellIcon, levelBorder } from './charwin.js';
 import { slotState, findSpell } from './spells.js';
 import { slotFrame, SLOT, quickbarPlace } from './quickbar.js';
 import { rightClick, DELVE_HINT, REMOVE_HINT } from './delve.js';
@@ -191,7 +191,7 @@ export function resolve(e, ctx) {
   if (e.k === 'spell') {
     const s = findSpell(ctx.book, e.id);
     if (!s) return null;
-    return { e, name: s.nm, icon: SPELL_ICON[spellKind(s.tp, s.tg)], cost: s.pw, costText: s.pw + (s.hp ? ' hp' : ' pw'), spell: s,
+    return { e, name: s.nm, icon: spellIcon(s.tp, s.tg), border: levelBorder(s.lv), cost: s.pw, costText: s.pw + (s.hp ? ' hp' : ' pw'), spell: s,
       title: s.nm + ' (level ' + s.lv + ')' + (s.pl ? (ctx.song === s.id ? ' · playing: use again to stop' : ' · a song: use to start, again to stop') : '') + (ctx.held && ctx.held.has(s.id) ? ' · you hold this buff' : '') };
   }
   if (!(ctx.abilities || []).includes(e.id)) return null;
@@ -345,6 +345,7 @@ export function createQuickbars(doc, data, { onUse, onDelve, onChange } = {}) {
         const pic = icon(doc, data, r.icon, 2, 2);
         pic.style.transform = 'scale(' + (SLOT - 4) / 32 + ')';
         pic.style.transformOrigin = '0 0';
+        if (r.border) pic.style.boxShadow = 'inset 0 0 0 2px ' + r.border;
         cell.appendChild(pic);
       } else if (r) {
         const nm = doc.createElement('span');
