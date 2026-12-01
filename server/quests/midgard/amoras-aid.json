@@ -1,0 +1,31 @@
+{
+  "id": "amoras-aid",
+  "title": "Amora's Aid",
+  "source": "camelot.allakhazam.com/quests.html?cquest=121 (retold in our own words; the page gives 42 copper and 10 experience, no item; the 10 experience is read as a fifth of level 1, and the drop chance is our choice)",
+  "min_level": 1,
+  "max_level": 50,
+  "giver": "Amora",
+  "offer": "Kari the healer is short of venom for her salves. Collect five vials from the water snakes along the road, and take them to her.",
+  "complete": "Just what I needed. Amora sent you well.",
+  "items": [
+    { "id": "quest_snake_venom", "name": "vial of water snake venom" }
+  ],
+  "steps": [
+    {
+      "kind": "item",
+      "target": "water snake",
+      "item": "quest_snake_venom",
+      "count": 5,
+      "chance": 50,
+      "text": "Collect five vials of venom from water snakes on the road outside Fort Atla."
+    },
+    {
+      "kind": "deliver",
+      "npc": "Kari",
+      "item": "quest_snake_venom",
+      "count": 5,
+      "text": "Bring the vials to Kari, the healer in the Fort Atla bar."
+    }
+  ],
+  "rewards": { "xp_pct": 20, "money": 42 }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "aegans-letter-to-helen",
+  "title": "Aegan's Letter to Helen",
+  "source": "camelot.allakhazam.com/quests.html?cquest=39 (retold in our own words; the page gives no reward figure, only user comments of about 160 experience and 3 silver, which we do not use: a tenth of a level and 30 copper are our choice; the page limits it to Viking and Mystic characters, which the class list cannot say)",
+  "min_level": 3,
+  "max_level": 5,
+  "giver": "Aegan",
+  "offer": "I have a letter for Helen in Haggerfel and no time to walk it there. Will you carry it?",
+  "complete": "You have my thanks. Aegan will be glad it arrived.",
+  "steps": [
+    {
+      "kind": "talk",
+      "npc": "Helen",
+      "text": "Take Aegan's letter to Helen in Haggerfel.",
+      "say": "A letter from Aegan! Tell him I am well."
+    }
+  ],
+  "rewards": { "xp_pct": 10, "money": 30 }
+}

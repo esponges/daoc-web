@@ -10,7 +10,7 @@
 
 ## 2. Towns
 
-- [ ] 2.1 More Mularn and Galplen quests, then Fort Atla (levels 1 to 10).
+- [~] 2.1 Done: A Bear-y Bad Problem, Amora's Aid, Aegan's Letter to Helen. Skipped (need a go-to or harvest step the page does not place, or no steps on the page): About Damp Caverns, About Demons' Breach, A Quick Peek, A Hero Desires a Sword, Back In Time for Battle. More Mularn quests remain unread (Bear Skins, Beginning of War, Bow for a Gift, Calling the Vale Council, Child's Play, Collecting for Sybil).
 - [ ] 2.2 Haggerfel, Huginfell and Audliten (10 to 25).
 - [ ] 2.3 Jordheim and higher-level camp quests.
 

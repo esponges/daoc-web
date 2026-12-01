@@ -1,0 +1,31 @@
+{
+  "id": "a-bear-y-bad-problem",
+  "title": "A Bear-y Bad Problem",
+  "source": "camelot.allakhazam.com/quests.html?cquest=3176 (retold in our own words; the page gives 22 experience, 23 copper and the Silver Ring of Health without saying at which level the log was taken, so a tenth of a level is our choice; one pelt, where Mauler Invasion asks two)",
+  "min_level": 1,
+  "max_level": 50,
+  "giver": "Viking Kreimhilde",
+  "offer": "A black mauler cub has been nosing about the village stores. Bring me its pelt and I will see you rewarded.",
+  "complete": "That is one pest fewer. Here, a ring for your trouble.",
+  "items": [
+    { "id": "quest_bear_pelt", "name": "black mauler cub pelt" }
+  ],
+  "steps": [
+    {
+      "kind": "item",
+      "target": "black mauler cub",
+      "item": "quest_bear_pelt",
+      "count": 1,
+      "chance": 60,
+      "text": "Hunt a black mauler cub near Mularn for its pelt."
+    },
+    {
+      "kind": "deliver",
+      "npc": "Viking Kreimhilde",
+      "item": "quest_bear_pelt",
+      "count": 1,
+      "text": "Bring the pelt to Viking Kreimhilde."
+    }
+  ],
+  "rewards": { "xp_pct": 10, "money": 23, "items": ["silverringofhealth"] }
+}
