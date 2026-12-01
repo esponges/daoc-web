@@ -29,7 +29,7 @@ func synth(walls []tri, cyls ...cyl) *Collision {
 
 func TestSlideStopsAtAWall(t *testing.T) {
 	c := synth(vwall(1000, 0, 2000, 0, 300))
-	x, y := c.Slide(960, 1000, 975, 1000, 0)
+	x, y := c.Slide(960, 1000, 1000-BodyRadius+12, 1000, 0)
 	if x > 1000-BodyRadius+0.01 || x < 1000-BodyRadius-0.5 || y != 1000 {
 		t.Errorf("walking into a wall ended at %.2f,%.2f, want x=%.0f", x, y, 1000-BodyRadius)
 	}

@@ -7,7 +7,6 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"daocweb/internal/server/rules"
 )
@@ -16,7 +15,7 @@ import (
 // walls, are triangles; what blocks is whatever stands between knee and head
 // height above the walker's feet, and anything lower is stepped over.
 const (
-	BodyRadius = 32.0 // a walker's radius, units
+	BodyRadius = 24.0 // a walker's radius, units
 	StepHeight = 60.0 // the highest thing stepped over, units
 	BodyHeight = 90.0 // above the feet, the highest thing that blocks: a little over a Norseman (78 drawn) and under a doorway's lintel
 	wallNZ     = 0.5  // a triangle blocks when its normal is this flat or flatter
@@ -279,19 +278,12 @@ type propsManifest struct {
 	Instances   []instance   `json:"instances"`
 }
 
-// cloth says whether a draw group is hung fabric: a curtain tied back in a
-// doorway, which a walker passes. Indoors, where what is drawn is what
-// blocks, one shut the halls behind it (measured 2026-11-30, Jordheim).
-// web/collision.js says the same.
-func cloth(texture string) bool { return strings.Contains(texture, "fabric") }
-
 type propsModel struct {
 	Groups []struct {
-		First     int    `json:"first"`
-		Count     int    `json:"count"`
-		Billboard bool   `json:"billboard"`
-		Additive  bool   `json:"additive"`
-		Texture   string `json:"texture"`
+		First     int  `json:"first"`
+		Count     int  `json:"count"`
+		Billboard bool `json:"billboard"`
+		Additive  bool `json:"additive"`
 	} `json:"groups"`
 }
 
@@ -306,6 +298,18 @@ func zoneDir(webData string, zone int) string {
 // Terrain.SetFloors). It returns nil if the zone has no collision files: it
 // then moves freely.
 func LoadOutdoorCollision(webData string, zone int, extent float64) *Collision {
+	b := placeHulls(webData, zone)
+	if b == nil {
+		return nil
+	}
+	c := b.build(0, 0, extent, extent)
+	c.outdoor = true
+	return c
+}
+
+// placeHulls gathers a converted zone's collision hulls and trunks, placed;
+// nil when it has no collision files.
+func placeHulls(webData string, zone int) *builder {
 	dir := filepath.Join(zoneDir(webData, zone), "props")
 	cj, err := os.ReadFile(filepath.Join(dir, "collision.json"))
 	if err != nil {
@@ -358,14 +362,21 @@ func LoadOutdoorCollision(webData string, zone int, extent float64) *Collision {
 				zmin: float32(in.P[2]) - 50, zmax: float32(in.P[2]) + 400})
 		}
 	}
-	c := b.build(0, 0, extent, extent)
-	c.outdoor = true
-	return c
+	return b
 }
 
-// LoadInteriorGeometry gathers the floors and walls of a city or dungeon from
-// its visible geometry (props.bin placed by props.json's instances).
+// LoadInteriorGeometry gathers the floors and walls of a city or dungeon:
+// from a city's pieces' own collision meshes (interiorconv writes them), which
+// is what the game walks on, its stairs ramps and its curtains not there.
+// A zone without them, as a dungeon is, is walked on its visible geometry
+// (props.bin placed by props.json's instances).
 func LoadInteriorGeometry(webData string, zone int, bounds [2][3]float64) (*Collision, error) {
+	build := func(b *builder) *Collision {
+		return b.build(bounds[0][0]-binSize, bounds[0][1]-binSize, bounds[1][0]+binSize, bounds[1][1]+binSize)
+	}
+	if b := placeHulls(webData, zone); b != nil && len(b.floors) > 0 {
+		return build(b), nil
+	}
 	dir := filepath.Join(zoneDir(webData, zone), "props")
 	pj, err := os.ReadFile(filepath.Join(dir, "props.json"))
 	if err != nil {
@@ -402,7 +413,6 @@ func LoadInteriorGeometry(webData string, zone int, bounds [2][3]float64) (*Coll
 			if g.Billboard || g.Additive {
 				continue
 			}
-			hung := cloth(g.Texture)
 			for t := g.First; t+2 < g.First+g.Count; t += 3 {
 				ia := binary.LittleEndian.Uint32(raw[pm.VertexBytes+t*4:])
 				ib := binary.LittleEndian.Uint32(raw[pm.VertexBytes+(t+1)*4:])
@@ -410,16 +420,12 @@ func LoadInteriorGeometry(webData string, zone int, bounds [2][3]float64) (*Coll
 				va, vb, vc := vert(ia), vert(ib), vert(ic)
 				for k := range perModel[mi] {
 					in := &perModel[mi][k]
-					tr := newTri(in.place(va), in.place(vb), in.place(vc))
-					if nz, ok := normalZ(tr); hung && ok && nz < wallNZ {
-						continue // no wall; a flat piece of it stays a floor
-					}
-					b.add(tr, true)
+					b.add(newTri(in.place(va), in.place(vb), in.place(vc)), true)
 				}
 			}
 		}
 	}
-	return b.build(bounds[0][0]-binSize, bounds[0][1]-binSize, bounds[1][0]+binSize, bounds[1][1]+binSize), nil
+	return build(b), nil
 }
 
 // OutdoorCollision is the Config.Collision hook for outdoor zones.

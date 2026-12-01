@@ -122,11 +122,11 @@ func (in *Interior) slide(x0, y0, x1, y1, z, drop float64) (float64, float64) {
 	if in.walkable(nx, ny, z, drop) {
 		return nx, ny
 	}
-	if in.walkable(nx, y0, z, drop) {
-		return nx, y0
-	}
-	if in.walkable(x0, ny, z, drop) {
-		return x0, ny
+	// Along one axis only, and that held off the walls too.
+	for _, to := range [2][2]float64{{nx, y0}, {x0, ny}} {
+		if ax, ay := in.col.Slide(x0, y0, to[0], to[1], z); in.walkable(ax, ay, z, drop) {
+			return ax, ay
+		}
 	}
 	return x0, y0
 }

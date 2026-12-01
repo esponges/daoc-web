@@ -13,7 +13,7 @@
 
 import { instancePoint } from './props.js';
 
-export const BODY_RADIUS = 32;
+export const BODY_RADIUS = 24;
 export const STEP_HEIGHT = 60;
 export const BODY_HEIGHT = 90; // the server's BodyHeight: a little over a Norseman's head
 export const MAX_DROP = 110; // a creature's deepest step down indoors
@@ -242,9 +242,7 @@ export function buildInteriorWalls(manifest, raw, bounds) {
   manifest.models.forEach((model, mi) => {
     if (!perModel[mi].length) return;
     for (const g of model.groups) {
-      // Hung fabric, a curtain tied back in a doorway, is walked through,
-      // as the server has it (cloth in collision.go).
-      if (g.billboard || g.additive || (g.texture || '').includes('fabric')) continue;
+      if (g.billboard || g.additive) continue;
       for (let t = g.first; t + 2 < g.first + g.count; t += 3) {
         const a = v(ix[t]), b = v(ix[t + 1]), c = v(ix[t + 2]);
         for (const inst of perModel[mi]) {
@@ -267,8 +265,11 @@ export function ledgeMover(walls, floor, drop = MAX_FALL) {
       const [nx, ny] = walls.slide(x0, y0, x1, y1, z);
       if (!walkable(x0, y0, z)) return [nx, ny];
       if (walkable(nx, ny, z)) return [nx, ny];
-      if (walkable(nx, y0, z)) return [nx, y0];
-      if (walkable(x0, ny, z)) return [x0, ny];
+      // Along one axis only, and that held off the walls too.
+      for (const [tx, ty] of [[nx, y0], [x0, ny]]) {
+        const [ax, ay] = walls.slide(x0, y0, tx, ty, z);
+        if (walkable(ax, ay, z)) return [ax, ay];
+      }
       return [x0, y0];
     },
   };

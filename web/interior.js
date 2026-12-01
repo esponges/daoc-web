@@ -12,7 +12,7 @@
 // for a floor.
 
 import { instancePoint } from './props.js';
-import { buildInteriorWalls, ledgeMover, makeFloor } from './collision.js';
+import { buildInteriorWalls, ledgeMover, loadOutdoorCollision, makeFloor } from './collision.js';
 
 // A light from lights.csv: a warm torch reaching TORCH_RADIUS units.
 export const TORCH = [1.15, 0.78, 0.45];
@@ -117,10 +117,13 @@ export function openWay(floor, p) {
 export async function loadInterior(man, zoneDir, { fetchJSON, fetchBuffer }) {
   const manifest = await fetchJSON(zoneDir + '/props/props.json');
   const raw = await fetchBuffer(zoneDir + '/props/props.bin');
-  const floor = buildFloor(manifest, raw);
+  // What is walked on is the pieces' own collision meshes, as on the
+  // server; an interior converted without them is walked on what is drawn.
+  const hulls = await loadOutdoorCollision(zoneDir, { fetchJSON, fetchBuffer });
+  const floor = hulls?.floor || buildFloor(manifest, raw);
   const solid = buildSolid(manifest, raw);
   // What stops a player: the walls, and the edges of the floor.
-  const mover = ledgeMover(buildInteriorWalls(manifest, raw, man.bounds), floor);
+  const mover = ledgeMover(hulls?.floor ? hulls : buildInteriorWalls(manifest, raw, man.bounds), floor);
   const b = man.bounds;
   const entrance = (man.entrances || [])[0];
   const start = entrance ? spawnAt(floor, entrance) : [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, b.max[2]];

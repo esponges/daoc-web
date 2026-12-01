@@ -6,12 +6,10 @@ import (
 	"testing"
 )
 
-// knownUnready are the Midgard towns with services the census cannot walk
-// to, measured 2026-11-30 (README, "Midgard's towns"). Jordheim's stand on
-// platforms over a rise a walker cannot climb; Aegirhamn's three are not yet
-// looked into.
+// knownUnready is the Midgard town with services the census cannot walk
+// to, measured 2026-11-30 (README, "Midgard's towns"). Aegirhamn's three
+// are not yet looked into.
 var knownUnready = map[string]string{
-	"Jordheim":                       "10 services out of reach",
 	"Aegir's Landing (44941, 44220)": "3 services out of reach",
 }
 

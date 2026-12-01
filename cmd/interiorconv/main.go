@@ -9,6 +9,11 @@
 // baking each model is internal/scenery. Every Midgard interior's layout is
 // mirrored in x against the zone, so each model is baked mirrored once and
 // the instances stay plain turns.
+//
+// A city's pieces also have their own collision meshes written beside them
+// (collision.bin): they are what a player walks on there. Its door nodes are
+// left out, since nothing here opens a door. A dungeon is walked on what is
+// drawn.
 package main
 
 import (
@@ -96,12 +101,13 @@ func run(game string, num int, name, out string) error {
 		skipped []string
 		slot    = map[string]int{}
 	)
+	city := l.Kind == interior.City
 	for _, p := range built.Placed {
 		if _, ok := slot[p.Model]; ok {
 			continue
 		}
 		v0 := len(verts)
-		mo, err := scenery.ConvertModel(dirs, p.Model, p.Model, &verts, &indices)
+		mo, err := scenery.ConvertModel(dirs, p.Model, p.Model, &verts, &indices, scenery.Options{OpenDoors: city})
 		if err != nil {
 			slot[p.Model] = -1
 			skipped = append(skipped, fmt.Sprintf("%s: %v (%d placements)", p.Model, err, built.Uses[p.Model]))
@@ -123,6 +129,21 @@ func run(game string, num int, name, out string) error {
 	dir := filepath.Join(out, fmt.Sprintf("zone%03d", num))
 	if err := scenery.WriteProps(filepath.Join(dir, "props"), num, dirs, models, verts, indices, inst, skipped); err != nil {
 		return err
+	}
+
+	// A city is walked on its pieces' collision meshes. The dungeons' were
+	// tried (2026-11-30): in Cursed Tomb they part the way in from the way
+	// out, which what is drawn joins.
+	if city {
+		if err := scenery.WriteCollision(filepath.Join(dir, "props"), models); err != nil {
+			return err
+		}
+	} else {
+		for _, f := range []string{"collision.json", "collision.bin"} {
+			if err := os.Remove(filepath.Join(dir, "props", f)); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+		}
 	}
 
 	man := manifest{
@@ -178,6 +199,15 @@ func mirror(mo *scenery.Model, verts []scenery.Vertex, v0 int, indices []uint32)
 			for _, ix := range indices[g.First : g.First+g.Count] {
 				billboard[int(ix)] = true
 			}
+		}
+	}
+	if mo.Hull != nil {
+		for i := range mo.Hull.Verts {
+			mo.Hull.Verts[i][0] = -mo.Hull.Verts[i][0]
+		}
+		for i := range mo.Hull.Tris {
+			t := &mo.Hull.Tris[i]
+			t[1], t[2] = t[2], t[1]
 		}
 	}
 	for i := v0; i < len(verts); i++ {
