@@ -253,7 +253,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget } = {}) {
   }
   let plainSpells = null;
   if (!stock) {
-    plainSpells = createSpellPanel(document, { onCast: castSpell, onAssign: (id) => setSpellSlot(id, -1), onDelve: barHandlers.onDelve });
+    plainSpells = createSpellPanel(document, { onCast: castSpell, onAssign: (id) => setSpellSlot(id, -1), onDelve: (id) => net.delve('spell', { id: String(id) }) });
     root.appendChild(plainSpells.el);
   }
   const toggleSpells = () => {
