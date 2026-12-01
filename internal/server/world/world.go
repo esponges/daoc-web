@@ -625,7 +625,7 @@ func (w *World) GM(p *Player, line string) {
 	}
 	f := strings.Fields(line)
 	if len(f) == 0 {
-		say("gm: goto <zone> | tp <x> <y> [z] | level <n> | heal | give <item> [n] | money <gold> | speed <x> | kill | where")
+		say("gm: goto <zone> | zones [name] | tp <x> <y> [z] | level <n> | heal | give <item> [n] | money <gold> | speed <x> | kill | where")
 		return
 	}
 	num := func(i int) (float64, bool) {
@@ -639,6 +639,25 @@ func (w *World) GM(p *Player, line string) {
 	switch f[0] {
 	case "guild":
 		w.adminGuild(p, restAfter(line, 1))
+	case "zones":
+		// every zone goto accepts, optionally filtered by a name part
+		var ids []int
+		filter := strings.ToLower(restAfter(line, 1))
+		for id, info := range w.Cat.Zones {
+			if info.usable() && strings.Contains(strings.ToLower(info.Name), filter) {
+				ids = append(ids, id)
+			}
+		}
+		sort.Ints(ids)
+		if len(ids) == 0 {
+			say("no zones match")
+			return
+		}
+		say(fmt.Sprintf("gm: %d zones for goto <id>:", len(ids)))
+		for _, id := range ids {
+			info := w.Cat.Zones[id]
+			say(fmt.Sprintf("  %d  %s (region %d)", id, info.Name, info.Region))
+		}
 	case "goto":
 		v, ok := num(1)
 		info := w.Cat.Zones[int(v)]
