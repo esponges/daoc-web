@@ -102,6 +102,9 @@ checkout, `world.db`, `players.db`, `session.key`, `server.env`).
   - The GameBanshee Grab Bag answer on sprint (gamebanshee.com/dyw8): sprint is a 30 percent bonus to velocity.
   - The official Tradeskills Overview (darkageofcamelot.com/?p=2660): skill points are gained by crafting
     and the best gear needs 1050 to 1100; every other crafting number is this project's, provisional.
+  - Allakhazam's Midgard class pages (camelot.allakhazam.com/db/class.html?cclass=N, N = 22 Warrior, 23 Berserker,
+    24 Thane, 25 Skald, 26 Shadowblade, 27 Hunter, 28 Runemaster, 29 Spiritmaster, 30 Healer, 31 Shaman) and the
+    quest pages they link (quests.html?cquest=N): the epic quest lists by level, retold in our own words.
   - OpenDAoC-Core and DOLSharp, for reference-status rules only.
 
   If you use another source (a wiki, a format write-up, a community table), add

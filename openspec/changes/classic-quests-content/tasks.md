@@ -2,7 +2,7 @@
 
 ## 1. Epics
 
-- [ ] 1.1 Collect public sources for each Midgard class epic line; add them to CLAUDE.md and the README.
+- [x] 1.1 Collect public sources for each Midgard class epic line; add them to CLAUDE.md and the README.
 - [ ] 1.2 Write the epic files for the warrior-type classes (Warrior, Berserker, Savage, Thane).
 - [ ] 1.3 Skald, Hunter and Shadowblade.
 - [ ] 1.4 Healer, Shaman, Runemaster, Spiritmaster and Bonedancer.

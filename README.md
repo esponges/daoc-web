@@ -368,6 +368,9 @@ Sources the rules come from:
   the Song of Travel values by level. Friday's Grab Bag answer on resist caps
   ([story 736](https://camelot.allakhazam.com/story.html?story=736)): buff and item
   resist caps are separate.
+- Allakhazam's Midgard [class pages](https://camelot.allakhazam.com/db/class.html?cclass=22)
+  (ids 22 to 31) and the quest pages they link: the class epic quest lists by level,
+  retold in our own words in `server/quests/`.
 - The Camelot Herald's patch notes (1.37c: a resurrection offer is answered within
   15 seconds; [1.52](https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.52):
   concentration returns after resurrection sickness;
