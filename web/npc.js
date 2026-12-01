@@ -74,7 +74,10 @@ export function pickNPC(npcs, origin, dir, groundAt) {
     if (n.dead || n.gone) continue;
     const h = n.type.ch.height * n.scale;
     const r = Math.max(n.body, 0.3 * h, 12);
-    const g = groundAt(n.x, n.y);
+    // Stand the cylinder where the figure is drawn: a server entity carries its
+    // own height (e.z), which inside a tent or a house is the floor, not what
+    // the terrain or the roof above it says.
+    const g = n.e && Number.isFinite(n.e.z) ? n.e.z : groundAt(n.x, n.y);
     // Where the ray meets the cylinder's wall, in the ground plane.
     const px = ox - n.x, pz = oz - n.y;
     const a = dx * dx + dz * dz, b = 2 * (px * dx + pz * dz), c = px * px + pz * pz - r * r;

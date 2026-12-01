@@ -139,6 +139,11 @@ console.log('clicking on an NPC');
   check('a corpse is not', pickNPC(w.npcs.npcs, eye, dir, ground) === wolf);
   badger.dead = false; badger.x = bx; badger.y = by;
   check('select makes it the target', w.combat.select(wolf) === wolf && w.combat.target === wolf);
+  // A figure indoors stands at its own height, not the terrain's under the roof.
+  const indoor = { x: 0, y: 0, scale: 1, body: 20, type: { ch: { height: 100 } }, e: { z: 500 } };
+  const rayIn = pickNPC([indoor], [400, 550, 0], [-400, 0, 0], () => 0);
+  check('a figure on a floor above the terrain is picked there', rayIn === indoor);
+  check('and not where the terrain would put it', pickNPC([indoor], [400, 50, 0], [-400, 0, 0], () => 0) === null);
 }
 
 console.log('hammer and shield');
