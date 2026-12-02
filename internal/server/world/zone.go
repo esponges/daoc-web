@@ -34,6 +34,13 @@ type Zone struct {
 	graves  map[int64]*grave // by owner character id
 	petSeq  int64            // the last pet entity number given out
 
+	// Movement runs on the wall clock: each tick lets a player take as many
+	// queued steps as real time has passed since the last one, so a tick that
+	// runs late does not leave the server behind the client that predicts it.
+	wallAt    time.Time
+	stepAllow float64 // steps this tick allows each player
+	slowLogAt time.Time
+
 	stop    chan struct{}
 	done    chan struct{}
 	started sync.Once
@@ -101,7 +108,9 @@ func (z *Zone) Start() {
 					z.drain()
 					return
 				case <-t.C:
+					began := time.Now()
 					z.Tick()
+					z.noteSlowTick(time.Since(began))
 					if z.idleTooLong() && z.W.tryUnload(z) {
 						return
 					}
@@ -145,6 +154,31 @@ func (z *Zone) drain() {
 	}
 }
 
+// stepsSinceLastTick is how many movement steps real time allows this tick:
+// never fewer than one tick's worth, never more than a quarter second's.
+func (z *Zone) stepsSinceLastTick(now time.Time) float64 {
+	dt := TickDT
+	if !z.wallAt.IsZero() {
+		if e := now.Sub(z.wallAt).Seconds(); e > dt {
+			dt = math.Min(e, 0.25)
+		}
+	}
+	z.wallAt = now
+	return float64(protocol.StepsPerSecond) * dt
+}
+
+// noteSlowTick logs, at most every ten seconds, a tick that took longer than
+// a tick: the zone is falling behind the clock.
+func (z *Zone) noteSlowTick(took time.Duration) {
+	if took.Seconds() <= TickDT {
+		return
+	}
+	if now := time.Now(); now.Sub(z.slowLogAt) > 10*time.Second {
+		z.slowLogAt = now
+		z.W.Log("zone %d: a tick took %v (budget %v) with %d players and %d creatures", z.ID, took.Round(time.Millisecond), time.Duration(TickDT*float64(time.Second)), len(z.players), len(z.npcs))
+	}
+}
+
 func (z *Zone) idleTooLong() bool {
 	if len(z.players) > 0 {
 		z.emptyAt = z.now
@@ -171,6 +205,7 @@ func (z *Zone) Tick() {
 	}
 	z.tick++
 	z.now += TickDT
+	z.stepAllow = z.stepsSinceLastTick(time.Now())
 	for _, p := range z.players {
 		z.tickPlayer(p)
 	}

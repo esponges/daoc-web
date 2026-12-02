@@ -402,7 +402,7 @@ func (z *Zone) stopActing(c combatant) {
 	switch t := c.(type) {
 	case *Player:
 		t.pending = -1
-		t.queue, t.queuedSteps = nil, 0
+		t.dropQueue()
 	case *NPC:
 		t.speedNow = 0
 		z.cancelCasting(t)

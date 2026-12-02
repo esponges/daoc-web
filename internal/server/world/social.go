@@ -371,7 +371,7 @@ func (z *Zone) followStep(p *Player) bool {
 		return false
 	}
 	z.standUp(p)
-	p.budget += float64(protocol.StepsPerSecond) * TickDT
+	p.budget += z.stepAllowance()
 	if p.budget > 20 {
 		p.budget = 20
 	}
@@ -404,7 +404,7 @@ func (z *Zone) followStep(p *Player) bool {
 	}
 	z.settleAir(p)
 	p.correct = true // the client does not predict a follow: it takes the server's place
-	p.queue, p.queuedSteps = nil, 0
+	p.dropQueue()
 	return true
 }
 

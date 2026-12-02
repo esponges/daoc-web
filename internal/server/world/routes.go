@@ -149,7 +149,7 @@ func (z *Zone) openStable(p *Player, n *NPC) {
 func (z *Zone) startRide(p *Player, rt *Route) {
 	z.closeShop(p)
 	p.attacking, p.pending, p.target = false, -1, 0
-	p.queue, p.queuedSteps = nil, 0
+	p.dropQueue()
 	p.ride = &ride{route: rt, next: 1}
 	first := rt.Points[0]
 	p.Body.X, p.Body.Y = first.X, first.Y
@@ -169,7 +169,8 @@ func rideName(rt *Route) string {
 // the last point. Inputs do nothing meanwhile.
 func (z *Zone) rideStep(p *Player) {
 	rd := p.ride
-	p.queue, p.queuedSteps, p.budget = nil, 0, 0
+	p.dropQueue()
+	p.budget = 0
 	for rd.next < len(rd.route.Points) {
 		t := rd.route.Points[rd.next]
 		if t.Zone != z.ID {

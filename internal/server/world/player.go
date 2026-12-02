@@ -283,8 +283,19 @@ func angleOff(a, b float64) float64 {
 // QueueInput adds a batch of movement steps. At most a second and a half of
 // backlog is kept so a stalled connection does not turn into a burst, and
 // each tick consumes only what real time allows.
+//
+// Every step the client sent counts toward the acknowledgement once it is
+// either taken or thrown away. The client numbers its steps and replays those
+// beyond the ack over the server's position, so a step dropped without being
+// counted would be replayed on every snapshot from then on: the character
+// would be drawn off where the server has it and pulled back again and again.
 func (p *Player) QueueInput(in *protocol.Input) {
 	if p.dead || p.closed.Load() {
+		for _, r := range in.Steps {
+			if n, _ := KeysFromRun(r); n > 0 {
+				p.stepsApplied += int64(n)
+			}
+		}
 		return
 	}
 	for _, r := range in.Steps {
@@ -298,9 +309,24 @@ func (p *Player) QueueInput(in *protocol.Input) {
 	for p.queuedSteps > protocol.StepsPerSecond/2*3 && len(p.queue) > 0 {
 		// Drop the oldest: the newest keys are the current wish.
 		p.queuedSteps -= p.queue[0].n
+		p.stepsApplied += int64(p.queue[0].n)
 		p.queue = p.queue[1:]
 	}
 	p.lastPX, p.lastPY, p.havePredict = in.PX, in.PY, true
+}
+
+// dropQueue throws away the steps not yet taken, counting them as answered.
+func (p *Player) dropQueue() {
+	p.stepsApplied += int64(p.queuedSteps)
+	p.queue, p.queuedSteps = nil, 0
+}
+
+// stepAllowance is how many steps this tick lets a player take.
+func (z *Zone) stepAllowance() float64 {
+	if z.stepAllow > 0 {
+		return z.stepAllow
+	}
+	return float64(protocol.StepsPerSecond) * TickDT // a tick run by hand, as in tests
 }
 
 // applyInput consumes this tick's share of queued steps.
@@ -311,7 +337,7 @@ func (p *Player) applyInput(z *Zone) {
 	if len(p.queue) > 0 {
 		p.clearAway() // moving ends being away
 	}
-	p.budget += float64(protocol.StepsPerSecond) * TickDT
+	p.budget += z.stepAllowance()
 	if p.budget > 20 {
 		p.budget = 20
 	}

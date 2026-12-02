@@ -673,7 +673,7 @@ func (z *Zone) killPlayer(p *Player, by *NPC) {
 	p.dead = true
 	p.deadAt = z.now
 	p.attacking, p.target, p.pending = false, 0, -1
-	p.queue, p.queuedSteps = nil, 0
+	p.dropQueue()
 	p.prayUntil = 0
 	z.clearEffects(p)
 	z.event(protocol.Event{K: "death", To: p.ID}, p.Body.X, p.Body.Y)

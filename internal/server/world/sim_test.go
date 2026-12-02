@@ -206,6 +206,48 @@ func TestSpeedHackIsLimitedByTheClock(t *testing.T) {
 	}
 }
 
+// Every step the client sent is acknowledged, taken or thrown away: the client
+// replays the steps past the ack over the server's position, so an uncounted
+// drop would drag the drawn character off its place on every snapshot.
+func TestDroppedStepsAreAcknowledged(t *testing.T) {
+	r := newRig(t)
+	p := r.player("Backlog", 5, 30000, 30000, true)
+	// Three seconds sent at once: the server keeps a second and a half.
+	p.QueueInput(&protocol.Input{T: "input", Seq: 180, Steps: [][5]int{{60, 1, 0, 0, protocol.FlagRun}, {60, 0, 0, 1, 0}, {60, 1, 0, 0, protocol.FlagRun}}})
+	r.ticks(TickRate * 3)
+	if s := snaps(p); s[len(s)-1].Ack != 180 {
+		t.Errorf("after a backlog was trimmed, ack = %d, want 180", s[len(s)-1].Ack)
+	}
+	// Steps cleared by being held (a stun) are acknowledged too.
+	p.QueueInput(&protocol.Input{T: "input", Seq: 240, Steps: [][5]int{{60, 1, 0, 0, protocol.FlagRun}}})
+	p.dropQueue()
+	r.ticks(1)
+	if s := snaps(p); s[len(s)-1].Ack != 240 {
+		t.Errorf("after the queue was cleared, ack = %d, want 240", s[len(s)-1].Ack)
+	}
+}
+
+// A tick that runs late lets a player take the steps real time has paid for,
+// so the server keeps up with the client that predicts it.
+func TestStepAllowanceFollowsTheWallClock(t *testing.T) {
+	r := newRig(t)
+	z := r.z
+	t0 := time.Now()
+	z.wallAt = time.Time{}
+	if got := z.stepsSinceLastTick(t0); got != 3 {
+		t.Errorf("first tick allows %v steps, want 3", got)
+	}
+	if got := z.stepsSinceLastTick(t0.Add(10 * time.Millisecond)); got != 3 {
+		t.Errorf("an early tick allows %v steps, want 3", got)
+	}
+	if got := z.stepsSinceLastTick(t0.Add(110 * time.Millisecond)); math.Abs(got-6) > 1e-9 {
+		t.Errorf("a tick 100 ms late allows %v steps, want 6", got)
+	}
+	if got := z.stepsSinceLastTick(t0.Add(10 * time.Second)); got != 15 {
+		t.Errorf("a stalled tick allows %v steps, want 15 (a quarter second)", got)
+	}
+}
+
 func TestBelowGroundIsPutOnGround(t *testing.T) {
 	r := newRig(t)
 	p := r.player("Low", 5, 30000, 30000, true)
