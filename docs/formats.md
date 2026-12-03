@@ -693,7 +693,11 @@ and `visible`. Those branches are dropped. The newer models add a third, `shadow
 coarse, untextured hull the game renders only into its shadow pass. It was
 drawn here, as a white lump over the boulders and a white slab across the
 Mularn hall's stone base, and is now dropped too. `NiLODNode` subtrees keep
-only the nearest level, since props are seen from the ground.
+only the nearest level, since props are seen from the ground: the child whose
+range starts nearest, which is often not the first (the Gates of Jordheim and
+most of the "-s" trees list the far level first). `NiScreenLODData` gives
+screen proportions instead, first child largest. A 12-triangle box named
+`!LoD_cullme_*` is a level that draws nothing, and is skipped.
 
 Flames and glows are cards under a `NiBillboardNode`, whose
 `NiAlphaProperty` blends source-alpha onto ONE: they add light to what is

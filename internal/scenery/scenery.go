@@ -265,11 +265,14 @@ func Bake(f *nif.File, name, file string, verts *[]Vertex, indices *[]uint32, op
 			st = applyProps(tn, b.Properties, st)
 			// Only the nearest level is kept: props are seen from the
 			// ground, and drawing every level would stack them.
-			if len(b.Children) > 0 {
-				walk(b.Children[0], world, st, depth+1, hull, door)
+			if c, ok := f.Nearest(b); ok {
+				walk(c, world, st, depth+1, hull, door)
 			}
 
 		case *nif.TriShape:
+			if isCulled(b.Name) {
+				return
+			}
 			if isCollision(b.Name) && !hull {
 				if !isHull(b.Name) {
 					return
@@ -441,6 +444,12 @@ func isCollision(name string) bool {
 	return strings.Contains(n, "collidee") || strings.Contains(n, "collision_") ||
 		strings.HasPrefix(n, "collide") || n == "shadowcaster" ||
 		n == "pickee" || n == "bounding" || n == "attachpoints"
+}
+
+// isCulled spots the twelve-triangle boxes a detail switch holds where it
+// means to draw nothing: "!LoD_cullme_flowers04" and the like.
+func isCulled(name string) bool {
+	return strings.HasPrefix(strings.ToLower(name), "!lod_cullme")
 }
 
 // isHull is the part of isCollision that blocks movement: the "collidee"
