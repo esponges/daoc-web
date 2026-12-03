@@ -44,6 +44,10 @@ type Layout struct {
 	Fonts    []string          `json:"fonts"`    // TrueType files copied alongside
 	Sizes    map[string][2]int `json:"sizes"`    // width and height of each texture in Textures
 	Icons    []IconSheet       `json:"icons"`    // icon sheets, ordered by first number
+	// How the numbers the server sends become pictures (see iconmap.go); absent
+	// when the install's tables could not be read.
+	IconMap   *IconMapJSON `json:"iconMap,omitempty"`
+	IconParts *IconParts   `json:"iconParts,omitempty"`
 	// Bitmap fonts by the name layouts use: the sheet's PNG and its glyph table.
 	Bitmap   map[string]*BitmapEntry `json:"bitmap"`
 	Elements []*ui.Node              `json:"elements"`
@@ -86,6 +90,9 @@ func run(game, skin, out string) error {
 		return err
 	}
 	if err := convertArt(game, skinOut, lay); err != nil {
+		return err
+	}
+	if err := convertIconMap(game, skinOut, lay); err != nil {
 		return err
 	}
 

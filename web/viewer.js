@@ -30,7 +30,7 @@ import { buildPicture } from './mapwin.js';
 import { ownCastLine } from './spells.js';
 import { eventLine, conColour } from './sheet.js';
 import { effectRows, effectIcon, effectChangeLines, spellLine, castLine, petLine, petNames } from './effects.js';
-import { loadUI, registerFonts, icon } from './uiwin.js';
+import { loadUI, registerFonts, icon, spellIconRef } from './uiwin.js';
 import { torchStrength, torchLights, nearestLights, savedTorch, saveTorch } from './torch.js';
 
 // The game's typeface for page text (the zone picker, names over heads), when
@@ -935,8 +935,8 @@ async function main() {
         b.className = 'fx ' + (r.harmful ? 'bad' : 'good') + (stock ? ' icon' : '');
         b.title = r.title;
         if (stock) {
-          // The spell sheet's picture for the kind, as the quickbar draws spells.
-          const pic = icon(document, stock, effectIcon(r.kind));
+          // The spell's own picture, or the spell sheet's picture for the kind.
+          const pic = icon(document, stock, spellIconRef(r.ic, effectIcon(r.kind)));
           pic.style.position = 'absolute';
           b.append(pic);
         } else {

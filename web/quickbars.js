@@ -11,7 +11,7 @@
 // The model is pure functions, so node can test it; createQuickbars draws it,
 // from the skin's art when the interface is converted and as plain buttons when not.
 
-import { icon, text, button, styleIconNumber, MISC_ICON } from './uiwin.js';
+import { icon, text, button, styleIcon, spellIconRef, resolveIcon, MISC_ICON } from './uiwin.js';
 
 // ABILITY_ICON pictures an ability by what it is used with, from the item sheets
 // (abilities have no icon of their own in the imported data): a shield for the
@@ -178,12 +178,12 @@ export function resolve(e, ctx) {
     const i = (ctx.bar || []).findIndex((s) => s.id === e.id);
     if (i >= 0) {
       const s = ctx.bar[i];
-      return { e, name: s.nm, icon: styleIconNumber(s.spec), cost: s.cost, costText: s.cost + ' end', index: i,
+      return { e, name: s.nm, icon: styleIcon(s), cost: s.cost, costText: s.cost + ' end', index: i,
         title: s.nm + ' (' + s.opens + ', level ' + s.lv + ', ' + s.cost + ' endurance)' };
     }
     const h = (ctx.also || []).find((s) => s.id === e.id);
     if (h) {
-      return { e, name: h.nm, icon: styleIconNumber(h.spec), cost: h.cost, costText: h.cost + ' end', locked: true,
+      return { e, name: h.nm, icon: styleIcon(h), cost: h.cost, costText: h.cost + ' end', locked: true,
         title: h.nm + ' (needs ' + (h.nd || h.spec || 'another weapon') + ')' };
     }
     return null;
@@ -191,7 +191,7 @@ export function resolve(e, ctx) {
   if (e.k === 'spell') {
     const s = findSpell(ctx.book, e.id);
     if (!s) return null;
-    return { e, name: s.nm, icon: spellIcon(s.tp, s.tg), border: levelBorder(s.lv), cost: s.pw, costText: s.pw + (s.hp ? ' hp' : ' pw'), spell: s,
+    return { e, name: s.nm, icon: spellIconRef(s.ic, spellIcon(s.tp, s.tg)), border: levelBorder(s.lv), cost: s.pw, costText: s.pw + (s.hp ? ' hp' : ' pw'), spell: s,
       title: s.nm + ' (level ' + s.lv + ')' + (s.pl ? (ctx.song === s.id ? ' · playing: use again to stop' : ' · a song: use to start, again to stop') : '') + (ctx.held && ctx.held.has(s.id) ? ' · you hold this buff' : '') };
   }
   if (!(ctx.abilities || []).includes(e.id)) return null;
@@ -345,7 +345,7 @@ export function createQuickbars(doc, data, { onUse, onDelve, onChange } = {}) {
         const pic = icon(doc, data, r.icon, 2, 2);
         pic.style.transform = 'scale(' + (SLOT - 4) / 32 + ')';
         pic.style.transformOrigin = '0 0';
-        if (r.border) pic.style.boxShadow = 'inset 0 0 0 2px ' + r.border;
+        if (r.border && resolveIcon(data, r.icon).border === undefined) pic.style.boxShadow = 'inset 0 0 0 2px ' + r.border;
         cell.appendChild(pic);
       } else if (r) {
         const nm = doc.createElement('span');

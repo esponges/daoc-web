@@ -51,9 +51,10 @@ checkout, `world.db`, `players.db`, `session.key`, `server.env`).
 - **A humanoid's `Head` skin in `monsters.csv` is its hair colour**; the face is the
   `Face` column. `charconv -model` uses the Face skin (see docs/formats.md, "Character
   textures").
-- **Icon numbers in the imported data do not match this install's sheets**, so
-  styles and items are drawn by weapon line and kind. Do not "fix" this by
-  guessing an offset (see `openspec/changes/archive/2026-10-19-stock-ui-followups/design.md`).
+- **No icon number is a sheet number.** The client looks each one up, as the game's client
+  does: item model in `objects.csv`, style number in `styles.csv`, spell icon in `spells.csv`,
+  each to a row of `icons.csv` (picture, border, badges). `uiconv` writes them to the layout's
+  `iconMap`; the pictures by kind in `web/uiwin.js` are only the fallback. Never guess an offset.
 
 ## Where things come from
 

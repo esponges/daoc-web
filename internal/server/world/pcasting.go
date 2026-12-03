@@ -114,7 +114,7 @@ func (p *Player) bookMsg(cat *Catalog) protocol.Book {
 		l := &m.Lines[len(m.Lines)-1]
 		l.Spells = append(l.Spells, protocol.BookSpell{ID: b.Spell.ID, Name: b.Spell.Name, Level: b.Level, Cost: p.powerCost(b.Spell),
 			Cast: b.Spell.CastTime, Range: int(b.Spell.Range), Type: b.Spell.Type, Target: b.Spell.Target, OK: spellSupported(b.Spell),
-			Icon: b.Spell.Icon, Recast: int(b.Spell.Recast), Pulse: b.Spell.pulsing(), HP: rules.PaysHealth(b.Spell.Type)})
+			Icon: b.Spell.iconNumber(), Recast: int(b.Spell.Recast), Pulse: b.Spell.pulsing(), HP: rules.PaysHealth(b.Spell.Type)})
 	}
 	return m
 }

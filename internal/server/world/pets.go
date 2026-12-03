@@ -472,7 +472,7 @@ func (z *Zone) petMsg(p *Player) protocol.Pet {
 	m := protocol.Pet{T: protocol.TPet, ID: n.ID, Name: n.title(), Level: n.Level, HP: math.Max(0, float64(n.HP)/float64(max(1, n.MaxHP))),
 		Stance: n.pet.stance, Mode: n.pet.mode}
 	for _, e := range n.effects {
-		v := protocol.EffectView{Name: e.spell.Name, Kind: e.kind, Icon: e.spell.Icon, Left: math.Max(0, e.ends-z.now), Of: e.spell.effectSeconds()}
+		v := protocol.EffectView{Name: e.spell.Name, Kind: e.kind, Icon: e.spell.iconNumber(), Left: math.Max(0, e.ends-z.now), Of: e.spell.effectSeconds()}
 		if math.IsInf(e.ends, 1) || e.cb != nil {
 			v.Left, v.Of = 0, 0
 		}

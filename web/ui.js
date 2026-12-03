@@ -11,7 +11,7 @@ import { createConcWindow, heldSpells } from './conc.js';
 import { createCommandWindow } from './command.js';
 import { createPetWindow } from './pet.js';
 import { createQuickbars, parseLayout, fillNew, placeEntry, keySlot, barPlaces } from './quickbars.js';
-import { styleIconNumber } from './uiwin.js';
+import { styleIcon } from './uiwin.js';
 import { createMover, createPositionStore } from './uimove.js';
 import { createTaskWindow } from './task.js';
 import { createStockPack } from './pack.js';
@@ -139,7 +139,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
     root.appendChild(summary.el);
     // The menu bar across the top carries the experience and the money, so
     // the separate experience window is not needed.
-    charWins = createStockCharWindows(document, stock, { onCast: (id) => castSpell(id), onAssign: (id) => setSpellSlot(id, -1), onDelve: (kind, id) => net.delve(kind, { id: String(id) }), mover, styleIcon: styleIconNumber,
+    charWins = createStockCharWindows(document, stock, { onCast: (id) => castSpell(id), onAssign: (id) => setSpellSlot(id, -1), onDelve: (kind, id) => net.delve(kind, { id: String(id) }), mover, styleIcon,
       onAction: (a) => {
         if (a === 'concentration') concWin.toggle();
         else if (a === 'pet') { if (!petWin.isOpen) say('You have no pet.', 'sys'); }

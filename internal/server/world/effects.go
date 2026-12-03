@@ -593,7 +593,7 @@ func (z *Zone) effectsChanged(c combatant) {
 		m.Song = p.song.spell.ID
 	}
 	for _, e := range p.effects {
-		v := protocol.EffectView{Name: e.spell.Name, Kind: e.kind, Icon: e.spell.Icon,
+		v := protocol.EffectView{Name: e.spell.Name, Kind: e.kind, Icon: e.spell.iconNumber(),
 			Left: math.Max(0, e.ends-z.now), Of: e.spell.effectSeconds()}
 		if e.cb != nil {
 			v.Left, v.Of, v.Conc = 0, 0, true

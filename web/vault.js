@@ -4,7 +4,7 @@
 // onto another. Built on the stock window frame when the interface is there,
 // and as a plain panel when it is not.
 
-import { frame, text, hrButton, layoutText, buildWindow, itemIconNumber } from './uiwin.js';
+import { frame, text, hrButton, layoutText, buildWindow, itemIcon } from './uiwin.js';
 
 export const VAULT_BASE = 1000;
 export const VAULT_SLOTS = 40;
@@ -37,7 +37,7 @@ export function firstFreePack(inv) {
 // each draggable by its slot.
 export function vaultRows(vault) {
   return vaultCells(vault).filter((c) => c.item).map((c) => ({
-    slot: c.slot, text: c.item.nm + (c.item.n > 1 ? ' x' + c.item.n : ''), icon: itemIconNumber(c.item),
+    slot: c.slot, text: c.item.nm + (c.item.n > 1 ? ' x' + c.item.n : ''), icon: itemIcon(c.item),
     title: c.item.nm + (c.item.d ? ' - ' + c.item.d : '') + ' - click: take it to your pack', drag: String(c.slot),
   }));
 }

@@ -127,17 +127,16 @@ export function iconCell(data, n) {
   return { url: data.base + sheet.file, sx: (k % 10) * 32, sy: Math.floor(k / 10) * 32 };
 }
 
-// Style icons: the imported numbers do not match this install's sheets (see
-// the stock-ui design notes), so a style is drawn with a picture of its
-// weapon line, picked from the combat sheets.
+// Style pictures by weapon line, picked from the combat sheets: the fallback
+// when the install's icon tables are absent (see resolveIcon).
 export const SPEC_ICON = {
   Sword: 622, Slash: 622, Thrust: 622, 'Left Axe': 700, Axe: 700, Hammer: 634, Crush: 634, Shield: 705,
 };
 export const DEFAULT_STYLE_ICON = 705;
 
-// Item pictures: item numbers in the imported data do not match this
-// install's sheets either, so an item is drawn by what it is: the piece it
-// is worn as, or its weapon line.
+// Item pictures by what the item is, the piece it is worn as or its weapon
+// line: the fallback when the install's icon tables are absent or do not know
+// the item's model (see resolveIcon).
 const WORN_ICON = { 42: 1204, 43: 1221, 44: 1211, 45: 1225, 46: 1215, 47: 1200 };
 const LINE_ICON = { Sword: 622, Hammer: 634, Axe: 700 };
 export const SHIELD_ICON = 705;
@@ -147,7 +146,7 @@ export const MISC_ICON = 1236;
 // shield's size (sz), and the picture is chosen from those: each cell below was
 // picked by eye from the install's weapon sheets (wpn_900, wpn_1000: the plain
 // grey-backed pictures, not the coloured variants) and item sheets (itm_1200,
-// itm_1300), never from the imported icon number. A sheet's number is its first
+// itm_1300). A sheet's number is its first
 // icon's; add the cell's place on it.
 const WEAPON_ICON = {
   // object type: [one-handed, two-handed]
@@ -199,11 +198,54 @@ export function styleIconNumber(spec) {
   return SPEC_ICON[spec] ?? DEFAULT_STYLE_ICON;
 }
 
-// icon builds a 32-pixel icon element for icon number n, or an empty frame
+// --- what the server's numbers show ---
+
+// The server sends the community database's own numbers: an item's model, a
+// style's number and a spell's icon. The install's client never draws those
+// directly: objects.csv, styles.csv and spells.csv each turn one into a row of
+// icons.csv, which names the picture on the sheets, a border and small badges
+// (uiconv writes the tables to layout.iconMap). A reference { k, n, fb } keeps
+// the number with the picture chosen by kind (fb), drawn when the tables are
+// absent or do not know the number.
+export function itemIcon(it) {
+  if (!it) return 0;
+  const fb = itemIconNumber(it);
+  return it.m ? { k: 'obj', n: it.m, fb } : fb;
+}
+
+// styleIcon is a style's picture from its number (the bar's icon) and line.
+export function styleIcon(s) {
+  if (!s) return DEFAULT_STYLE_ICON;
+  const fb = styleIconNumber(s.spec);
+  return s.icon ? { k: 'style', n: s.icon, fb } : fb;
+}
+
+// spellIconRef is a spell's or effect's picture from its icon number, with fb
+// the picture by kind.
+export const spellIconRef = (n, fb) => (n ? { k: 'spell', n, fb } : fb);
+
+// BADGE_AT is where each of icons.csv's badge places sits on a 32-pixel icon:
+// up left, up, up right, right, down right, down, left. A badge is 10 pixels.
+const BADGE_AT = [[0, 0], [11, 0], [22, 0], [22, 11], [22, 22], [11, 22], [0, 11]];
+
+// resolveIcon turns a number or a reference into { n, border, badges }: the
+// picture on the sheets and what is drawn over it.
+export function resolveIcon(data, ref) {
+  if (!ref || typeof ref !== 'object') return { n: ref };
+  const m = data && data.layout && data.layout.iconMap;
+  const id = m && m[ref.k] && m[ref.k][ref.n];
+  const row = id !== undefined && m.icon[id];
+  if (!row || !iconCell(data, row[0])) return { n: ref.fb };
+  return { n: row[0], border: row[1], badges: row.slice(2) };
+}
+
+// icon builds a 32-pixel icon element for an icon number or a reference (see
+// resolveIcon), with its border and badges over the picture, or an empty frame
 // when the install has no sheet for it.
 export function icon(doc, data, n, x = 0, y = 0) {
   const e = box(doc, x, y, 32, 32);
-  const c = iconCell(data, n);
+  const r = resolveIcon(data, n);
+  const c = iconCell(data, r.n);
   if (c) {
     const s = e.style;
     s.backgroundImage = `url("${c.url}")`;
@@ -211,6 +253,14 @@ export function icon(doc, data, n, x = 0, y = 0) {
     s.backgroundRepeat = 'no-repeat';
     s.imageRendering = 'pixelated';
   }
+  const parts = (data && data.layout && data.layout.iconParts) || {};
+  const over = (file, sx, sy, dx, dy, size) => {
+    const o = box(doc, dx, dy, size, size);
+    Object.assign(o.style, { backgroundImage: `url("${data.base + file}")`, backgroundPosition: `${px(-sx)} ${px(-sy)}`, backgroundRepeat: 'no-repeat', imageRendering: 'pixelated', pointerEvents: 'none' });
+    e.appendChild(o);
+  };
+  if (c && parts.border && r.border >= 0) over(parts.border, (r.border % 10) * 32, Math.floor(r.border / 10) * 32, 0, 0, 32);
+  if (c && parts.badges) (r.badges || []).forEach((b, i) => { if (b >= 0 && BADGE_AT[i]) over(parts.badges, b * 10, 0, BADGE_AT[i][0], BADGE_AT[i][1], 10); });
   return e;
 }
 
@@ -859,7 +909,7 @@ registerDrawer('StaticFileImageDef', (env, c) => {
 });
 
 // The controls that live in uictl.js join the table.
-for (const [type, fn] of Object.entries(createControls({ box, paint, px, sprite, hrImage, hrButton, icon, button, text, layoutText, frame, rgba, flag, child, num, str, pt }))) registerDrawer(type, fn);
+for (const [type, fn] of Object.entries(createControls({ box, paint, px, sprite, hrImage, hrButton, icon, resolveIcon, button, text, layoutText, frame, rgba, flag, child, num, str, pt }))) registerDrawer(type, fn);
 
 // buildWindow builds the window with a WindowId or a template Name at w by h
 // (default: its own size). It returns {el, ctl, resize}: ctl maps each

@@ -5,7 +5,7 @@
 // is looked at in a browser.
 
 import { readFileSync, existsSync } from 'node:fs';
-import { UIData, nineSlice, layoutText, place, pngPath, buildWindow, child, num, str, hrCells, hrButton, compassOffset, registerDrawer, missingDrawing, forgetReported } from './uiwin.js';
+import { UIData, nineSlice, layoutText, place, pngPath, buildWindow, child, num, str, hrCells, hrButton, compassOffset, registerDrawer, missingDrawing, forgetReported, icon, resolveIcon, itemIcon, itemIconNumber, styleIcon, styleIconNumber, spellIconRef } from './uiwin.js';
 
 let failed = 0;
 const check = (name, ok, extra = '') => {
@@ -294,6 +294,29 @@ if (existsSync(realPre)) {
   const cre = buildWindow(doc, pd, 'CharacterCreation', { labels: true });
   check('real creation has its name box and descriptions', !!cre.edit('name_edit') && !!cre.area('race_desc_text') && !!cre.area('class_desc_text'));
 } else console.log('skip real pregame layout (run go run ./cmd/uiconv)');
+
+// Icons: a number the server sends goes through the install's tables (made-up
+// numbers here) to a picture, a border and badges; without the tables, or for
+// a number they do not know, the picture chosen by kind is drawn.
+{
+  const lay = {
+    skin: 'atlantis', elements: [], icons: [{ kind: 'wpn', first: 900, file: 'icons/wpn_900.png' }, { kind: 'cbt', first: 500, file: 'icons/cbt_500.png' }, { kind: 'itm', first: 1200, file: 'icons/itm_1200.png' }],
+    iconMap: { obj: { 7: 20 }, style: { 3: 30 }, spell: { 5: 40 }, icon: { 20: [905, -1], 30: [512, -1, 1, -1, -1, -1, -1, 6], 40: [550, 2] } },
+    iconParts: { border: 'icons/brdr_0.png', badges: 'icons/wgsm_0.png' },
+  };
+  const d = new UIData(lay, 'u/');
+  check('an item model reaches its picture', eq(resolveIcon(d, itemIcon({ m: 7, ot: 11 })), { n: 905, border: -1, badges: [] }));
+  check('an unknown model falls back to the picture by kind', resolveIcon(d, itemIcon({ m: 8, ot: 11 })).n === itemIconNumber({ ot: 11 }));
+  check('an item without a model is drawn by kind', itemIcon({ ot: 11 }) === itemIconNumber({ ot: 11 }));
+  check('a style reaches its picture and badges', eq(resolveIcon(d, styleIcon({ icon: 3, spec: 'Axe' })), { n: 512, border: -1, badges: [1, -1, -1, -1, -1, 6] }));
+  check('a spell reaches its picture and border', eq(resolveIcon(d, spellIconRef(5, 24)), { n: 550, border: 2, badges: [] }));
+  check('a spell without an icon number keeps its kind', spellIconRef(0, 24) === 24);
+  check('without the tables a style is drawn by its line', resolveIcon(new UIData({ ...lay, iconMap: undefined }, 'u/'), styleIcon({ icon: 3, spec: 'Axe' })).n === styleIconNumber('Axe'));
+  const st = icon(doc, d, styleIcon({ icon: 3, spec: 'Axe' }));
+  check('the badges are drawn at their places', st.children.length === 2 && st.children[0].style.left === '0px' && st.children[1].style.top === '22px' && st.children[1].style.backgroundPosition === '-60px 0px', JSON.stringify(st.children.map((c) => c.style)));
+  const sp = icon(doc, d, spellIconRef(5, 24));
+  check('the border is drawn over the picture', sp.children.length === 1 && sp.children[0].style.backgroundPosition === '-64px 0px' && sp.style.backgroundPosition === '0px -160px', sp.style.backgroundPosition);
+}
 
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

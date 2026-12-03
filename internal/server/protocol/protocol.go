@@ -681,7 +681,7 @@ func Decode(data []byte) (string, interface{}, error) {
 type EffectView struct {
 	Name string  `json:"nm"`
 	Kind string  `json:"k"`            // "dot", "slow", "stun", "mez", "proc", "buff", "dmgadd", "speed", "regen", "resist", "sick", "haste", "shield", "endregen", "powregen": what it does, which picks its icon
-	Icon int     `json:"ic"`           // the spell's icon number in the data; not drawn, as icon numbers do not match this install
+	Icon int     `json:"ic"`           // the spell's icon: a row of the client's spell table (spells.csv), which the client turns into a picture
 	Left float64 `json:"left"`         // seconds to run
 	Of   float64 `json:"of"`           // seconds it lasts in all
 	Conc bool    `json:"cc,omitempty"` // a concentration buff: no timer, left and of are 0
@@ -1120,7 +1120,7 @@ type BookSpell struct {
 	Type   string  `json:"tp"`
 	Target string  `json:"tg"`
 	OK     bool    `json:"ok"`
-	Icon   int     `json:"ic"`           // the data's number; not drawn
+	Icon   int     `json:"ic"`           // the spell's icon: a row of the client's spell table (spells.csv)
 	Recast int     `json:"rc,omitempty"` // seconds before it can be cast again
 	Pulse  bool    `json:"pl,omitempty"` // a song or chant: casting it turns it on, and casting it again off
 	HP     bool    `json:"hp,omitempty"` // the cost is hit points, not power (a Savage spell)

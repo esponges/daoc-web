@@ -513,12 +513,14 @@ What the install does and does not hold:
   a zone border), and the clock shows the server's game time (real time times
   24, with `DAOC_CLOCK_SHIFT` to move it). What was watched in the browser is in
   `openspec/changes/archive/2026-10-22-midgard-playable/proofs.md`.
-- **Icons are drawn by kind, not by number.** The icon sheets are 10 by 10
-  grids of 32-pixel icons, one file per hundred numbers. The imported
-  database's icon numbers come from a later client: only about a tenth of
-  gear fits a sheet here and style numbers fit no single rule. So a style is
-  drawn with a picture of its weapon line and an item with a picture of what
-  it is.
+- **Icons go through the client's own tables.** The icon sheets are 10 by 10
+  grids of 32-pixel icons, one file per hundred numbers, but no number the
+  server sends is a sheet number. As in the game's client (and as DOL-based
+  servers rely on), an item's model is looked up in `objects.csv`, a style's
+  number in `styles.csv` and a spell's icon in `spells.csv`; each gives a row of
+  `icons.csv`, which names the picture, a border and the small badges around
+  its edge. `uiconv` writes those tables into the layout. Without them an icon
+  is drawn by kind: a style by its weapon line, an item by what it is.
 
 ### Tests
 
@@ -610,8 +612,7 @@ builder cannot draw is named once on the console.
   numbers are this project's. Creatures and players cast, and styles and
   weapons fire their procs, but there are no quests, crafting,
   realm-versus-realm or housing (tasks only, to level 20). A creature
-  type with no converted character is left out, and style icons are not
-  converted. The table at the top says how much of each is done.
+  type with no converted character is left out. The table at the top says how much of each is done.
 - **Line of sight is provisional.** Hulls and trunks block, terrain is sampled every
   128 units, and floors and ceilings count only between storeys; eye height and the
   storey rule are this project's choice, to be tuned in play. Melee needs the creature

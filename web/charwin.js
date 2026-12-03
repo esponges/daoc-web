@@ -3,7 +3,7 @@
 // filled from what the server has told the character about themselves. A field
 // the server has not sent stays empty: nothing here is invented.
 
-import { buildWindow } from './uiwin.js';
+import { buildWindow, spellIconRef } from './uiwin.js';
 import { STAT_NAMES, sheetView } from './sheet.js';
 import { DELVE_HINT } from './delve.js';
 
@@ -57,10 +57,10 @@ export function stylesView(slots, also) {
   (slots || []).forEach((s, i) => {
     const line = s.spec || 'Other';
     if (!byLine.has(line)) byLine.set(line, []);
-    byLine.get(line).push({ id: s.id, text: s.nm + '  ' + s.opens + ', ' + s.cost + ' end', slot: i, line, spec: s.spec, draggable: true });
+    byLine.get(line).push({ id: s.id, text: s.nm + '  ' + s.opens + ', ' + s.cost + ' end', slot: i, line, spec: s.spec, icon: s.icon, draggable: true });
   });
   const usable = [...byLine.keys()].sort().flatMap((line) => [{ header: line }, ...byLine.get(line).sort((a, b) => a.slot - b.slot)]);
-  const locked = (also || []).map((s) => ({ id: s.id, text: s.nm + '  (needs ' + (s.nd || s.spec || 'another weapon') + ')', draggable: false, spec: s.spec }));
+  const locked = (also || []).map((s) => ({ id: s.id, text: s.nm + '  (needs ' + (s.nd || s.spec || 'another weapon') + ')', draggable: false, spec: s.spec, icon: s.icon }));
   return { usable, locked };
 }
 
@@ -132,7 +132,7 @@ export function spellGroups(book, song = 0, open = {}) {
       return {
         id: s.id,
         text: s.nm + '  ' + s.lv + ', ' + s.pw + (s.hp ? ' hp, ' : ' pw, ') + cast + (s.ok ? '' : ' (not yet)') + (song && s.id === song ? '  (playing)' : ''),
-        icon: spellIcon(s.tp, s.tg),
+        icon: spellIconRef(s.ic, spellIcon(s.tp, s.tg)),
         border: levelBorder(s.lv),
         on: !!s.ok,
         drag: s.ok ? 'spell:' + s.id : undefined,
@@ -150,11 +150,11 @@ export function styleGroups(slots, also, iconOf = () => 0, open = {}) {
   const groups = [];
   for (const r of v.usable) {
     if (r.header) { groups.push({ title: r.header, open: open[r.header] !== false, rows: [] }); continue; }
-    groups[groups.length - 1].rows.push({ id: r.id, text: r.text, icon: iconOf(r.spec), drag: 'style:' + r.id, title: 'Drag onto a quickbar · ' + DELVE_HINT });
+    groups[groups.length - 1].rows.push({ id: r.id, text: r.text, icon: iconOf(r), drag: 'style:' + r.id, title: 'Drag onto a quickbar · ' + DELVE_HINT });
   }
   if (v.locked.length) {
     const t = 'Not usable now';
-    groups.push({ title: t, open: open[t] !== false, rows: v.locked.map((r) => ({ id: r.id, text: r.text, icon: iconOf(r.spec), on: false, drag: 'style:' + r.id, title: 'Drag onto a quickbar; it works with the weapon it needs · ' + DELVE_HINT })) });
+    groups.push({ title: t, open: open[t] !== false, rows: v.locked.map((r) => ({ id: r.id, text: r.text, icon: iconOf(r), on: false, drag: 'style:' + r.id, title: 'Drag onto a quickbar; it works with the weapon it needs · ' + DELVE_HINT })) });
   }
   return groups;
 }

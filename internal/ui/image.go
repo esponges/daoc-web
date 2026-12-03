@@ -179,7 +179,7 @@ func DecodeBMP(b []byte) (*image.NRGBA, error) {
 			e := b[p+i*4:]
 			pal = append(pal, color.NRGBA{e[2], e[1], e[0], 255})
 		}
-	case 24:
+	case 24, 32:
 	default:
 		return nil, fmt.Errorf("bmp: unsupported depth %d", bpp)
 	}
@@ -200,6 +200,9 @@ func DecodeBMP(b []byte) (*image.NRGBA, error) {
 					return nil, fmt.Errorf("bmp: palette index %d of %d", row[x], len(pal))
 				}
 				img.SetNRGBA(x, dy, pal[row[x]])
+			} else if bpp == 32 {
+				// BGRA: the fourth byte is the alpha (the icon border sheet uses it).
+				img.SetNRGBA(x, dy, color.NRGBA{row[x*4+2], row[x*4+1], row[x*4], row[x*4+3]})
 			} else {
 				img.SetNRGBA(x, dy, color.NRGBA{row[x*3+2], row[x*3+1], row[x*3], 255})
 			}

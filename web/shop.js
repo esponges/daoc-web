@@ -9,7 +9,7 @@
 // item while the window is open, which ui.js handles. The server decides every
 // purchase.
 
-import { buildWindow, itemIconNumber } from './uiwin.js';
+import { buildWindow, itemIcon } from './uiwin.js';
 import { coins } from './pack.js';
 
 // shopRows turns a shop message into the rows to show, in the order sent.
@@ -106,7 +106,7 @@ export function createStockShop(doc, data, { onBuy, onDelve, onClose, formatMone
     if (list) {
       list.setRows(pageRows(rows, page, perPage()).map((r) => ({
         text: r.name + (r.price ? '   ' + r.priceText : ''),
-        icon: itemIconNumber(r.item),
+        icon: itemIcon(r.item),
         on: canAfford(r, money),
         title: [r.detail, r.priceText, 'Right-click for more information.'].filter(Boolean).join(' - '),
       })));

@@ -80,7 +80,7 @@ The HUD SHALL show the character's level and progress to the next level in the s
 - **THEN** the fine bar fills and, after each tenth, a coarse mark is added
 
 ### Requirement: The player's effects row
-The HUD SHALL show the player's lasting effects as a row of icons, each with its time left and its spell name on hover, chosen by the spell's kind. Beneficial and harmful effects SHALL be told apart by the icon's frame. The row SHALL sit where no other HUD window covers it, and SHALL update the moment an effect starts or ends.
+The HUD SHALL show the player's lasting effects as a row of icons, each with its time left and its spell name on hover, drawn with the spell's own picture from the install's tables (by kind when they do not know it). Beneficial and harmful effects SHALL be told apart by the icon's frame. The row SHALL sit where no other HUD window covers it, and SHALL update the moment an effect starts or ends.
 
 #### Scenario: A buff and a debuff
 - **WHEN** the player holds a strength buff and a slow

@@ -3,7 +3,7 @@
 // sack tabs, and the money along the bottom. The install has no layout file
 // for this window, so the positions below were measured from the art.
 
-import { text, icon, itemIconNumber } from './uiwin.js';
+import { text, icon, itemIcon } from './uiwin.js';
 
 // The server's worn slots: 40 weapon, 41 shield, 42 torso, 43 legs, 44 arms,
 // 45 feet, 46 hands, 47 head, 48 the bow, 49 to 52 the quiver. The art has a cell
@@ -129,7 +129,7 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
     const move = (e) => {
       if (!drag) return;
       if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) {
-        drag.ghost = icon(doc, data, itemIconNumber(items.get(slot)));
+        drag.ghost = icon(doc, data, itemIcon(items.get(slot)));
         Object.assign(drag.ghost.style, { position: 'fixed', pointerEvents: 'none', zIndex: 40, opacity: '0.85' });
         doc.body.appendChild(drag.ghost);
       }
@@ -184,7 +184,7 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
       e.title = it.nm + (it.d ? ' — ' + it.d : '') + (slot >= PACK_SLOTS ? '\nclick: take off · right-click for more information' : '\nclick: equip · shift-click: destroy · right-click for more information');
       if (slot < PACK_SLOTS) {
         // A pack row: the icon at half size in the art's box, then the name and the count.
-        const pic = icon(doc, data, itemIconNumber(it));
+        const pic = icon(doc, data, itemIcon(it));
         Object.assign(pic.style, { transform: `scale(${ROW_ICON / 32})`, transformOrigin: '0 0', pointerEvents: 'none' });
         e.appendChild(pic);
         const label = it.nm + (it.n > 1 ? ' x' + it.n : '');
@@ -202,7 +202,7 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
         }
         continue;
       }
-      e.appendChild(icon(doc, data, itemIconNumber(it)));
+      e.appendChild(icon(doc, data, itemIcon(it)));
       if (it.ps > 0) {
         // A poisoned weapon: the hits its poison has left, in green in the corner.
         const t = text(doc, data, 'arial9', String(it.ps), 'rgb(120,230,90)');

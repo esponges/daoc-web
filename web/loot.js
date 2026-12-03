@@ -3,7 +3,7 @@
 // way the inventory is: a stock frame, rows of picture, name and detail in
 // stock fonts, and a stock button for Take all.
 
-import { frame, text, icon, itemIconNumber, hrButton, layoutText } from './uiwin.js';
+import { frame, text, icon, itemIcon, hrButton, layoutText } from './uiwin.js';
 
 const WIDTH = 270;
 const ROW_H = 36;
@@ -62,7 +62,7 @@ export function createStockLoot(doc, data, { onTake, onDelve, formatMoney = Stri
         if (corpse && r.item) onDelve?.(corpse.id, r.slot);
       });
       if (r.item) row.title = 'Right-click for more information.';
-      if (r.item) row.appendChild(icon(doc, data, itemIconNumber(r.item), 2, 1));
+      if (r.item) row.appendChild(icon(doc, data, itemIcon(r.item), 2, 1));
       const name = text(doc, data, 'arial11', r.name, r.money ? 'rgb(255,215,106)' : 'rgb(255,255,255)');
       name.style.left = (r.item ? 40 : 6) + 'px';
       name.style.top = (r.detail ? 3 : 10) + 'px';

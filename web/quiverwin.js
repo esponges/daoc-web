@@ -5,7 +5,7 @@
 // is the active one and the window marks it. Picking another row moves its
 // stack into the first slot (the two swap), which makes it the one in use.
 
-import { buildWindow, itemIconNumber } from './uiwin.js';
+import { buildWindow, itemIcon } from './uiwin.js';
 
 export const QUIVER_FIRST = 49;
 export const QUIVER_SLOTS = 4;
@@ -18,7 +18,7 @@ export function quiverRows(inv) {
   const rows = Array.from({ length: QUIVER_SLOTS }, (_, i) => {
     const slot = QUIVER_FIRST + i;
     const item = by.get(slot) || null;
-    return { slot, item, text: item ? item.nm + (item.n > 1 ? '  x' + item.n : '') : '', icon: item ? itemIconNumber(item) : 0 };
+    return { slot, item, text: item ? item.nm + (item.n > 1 ? '  x' + item.n : '') : '', icon: item ? itemIcon(item) : 0 };
   });
   return { rows, active: rows.findIndex((r) => r.item) };
 }

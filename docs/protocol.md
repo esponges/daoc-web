@@ -163,7 +163,7 @@ deals no damage.
 
 The numbers follow the rule book (`openspec/specs/rules-*`).
 
-`effects` is your own lasting spells, sent only to you whenever they change: `list`, each with `nm` (the spell), `k` (what it does: `dot`, `slow`, `stun`, `mez`, `proc`, `buff`, `dmgadd`, `speed`, `regen`, `resist`, `sick`, `haste`, `shield`, `endregen`, `powregen`, `debuff`, `resdebuff`, `combatslow`, `disease`, `nearsight`, `fatigue`, `bladeturn`, `ablative`, `absorb`, `mezdur`, `stealth`, `camouflage`), `ic` (the imported icon number, which does not match this install's sheets: draw by `k`), `left` and `of` (seconds to run, and in all); `speed`, the share of normal speed you may move at (the strongest slow, 0 while held); and `held`, true while stunned or mesmerized, when you cannot move, swing or use styles. Predicted movement uses `speed` (see Movement). Effects end at death and are not kept over a logout.
+`effects` is your own lasting spells, sent only to you whenever they change: `list`, each with `nm` (the spell), `k` (what it does: `dot`, `slow`, `stun`, `mez`, `proc`, `buff`, `dmgadd`, `speed`, `regen`, `resist`, `sick`, `haste`, `shield`, `endregen`, `powregen`, `debuff`, `resdebuff`, `combatslow`, `disease`, `nearsight`, `fatigue`, `bladeturn`, `ablative`, `absorb`, `mezdur`, `stealth`, `camouflage`), `ic` (the spell's icon: a row of the install's `spells.csv`, see Icons below; `k` picks a picture when the tables are absent), `left` and `of` (seconds to run, and in all); `speed`, the share of normal speed you may move at (the strongest slow, 0 while held); and `held`, true while stunned or mesmerized, when you cannot move, swing or use styles. Predicted movement uses `speed` (see Movement). Effects end at death and are not kept over a logout.
 
 The kinds also include `buff` (a stat or armour buff), `dmgadd` (a damage add), `speed` (a speed song), `regen` (a health regeneration song) and `resist` (a resist buff or chant). `song` is the id of the song or chant you have on (absent when none): casting a pulsing spell turns it on, it pulses on your group every few seconds, and casting it again turns it off. Only one song is on at a time, and a new one ends the first. `speed` can be above 1 while a speed song is on you; predicted movement applies it as it does a slow.
 
@@ -184,14 +184,20 @@ Refusals (in combat, dead) are `err` with `code` `quit`. When the time runs out 
 character and sends `quit`; the client closes the connection and goes back to the character
 selection (`login.html`).
 
-Each slot of `bar` carries `nm`, `cost`, `opens`, `lv`, the imported `icon`
-number and `spec`, the style's weapon line ("Sword", "Hammer", "Axe"...). The
-icon numbers come from a later client than the one a player installs, so the
-web client draws a picture by `spec` and does not look `icon` up. Items in
-`inv` and `corpse` carry `k` (weapon, shield, armour, misc), `w` (the worn slot
-an armour piece belongs in) and `line` (a weapon's line) for the same reason.
-They also carry the item table's own numbers, so the client can pick the right
-picture: `ot`, the object type (8 staff, 11 sword, 12 hammer, 13 axe, 14 spear,
+Each slot of `bar` carries `nm`, `cost`, `opens`, `lv`, `icon` (the style's
+row of the install's `styles.csv`) and `spec`, the style's weapon line ("Sword",
+"Hammer", "Axe"...).
+
+**Icons.** The server sends the database's own numbers and the client looks
+them up as the game's client does: an item's model `m` in `objects.csv`, a
+style's `icon` in `styles.csv` and a spell's `ic` (its Icon, or its ClientEffect
+when it has none) in `spells.csv` each give a row of `icons.csv`, which names
+the picture on the icon sheets, a border (`brdr_0`) and up to seven badges
+(`wgsm_0`) placed around the edge. `uiconv` writes these tables to the layout's
+`iconMap` and `iconParts`. When they are absent, or do not know a number, the
+picture is chosen by kind: `spec` for a style, the spell's type for a spell,
+and for items `k` (weapon, shield, armour, misc), `w` (the worn slot an armour
+piece belongs in), `line` (a weapon's line) and the item table's own numbers: `ot`, the object type (8 staff, 11 sword, 12 hammer, 13 axe, 14 spear,
 15 composite bow, 16 thrown, 17 left axe, 25 hand to hand, 32 to 36 cloth to plate,
 41 magical, 42 shield, 43 arrow, 45 instrument, 46 poison, 47 alchemy tincture, 48
 gem or rune), `ty`, the item type (12 a two-handed weapon; 21 head, 22 hands, 23
@@ -205,7 +211,7 @@ absent when zero.
 
 `shop` is a merchant's stock, sent when `interact` opens it: `npc` (its id), `nm`, and `items`, each an `inv`-style row (`id`, `nm`, `k`, `line`, `w`, `d`, `lv`) with `pr`, the price in copper, and `slot`, its place in the list in the order to show. Buy by `id`, not by `slot`. The shop stays open until `shopclose`, which the server sends when the player walks out of reach, dies or the merchant is gone; a character that changes zone simply starts with none open. A creature entity may carry `ik`, what interacting with it does (`"merchant"`, `"trainer"`, `"healer"`, `"stable"`); absent means nothing. A player entity carries `rd: true` while it rides a horse route: the server moves it along the route, its inputs do nothing, and creatures leave it alone. A ride across a zone border arrives as `zone`, as walking does, and the ride goes on in the next zone.
 
-`trainer` is a trainer's offer: `npc`, `nm`, `pts` (unspent points) and `specs`, rows of `key`, `nm`, `lv`, `cost` (of the next level), `can` (it can be trained now) and `gives` (up to five unlocks above the level, each `lv`, `nm` and `k`: `style`, `ability` or `spell`; absent when none). `say` is the trainer's greeting, sent only when `interact` opens the trainer, not on the offer re-sent after `train`. A refusal from another class's trainer names the trainers to seek. `trainclose` (no fields) closes the trainer window: the server sends it when the player walks out of reach, dies, or the trainer is gone, as it sends `shopclose` for a shop. `healer` is a healer's offer: `npc`, `nm`, `lost` (constitution lost), `price` (copper per point at your level) and `total`. Pictures for shop rows are chosen from `k` and `line`, like inventory rows; `m` and the imported icon numbers are not a reliable source.
+`trainer` is a trainer's offer: `npc`, `nm`, `pts` (unspent points) and `specs`, rows of `key`, `nm`, `lv`, `cost` (of the next level), `can` (it can be trained now) and `gives` (up to five unlocks above the level, each `lv`, `nm` and `k`: `style`, `ability` or `spell`; absent when none). `say` is the trainer's greeting, sent only when `interact` opens the trainer, not on the offer re-sent after `train`. A refusal from another class's trainer names the trainers to seek. `trainclose` (no fields) closes the trainer window: the server sends it when the player walks out of reach, dies, or the trainer is gone, as it sends `shopclose` for a shop. `healer` is a healer's offer: `npc`, `nm`, `lost` (constitution lost), `price` (copper per point at your level) and `total`. Pictures for shop rows are drawn from `m` like inventory rows (see Icons).
 
 `chatmsg` carries `ch`, the channel: `say`, `all`, `tell`, `group` or `sys` (the server speaking), with `from` and `text`. A tell you sent comes back to you with `to` (whom it went to) and no `from`. A tell to a name not in the game, or of another realm, is answered with a `sys` line "<name> is not in the game." The chat rate limit covers every channel.
 

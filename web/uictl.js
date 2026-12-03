@@ -108,7 +108,7 @@ export function sliderX(value, track, ticks) {
 // createControls builds the drawers. h holds uiwin's primitives: box, paint,
 // px, sprite, hrImage, hrButton, icon and the tree readers child, num, str, pt.
 export function createControls(h) {
-  const { box, paint, px, sprite, hrImage, hrButton, icon, button, text, layoutText, frame, rgba, flag, child, num, str, pt } = h;
+  const { box, paint, px, sprite, hrImage, hrButton, icon, resolveIcon, button, text, layoutText, frame, rgba, flag, child, num, str, pt } = h;
   const put = (el, r) => {
     el.style.left = px(r.x);
     el.style.top = px(r.y);
@@ -168,7 +168,7 @@ export function createControls(h) {
       el: holder,
       set(n) {
         holder.textContent = '';
-        if (n > 0) holder.appendChild(icon(env.doc, env.data, n, 0, 0));
+        if (n && (typeof n === 'object' || n > 0)) holder.appendChild(icon(env.doc, env.data, n, 0, 0));
       },
     };
     const first = num(c, 'IconID', 0);
@@ -310,7 +310,7 @@ export function createControls(h) {
           const ic = icon(doc, data, row.icon, x, Math.max(0, (rowH - iconPx) / 2));
           ic.style.transform = 'scale(' + iconPx / 32 + ')';
           ic.style.transformOrigin = '0 0';
-          if (row.border) ic.style.boxShadow = 'inset 0 0 0 2px ' + row.border;
+          if (row.border && resolveIcon(data, row.icon).border === undefined) ic.style.boxShadow = 'inset 0 0 0 2px ' + row.border;
           line.appendChild(ic);
           x += iconPx + 4;
         }

@@ -34,7 +34,7 @@ type SpellDef struct {
 	Focus           bool // a focus spell: held by its caster's attention, ended when they act
 	SubSpell        int
 	Uninterruptible bool
-	Icon            int
+	Icon            int       // the spell's picture: a row of the client's spell table, as ClientEffect is
 	Power           int       // a percentage of the caster's pool; 0 costs nothing
 	Messages        [4]string // to the target, to others, when it ends to the target, to others
 }
@@ -203,4 +203,14 @@ func (c *Catalog) CastableSpells(template int) []*SpellDef {
 		}
 	}
 	return out
+}
+
+// iconNumber is the number the client draws the spell by: its Icon, or its
+// ClientEffect when the data gives no icon (both name a row of the client's
+// spell table, which names the picture).
+func (sp *SpellDef) iconNumber() int {
+	if sp.Icon != 0 {
+		return sp.Icon
+	}
+	return sp.ClientEffect
 }
