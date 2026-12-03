@@ -26,7 +26,7 @@ h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
 h2{font-size:24px;margin-bottom:12px}
 .lede{max-width:68ch;margin:12px 0 0;color:var(--mute)}
 .stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:20px}
-.fig{position:relative;height:420px}
+.fig{position:relative;height:570px}
 .fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
@@ -57,7 +57,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:32px}
 .tries h3{font:600 16px Inter,sans-serif;margin:0}
 code{font-size:14px;overflow-wrap:anywhere}
 .probe{position:absolute;width:0;height:0;overflow:hidden}
-@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.fig{height:390px}}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.fig{height:540px}}
 </style>
 </head>
 <body>
@@ -65,7 +65,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 
 <section class="band"><div class="wrap">
   <h1>Reconciliation lab</h1>
-  <p class="lede">Your screen moves you at once and sends numbered steps. The server's answer comes back a round trip later as "position after step <code>ack</code>", and the client replays every later step on top of it. Run, add lag, then stun yourself or drop steps and watch what the replay does.</p>
+  <p class="lede">Your screen moves you at once and sends numbered steps. The server's answer comes back a round trip later as "position after step <code>ack</code>", and the client replays every later step on top of it. Another player sees none of that: they get the server's positions and draw you 0.12 s in the past, sliding between them. Run, add lag and jitter, then stun yourself or drop steps and watch both screens.</p>
 
   <div class="stage">
     <div class="fig"><canvas id="cv" aria-label="Live view of the server lane, packets in flight, your screen and the numbered steps"></canvas></div>
@@ -78,6 +78,7 @@ code{font-size:14px;overflow-wrap:anywhere}
       <span><i style="background:repeating-linear-gradient(45deg,var(--pink) 0 2px,transparent 2px 5px)"></i>step thrown away</span>
       <span><i style="background:var(--mute);width:3px"></i>a stride's worth of steps</span>
       <span><i style="background:var(--pink);border-radius:50%;opacity:.5"></i>a footfall</span>
+      <span><i style="background:var(--ink);width:3px"></i>a snapshot the other player received</span>
     </div>
   </div>
 
@@ -88,6 +89,7 @@ code{font-size:14px;overflow-wrap:anywhere}
         <span class="hint">or hold W / ↑</span>
       </div>
       <div class="row"><label class="sl" for="rtt">Round trip <input id="rtt" type="range" min="0" max="400" step="10" value="100"><output id="rttv">100 ms</output></label></div>
+      <div class="row"><label class="sl" for="jit">Input jitter <input id="jit" type="range" min="0" max="150" step="10" value="60"><output id="jitv">60 ms</output></label></div>
       <div class="row"><label class="sl" for="str">Stride <input id="str" type="range" min="300" max="800" step="50" value="500"><output id="strv">500 ms</output></label></div>
       <div class="row"><label class="sl" for="spd">Time speed <input id="spd" type="range" min="0" max="4" step="1" value="4"><output id="spdv">1×</output></label></div>
       <div class="row">
@@ -97,6 +99,7 @@ code{font-size:14px;overflow-wrap:anywhere}
         <button id="reset">Reset</button>
       </div>
       <label class="chk"><input id="fix" type="checkbox" checked><span>Ack counts thrown-away steps (the fix)<span class="hint" style="display:block">Untick to get the old server: dropped steps never count, so <code>ack</code> stays behind for good.</span></span></label>
+      <label class="chk" style="margin-top:12px"><input id="spread" type="checkbox" checked><span>Spread late input over ticks (the fix)<span class="hint" style="display:block">Untick to get the old server: it uses every step that has arrived, up to the banked budget, so late packets give a tick of nothing and then a double one.</span></span></label>
     </div>
     <div class="card">
       <div class="figs">
@@ -108,6 +111,8 @@ code{font-size:14px;overflow-wrap:anywhere}
         <div><b id="f-rep">0</b>replayed last snapshot</div>
         <div><b id="f-fix">0</b>last correction, in strides</div>
         <div><b id="f-sps">30</b>steps in one stride</div>
+        <div><b id="f-steady">0</b>their view: speed swing, units/s</div>
+        <div><b id="f-idle">0</b>their view: ticks shown standing, last 3 s</div>
       </div>
       <ul id="log" aria-live="polite"></ul>
     </div>
@@ -121,8 +126,10 @@ code{font-size:14px;overflow-wrap:anywhere}
     <div><h3>A stun is a surprise</h3><p>Run at 300 ms and press Stun. The server throws away the steps you sent after it, and the next snapshot pulls you back by them. Slow the time down to watch the slide, and compare it with the footprints: at 100 ms it is a small part of one stride.</p></div>
     <div><h3>Knockback is eased</h3><p>Knock back moves you 60 units on the server only. The client learns it from a snapshot and slides you there over about 0.2 s instead of jumping.</p></div>
     <div><h3>The old bug</h3><p>Untick the fix, run and press Drop 15 steps. The dropped steps never count toward <code>ack</code>, so every snapshot replays them again: you stay ahead of the server for good, and each drop adds more.</p></div>
+    <div><h3>Choppy other players</h3><p>Keep the jitter at 60 ms and untick Spread. Your own screen stays smooth, but on theirs you stop and lurch: the speed line jumps between 0 and double, and the legs stop on the empty ticks. Tick it again and the line goes flat at run speed.</p></div>
+    <div><h3>Why interpolation alone isn't enough</h3><p>Their screen draws 0.12 s behind, so it always has two snapshots to slide between. That hides when a snapshot arrives, but not what it says: if the server moved you 0 and then 6 steps, the slide is 0 and then double speed.</p></div>
   </div>
-  <p class="hint">Numbers match the game: 60 steps a second, 191 units a second at run, server ticks 20 times a second taking 3 steps (4.5 when more than 9 are queued), inputs sent every 50 ms or 6 steps, error eased at 12 a second, snapped past 160 units. Movement here is one straight line.</p>
+  <p class="hint">Numbers match the game: 60 steps a second, 191 units a second at run, server ticks 20 times a second taking 3 steps (4.5 when more than 9 are queued), inputs sent every 50 ms or 6 steps, error eased at 12 a second, snapped past 160 units, other players drawn 0.12 s behind with the running pose kept through one empty tick. Jitter delays each input packet by a random 0 to N ms, in order. The other player's link is as slow as yours. Movement here is one straight line.</p>
 </div></section>
 
 <script>
@@ -135,13 +142,16 @@ function init() {
   S = {
     T: 0, rtt: +$('rtt').value / 1000, held: false, toggled: S ? S.toggled : false,
     cl: { x: 0, err: 0, seq: 0, hist: [], pend: [], lastSend: 0, slow: 0, acc: 0, ack: 0, snap: null, phase: 0, prints: [], lastFix: 0 },
-    sv: { x: 0, ack: 0, q: [], credit: 0, next: TICK, stunUntil: -1, dropNext: 0 },
-    ups: [], downs: [], st: new Map(), cam: 0, lastOkLog: -9,
+    sv: { x: 0, ack: 0, q: [], credit: 0, next: TICK, stunUntil: -1, dropNext: 0, hold: 0, seen: 0 },
+    ob: { x: 0, samples: [], sp: 0, phase: 0, acc: 0, px: 0, v: [], stalls: [] },
+    ups: [], downs: [], obDowns: [], lastUpArr: 0, st: new Map(), cam: 0, lastOkLog: -9,
   };
   $('log').innerHTML = '';
 }
 init();
 const fixOn = () => $('fix').checked;
+const spreadOn = () => $('spread').checked;
+const INTERP = 0.12;
 const strideS = () => +$('str').value / 1000;
 const stepsPerStride = () => Math.round(strideS() / STEP);
 const running = () => S.toggled || S.held;
@@ -182,7 +192,10 @@ function sim(h) {
     S.st.set(cl.seq, 'flight');
   }
   if (cl.pend.length && (T - cl.lastSend >= 0.05 || cl.pend.length >= 6)) {
-    S.ups.push({ a: cl.pend[0], b: cl.pend[cl.pend.length - 1], x: cl.x, t0: T, t1: T + one });
+    // Jitter: each packet is late by a random amount, but never overtakes the one before.
+    const t1 = Math.max(T + one + Math.random() * (+$('jit').value / 1000), S.lastUpArr);
+    S.lastUpArr = t1;
+    S.ups.push({ a: cl.pend[0], b: cl.pend[cl.pend.length - 1], x: cl.x, t0: T, t1 });
     cl.pend = []; cl.lastSend = T;
   }
   cl.err *= Math.exp(-EASE * h);
@@ -201,14 +214,19 @@ function sim(h) {
   while (T >= sv.next) {
     sv.next += TICK;
     sv.credit = Math.min(sv.credit + 3, 20);
-    const limit = sv.q.length > 9 ? 4.5 : 3;
+    // The fix takes about a tick's worth (1.5x to catch up); the old server took all it could pay for.
+    const limit = !spreadOn() ? Infinity : sv.q.length > 9 ? 4.5 : 3;
     let took = 0;
     while (sv.q.length && sv.credit >= 1 && took < limit - 1e-9) {
       const s = sv.q.shift();
       sv.x += D; sv.ack++; S.st.set(s, 'applied');
       sv.credit--; took++;
     }
+    // The speed others see; the fix keeps the running pose through one empty tick.
+    if (took > 0) { sv.seen = RUN; sv.hold = 2; }
+    else { if (sv.hold > 0) sv.hold--; sv.seen = spreadOn() && sv.hold > 0 ? RUN : 0; }
     S.downs.push({ kind: 'snap', x: sv.x, ack: sv.ack, t0: T, t1: T + one });
+    S.obDowns.push({ x: sv.x, sp: sv.seen, t1: T + one });
   }
   // Messages reach the client.
   S.downs = S.downs.filter((m) => {
@@ -232,6 +250,36 @@ function sim(h) {
     return false;
   });
   for (const k of S.st.keys()) { if (k < cl.seq - 400) S.st.delete(k); else break; }
+  // The other player: samples stamped on arrival, drawn 0.12 s in the past.
+  const ob = S.ob;
+  S.obDowns = S.obDowns.filter((m) => {
+    if (m.t1 > T) return true;
+    ob.samples.push({ t: T, x: m.x });
+    if (ob.samples.length > 8) ob.samples.shift();
+    ob.sp = m.sp;
+    if (running() && m.sp === 0) ob.stalls.push(T);
+    return false;
+  });
+  const sm = ob.samples;
+  if (sm.length) {
+    const rt = T - INTERP;
+    let a = sm[0], b = sm[sm.length - 1];
+    if (rt >= b.t) a = b;
+    else if (rt > a.t) { for (let i = sm.length - 1; i > 0; i--) if (sm[i - 1].t <= rt) { a = sm[i - 1]; b = sm[i]; break; } }
+    else b = a;
+    const u = a === b || b.t === a.t ? 0 : Math.min(1, Math.max(0, (rt - a.t) / (b.t - a.t)));
+    ob.x = a.x + (b.x - a.x) * u;
+  }
+  if (running() && !ob.wasRun) ob.runSince = T;
+  ob.wasRun = running();
+  if (ob.sp > 0) ob.phase += h / strideS();
+  ob.acc += h;
+  if (ob.acc >= STEP) {
+    if (running()) { ob.v.push({ t: T, v: (ob.x - ob.px) / ob.acc }); } else ob.v = [];
+    while (ob.v.length && ob.v[0].t < T - 3) ob.v.shift();
+    ob.px = ob.x; ob.acc = 0;
+  }
+  while (ob.stalls.length && ob.stalls[0] < T - 3) ob.stalls.shift();
 }
 
 // Drawing
@@ -249,6 +297,18 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
 function text(s, x, y, col, align, bold) {
   g.font = (bold ? '600 ' : '') + '13px Inter, sans-serif'; g.textAlign = align || 'left';
   g.lineWidth = 4; g.strokeStyle = C.panel; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y);
+}
+function runner(dx, cy, phase, col) {
+  const sw = Math.sin(phase * Math.PI) * 0.55, hip = cy - 2, leg = 15;
+  g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(dx, hip); g.lineTo(dx + Math.sin(sw) * leg, hip + Math.cos(sw) * leg);
+  g.moveTo(dx, hip); g.lineTo(dx - Math.sin(sw) * leg, hip + Math.cos(sw) * leg);
+  g.moveTo(dx, hip); g.lineTo(dx + 3, hip - 16);
+  g.moveTo(dx + 2, hip - 12); g.lineTo(dx + 2 - Math.sin(sw) * 10, hip - 4);
+  g.moveTo(dx + 2, hip - 12); g.lineTo(dx + 2 + Math.sin(sw) * 10, hip - 4);
+  g.stroke(); g.lineCap = 'butt';
+  g.fillStyle = col; g.beginPath(); g.arc(dx + 4, hip - 23, 6, 0, 7); g.fill();
 }
 function draw() {
   const cl = S.cl, sv = S.sv, k = W / (W < 520 ? 300 : 460);
@@ -310,16 +370,25 @@ function draw() {
     }
   }
   // The runner: legs swing with the stride, not with the steps
-  const sw = Math.sin(cl.phase * Math.PI) * 0.55, hip = cy - 2, leg = 15;
-  g.strokeStyle = C.pink; g.lineCap = 'round'; g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(dx, hip); g.lineTo(dx + Math.sin(sw) * leg, hip + Math.cos(sw) * leg);
-  g.moveTo(dx, hip); g.lineTo(dx - Math.sin(sw) * leg, hip + Math.cos(sw) * leg);
-  g.moveTo(dx, hip); g.lineTo(dx + 3, hip - 16);
-  g.moveTo(dx + 2, hip - 12); g.lineTo(dx + 2 - Math.sin(sw) * 10, hip - 4);
-  g.moveTo(dx + 2, hip - 12); g.lineTo(dx + 2 + Math.sin(sw) * 10, hip - 4);
-  g.stroke(); g.lineCap = 'butt';
-  g.fillStyle = C.pink; g.beginPath(); g.arc(dx + 4, hip - 23, 6, 0, 7); g.fill();
+  runner(dx, cy, running() && !cl.slow ? cl.phase : 0, C.pink);
+  // The other player's screen: you, drawn 0.12 s in the past from the server's snapshots
+  const ob = S.ob, oy = cy + 120;
+  g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath(); g.moveTo(0, oy + 16); g.lineTo(W, oy + 16); g.stroke();
+  text(W < 600 ? 'Their screen (0.12 s behind)' : 'Their screen: you as another player sees you, 0.12 s in the past', 16, oy - 50, C.mute, 'left', true);
+  g.fillStyle = C.ink;
+  for (const s of ob.samples) { g.globalAlpha = 0.6; g.fillRect(X(s.x) - 1, oy + 8, 2, 16); }
+  g.globalAlpha = 1;
+  runner(X(ob.x), oy, ob.sp > 0 ? ob.phase : 0, C.ink);
+  if (ob.sp === 0 && running()) text('shown standing', X(ob.x), oy - 36, C.pink, 'center', true);
+  // Their view of your speed over the last 3 s
+  const ct = oy + 44, chh = 56, cx0 = 16, cx1 = W - 16, vmax = RUN * 2.2, VY = (v) => ct + chh - Math.min(vmax, Math.max(0, v)) / vmax * chh;
+  g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(cx0 + 0.5, ct + 0.5, cx1 - cx0 - 1, chh);
+  g.setLineDash([3, 4]); g.strokeStyle = C.mute; g.beginPath(); g.moveTo(cx0, VY(RUN)); g.lineTo(cx1, VY(RUN)); g.stroke(); g.setLineDash([]);
+  text('run speed', cx1 - 6, VY(RUN) - 5, C.mute, 'right');
+  text('their view of your speed, last 3 s', cx0 + 6, ct + 16, C.mute);
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath();
+  ob.v.forEach((p, i) => { const px = cx1 - (S.T - p.t) / 3 * (cx1 - cx0); i ? g.lineTo(px, VY(p.v)) : g.moveTo(px, VY(p.v)); });
+  g.stroke();
   // Step ribbon
   const n = Math.max(12, Math.min(72, Math.floor((W - 32) / 11))), cw = (W - 32) / n, top = Math.max(1, cl.seq - n + 1);
   const sps = stepsPerStride();
@@ -353,6 +422,14 @@ function figures() {
   $('f-err').className = Math.abs(cl.err) > 0.05 ? 'hot' : '';
   $('f-rep').textContent = cl.snap ? cl.snap.n : 0;
   $('f-fix').textContent = Math.abs(cl.lastFix).toFixed(2);
+  // Speed swing over the last 1.5 s, once their view has caught up with the start.
+  const ob = S.ob, settled = (ob.runSince || 0) + S.rtt + INTERP + 0.3;
+  const vs = ob.v.filter((p) => p.t > settled && p.t > S.T - 1.5).map((p) => p.v);
+  const swing = vs.length > 10 ? Math.max(...vs) - Math.min(...vs) : 0;
+  $('f-steady').textContent = Math.round(swing);
+  $('f-steady').className = swing > 40 ? 'hot' : '';
+  $('f-idle').textContent = ob.stalls.length;
+  $('f-idle').className = ob.stalls.length ? 'hot' : '';
   $('f-sps').textContent = stepsPerStride();
   const unseen = !fixOn() && !running() && Math.abs(cl.x - S.sv.x) > 1;
   $('f-ahead').className = unseen ? 'hot' : '';
@@ -376,6 +453,8 @@ addEventListener('keydown', (e) => { if (isKey(e)) { S.held = true; e.preventDef
 addEventListener('keyup', (e) => { if (isKey(e)) S.held = false; });
 addEventListener('blur', () => { S.held = false; });
 $('rtt').addEventListener('input', () => { S.rtt = +$('rtt').value / 1000; $('rttv').textContent = $('rtt').value + ' ms'; });
+$('jit').addEventListener('input', () => { $('jitv').textContent = $('jit').value + ' ms'; });
+$('spread').addEventListener('change', () => log(spreadOn() ? 'spread on: about a tick of steps per tick, pose kept through an empty tick' : 'spread off: every arrived step used at once, no pose hold', !spreadOn()));
 $('str').addEventListener('input', () => { $('strv').textContent = $('str').value + ' ms'; });
 $('spd').addEventListener('input', () => { const v = speeds[+$('spd').value]; $('spdv').textContent = v + '×'; });
 $('stun').addEventListener('click', () => {
