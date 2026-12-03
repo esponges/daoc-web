@@ -35,9 +35,20 @@ keys held (`fwd`/`strafe` -1..1, `turn` -1 left, 1 right, `flags` bit 0 = run, b
 `seq` is the cumulative step count including these. `px`, `py` are the
 client's predicted position, which the server only compares.
 
-The server spends real time on steps: three per 50 ms tick, with a burst of at
-most twenty banked, so a client that sends ten seconds of steps at once moves
-one second's worth. Backing up and strafing are always at walking pace (85
+The server spends real time on steps: as many a tick as the wall clock has
+passed since the last (three for an on-time 50 ms tick, at most fifteen for a
+late one), with at most twenty banked, so a client that sends ten seconds of
+steps at once moves one second's worth. A tick takes about a tick's worth of
+the steps waiting, so a batch that arrives a tick late is spread over the next
+ticks rather than taken at once; a backlog over nine steps is taken half again
+as fast, out of the bank. At most a second and a half of steps is kept; older
+ones are dropped.
+
+The snapshot's `ack` is the number of steps answered: taken, or thrown away (a
+trimmed backlog, a stun, death, a horse route, `/follow`, or input that came
+while dead). It always catches up with the client's `seq`, so a client that
+replays its steps past `ack` over `you` never replays one the server will not
+take. Backing up and strafing are always at walking pace (85
 units a second; running is 191). Collision (trees, walls, ledges) is part of
 the step on both sides.
 
