@@ -444,10 +444,11 @@ func (z *Zone) playerEntity(o *Player) protocol.Entity {
 	} else if z.now < o.combatUntil {
 		st = "fight"
 	}
+	seen := o.seenMotion()
 	return protocol.Entity{
 		ID: o.ID, K: "p", Name: o.Char.Name, Char: o.Arch.Key, Race: o.Char.Race, Female: o.Char.Gender == 1, Face: o.Char.Face, Hair: o.Char.Hair, Level: o.Char.Level,
-		X: o.Body.X, Y: o.Body.Y, Z: o.Body.Z, Yaw: o.Body.Yaw, Speed: o.motion.Speed,
-		HP: math.Max(0, o.hp/float64(o.maxHP())), State: st, Back: o.motion.Back, Side: o.motion.Side, Ride: o.ride != nil,
+		X: o.Body.X, Y: o.Body.Y, Z: o.Body.Z, Yaw: o.Body.Yaw, Speed: seen.Speed,
+		HP: math.Max(0, o.hp/float64(o.maxHP())), State: st, Back: seen.Back, Side: seen.Side, Ride: o.ride != nil,
 		Posture: z.posture(o), VZ: ifAir(o), Guild: guildLine(o), Torch: !o.torchOut && !o.dead,
 		Wield: o.wield(),
 	}

@@ -160,6 +160,8 @@ type Player struct {
 	queuedSteps  int
 	budget       float64
 	stepsApplied int64
+	heldMotion   Motion // the last movement, shown through one empty tick
+	holdTicks    int
 	motion       Motion
 	correct      bool
 	lastPX       float64
@@ -321,6 +323,20 @@ func (p *Player) dropQueue() {
 	p.queue, p.queuedSteps = nil, 0
 }
 
+// catchUpSteps is the backlog, in steps, beyond which a player's queue is
+// taken faster than the clock to catch up: more than input jitter makes.
+const catchUpSteps = 9
+
+// seenMotion is how the player's movement looks to others: a single tick
+// with no steps, which input jitter makes, keeps the last movement so the
+// run does not flicker to a stand.
+func (p *Player) seenMotion() Motion {
+	if p.motion.Speed > 0 || p.holdTicks == 0 {
+		return p.motion
+	}
+	return p.heldMotion
+}
+
 // stepAllowance is how many steps this tick lets a player take.
 func (z *Zone) stepAllowance() float64 {
 	if z.stepAllow > 0 {
@@ -332,19 +348,31 @@ func (z *Zone) stepAllowance() float64 {
 // applyInput consumes this tick's share of queued steps.
 func (p *Player) applyInput(z *Zone) {
 	if z.followStep(p) {
+		p.holdTicks = 0
 		return
 	}
 	if len(p.queue) > 0 {
 		p.clearAway() // moving ends being away
 	}
-	p.budget += z.stepAllowance()
+	allow := z.stepAllowance()
+	p.budget += allow
 	if p.budget > 20 {
 		p.budget = 20
 	}
+	// A tick takes about a tick's worth of steps, even when more are waiting,
+	// so a batch that came in late is spread over the next ticks and others
+	// see a steady walk instead of a stop and a double step. A backlog beyond
+	// what jitter explains is caught up half again as fast, out of the banked
+	// budget, so it can never buy speed.
+	limit := allow
+	if p.queuedSteps > catchUpSteps {
+		limit = allow * 1.5
+	}
+	took := 0
 	moved := false
 	var last Motion
 	p.motion = Motion{}
-	for p.budget >= 1 && len(p.queue) > 0 {
+	for p.budget >= 1 && len(p.queue) > 0 && float64(took) < limit-1e-9 {
 		r := &p.queue[0]
 		k := r.k
 		if p.seated && (k.Fwd != 0 || k.Strafe != 0 || k.Turn != 0 || k.Jump) {
@@ -367,6 +395,7 @@ func (p *Player) applyInput(z *Zone) {
 		r.n--
 		p.queuedSteps--
 		p.budget--
+		took++
 		p.stepsApplied++
 		if r.n == 0 {
 			p.queue = p.queue[1:]
@@ -376,8 +405,12 @@ func (p *Player) applyInput(z *Zone) {
 	// into a wall or the edge of the world.
 	if moved {
 		p.motion = last
+		p.heldMotion, p.holdTicks = last, 2
 	} else {
 		p.motion = Motion{}
+		if p.holdTicks > 0 {
+			p.holdTicks--
+		}
 	}
 	z.settleAir(p)
 	// The client says where its own simulation ended up after the steps it

@@ -227,6 +227,41 @@ func TestDroppedStepsAreAcknowledged(t *testing.T) {
 	}
 }
 
+// Inputs and ticks both come every 50 ms, so jitter lands some batches a tick
+// late: three steps, three, none, six. Others must still see a steady run.
+func TestJitteredInputMovesSteadily(t *testing.T) {
+	r := newRig(t)
+	p := r.player("Runner", 5, 30000, 30000, true)
+	arrivals := []int{3, 3, 0, 6}
+	seq := int64(0)
+	var per []float64
+	for i := 0; i < 40; i++ {
+		if n := arrivals[i%len(arrivals)]; n > 0 {
+			seq += int64(n)
+			p.QueueInput(&protocol.Input{T: "input", Seq: seq, Steps: [][5]int{{n, 1, 0, 0, protocol.FlagRun}}})
+		}
+		x0, y0 := p.Body.X, p.Body.Y
+		r.ticks(1)
+		per = append(per, math.Hypot(p.Body.X-x0, p.Body.Y-y0))
+		if i >= 4 {
+			if got := p.seenMotion().Speed; got == 0 {
+				t.Fatalf("tick %d: others see the runner standing", i)
+			}
+		}
+	}
+	step := Run / float64(protocol.StepsPerSecond)
+	for i := 4; i < len(per); i++ {
+		if math.Abs(per[i]-3*step) > 0.01 {
+			t.Fatalf("tick %d moved %.2f, want a steady %.2f (all: %.1f)", i, per[i], 3*step, per)
+		}
+	}
+	// And once the input stops, the queue drains and the runner stands.
+	r.ticks(4)
+	if p.queuedSteps != 0 || p.seenMotion().Speed != 0 {
+		t.Errorf("after the input stopped: %d steps queued, seen speed %v", p.queuedSteps, p.seenMotion().Speed)
+	}
+}
+
 // A tick that runs late lets a player take the steps real time has paid for,
 // so the server keeps up with the client that predicts it.
 func TestStepAllowanceFollowsTheWallClock(t *testing.T) {
