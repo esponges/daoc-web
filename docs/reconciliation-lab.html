@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconciliation lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE work: a technical explainer for one developer, exact and calm
+   IDEA a lab bench: the client and the server on two lanes with the wire between them, packets crossing
+   PICTURE one live canvas: server lane, packets in flight, your screen, and a ribbon of numbered steps with the ack line
+   COLOUR ice ground, ink for the server and what it confirmed, hot pink for the client and what it guessed
+   TYPE Space Grotesk 500 for titles and figures, Inter for text
+   LAYOUT title and one-line finding on top, the canvas full width, controls and readouts beside each other, then experiments; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--pink:light-dark(#e8105f,#ff4f93);--mute:light-dark(#4f6f7b,#8fb0bc);--panel:light-dark(#ffffff,#0b2f3d);--line:light-dark(#b3d2dd,#1f4a5a);--soft:light-dark(#9fc3d0,#2f6275)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:12px}
+.lede{max-width:68ch;margin:12px 0 0;color:var(--mute)}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:20px}
+.fig{position:relative;height:420px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.row:last-child{margin-bottom:0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+#run{min-width:150px}
+label.sl{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;width:100%;font-size:15px}
+label.sl output{font-family:"Space Grotesk",sans-serif;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--pink);height:32px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--pink)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px 14px;margin-bottom:14px}
+.figs div{font-size:13px;color:var(--mute)}
+.figs b{display:block;font:500 26px "Space Grotesk",sans-serif;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.figs b.hot{color:var(--pink)}
+#log{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.5;height:168px;overflow:auto;border-top:1px solid var(--line);padding-top:8px;font-variant-numeric:tabular-nums}
+#log li{padding:2px 0;color:var(--mute)}
+#log li.bad{color:var(--pink)}
+.tries{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
+.tries p{margin:6px 0 0;font-size:15px}
+.tries h3{font:600 16px Inter,sans-serif;margin:0}
+code{font-size:14px;overflow-wrap:anywhere}
+.probe{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.fig{height:390px}}
+</style>
+</head>
+<body>
+<div class="probe" aria-hidden="true"><span id="c-ink" style="color:var(--ink)"></span><span id="c-pink" style="color:var(--pink)"></span><span id="c-mute" style="color:var(--mute)"></span><span id="c-line" style="color:var(--line)"></span><span id="c-soft" style="color:var(--soft)"></span><span id="c-panel" style="color:var(--panel)"></span></div>
+
+<section class="band"><div class="wrap">
+  <h1>Reconciliation lab</h1>
+  <p class="lede">Your screen moves you at once and sends numbered steps. The server's answer comes back a round trip later as "position after step <code>ack</code>", and the client replays every later step on top of it. Run, add lag, then stun yourself or drop steps and watch what the replay does.</p>
+
+  <div class="stage">
+    <div class="fig"><canvas id="cv" aria-label="Live view of the server lane, packets in flight, your screen and the numbered steps"></canvas></div>
+    <div class="legend">
+      <span><i style="background:var(--pink)"></i>your character as drawn</span>
+      <span><i style="background:var(--ink)"></i>the server's position</span>
+      <span><i style="border:2px solid var(--pink)"></i>step in flight</span>
+      <span><i style="background:var(--soft)"></i>step queued at the server</span>
+      <span><i style="background:var(--ink)"></i>step applied (≤ ack)</span>
+      <span><i style="background:repeating-linear-gradient(45deg,var(--pink) 0 2px,transparent 2px 5px)"></i>step thrown away</span>
+      <span><i style="background:var(--mute);width:3px"></i>a stride's worth of steps</span>
+      <span><i style="background:var(--pink);border-radius:50%;opacity:.5"></i>a footfall</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row">
+        <button id="run" aria-pressed="false">Run forward</button>
+        <span class="hint">or hold W / ↑</span>
+      </div>
+      <div class="row"><label class="sl" for="rtt">Round trip <input id="rtt" type="range" min="0" max="400" step="10" value="100"><output id="rttv">100 ms</output></label></div>
+      <div class="row"><label class="sl" for="str">Stride <input id="str" type="range" min="300" max="800" step="50" value="500"><output id="strv">500 ms</output></label></div>
+      <div class="row"><label class="sl" for="spd">Time speed <input id="spd" type="range" min="0" max="4" step="1" value="4"><output id="spdv">1×</output></label></div>
+      <div class="row">
+        <button id="stun">Stun 1 s</button>
+        <button id="knock">Knock back</button>
+        <button id="drop">Drop 15 steps</button>
+        <button id="reset">Reset</button>
+      </div>
+      <label class="chk"><input id="fix" type="checkbox" checked><span>Ack counts thrown-away steps (the fix)<span class="hint" style="display:block">Untick to get the old server: dropped steps never count, so <code>ack</code> stays behind for good.</span></span></label>
+    </div>
+    <div class="card">
+      <div class="figs">
+        <div><b id="f-seq">0</b>last seq sent</div>
+        <div><b id="f-ack">0</b>ack received</div>
+        <div><b id="f-fly">0</b>steps not yet acked</div>
+        <div><b id="f-ahead">0</b>ahead of server, units</div>
+        <div><b id="f-err">0</b>correction being eased</div>
+        <div><b id="f-rep">0</b>replayed last snapshot</div>
+        <div><b id="f-fix">0</b>last correction, in strides</div>
+        <div><b id="f-sps">30</b>steps in one stride</div>
+      </div>
+      <ul id="log" aria-live="polite"></ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Things to try</h2>
+  <div class="tries">
+    <div><h3>Lag alone changes nothing</h3><p>Run at 0 ms and at 400 ms. More steps sit unacked and you're further ahead of the server, but the correction stays 0: the replay lands exactly where you're drawn.</p></div>
+    <div><h3>A stun is a surprise</h3><p>Run at 300 ms and press Stun. The server throws away the steps you sent after it, and the next snapshot pulls you back by them. Slow the time down to watch the slide, and compare it with the footprints: at 100 ms it is a small part of one stride.</p></div>
+    <div><h3>Knockback is eased</h3><p>Knock back moves you 60 units on the server only. The client learns it from a snapshot and slides you there over about 0.2 s instead of jumping.</p></div>
+    <div><h3>The old bug</h3><p>Untick the fix, run and press Drop 15 steps. The dropped steps never count toward <code>ack</code>, so every snapshot replays them again: you stay ahead of the server for good, and each drop adds more.</p></div>
+  </div>
+  <p class="hint">Numbers match the game: 60 steps a second, 191 units a second at run, server ticks 20 times a second taking 3 steps (4.5 when more than 9 are queued), inputs sent every 50 ms or 6 steps, error eased at 12 a second, snapped past 160 units. Movement here is one straight line.</p>
+</div></section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const STEP = 1 / 60, RUN = 191, D = RUN * STEP, TICK = 0.05, EASE = 12, SNAP = 160;
+const speeds = [0.05, 0.1, 0.25, 0.5, 1];
+let S;
+function init() {
+  S = {
+    T: 0, rtt: +$('rtt').value / 1000, held: false, toggled: S ? S.toggled : false,
+    cl: { x: 0, err: 0, seq: 0, hist: [], pend: [], lastSend: 0, slow: 0, acc: 0, ack: 0, snap: null, phase: 0, prints: [], lastFix: 0 },
+    sv: { x: 0, ack: 0, q: [], credit: 0, next: TICK, stunUntil: -1, dropNext: 0 },
+    ups: [], downs: [], st: new Map(), cam: 0, lastOkLog: -9,
+  };
+  $('log').innerHTML = '';
+}
+init();
+const fixOn = () => $('fix').checked;
+const strideS = () => +$('str').value / 1000;
+const stepsPerStride = () => Math.round(strideS() / STEP);
+const running = () => S.toggled || S.held;
+function log(text, bad) {
+  const li = document.createElement('li');
+  li.textContent = S.T.toFixed(2) + ' s  ' + text;
+  if (bad) li.className = 'bad';
+  const ul = $('log');
+  ul.prepend(li);
+  while (ul.children.length > 40) ul.lastChild.remove();
+}
+function drop(seq) {
+  S.st.set(seq, 'dropped');
+  if (fixOn()) S.sv.ack++; // the server's ack is a count of steps answered
+}
+function sim(h) {
+  const cl = S.cl, sv = S.sv;
+  S.T += h;
+  const T = S.T, one = S.rtt / 2;
+  // Client: a step every 1/60 s while moving, drawn at once, kept in history.
+  cl.acc += h;
+  while (cl.acc >= STEP) {
+    cl.acc -= STEP;
+    if (!running()) continue;
+    cl.x += cl.slow ? 0 : D;
+    if (!cl.slow) {
+      // The animation: a footfall every stride, whatever the steps underneath.
+      const before = Math.floor(cl.phase);
+      cl.phase += STEP / strideS();
+      if (Math.floor(cl.phase) !== before) {
+        cl.prints.push({ x: cl.x + cl.err, side: Math.floor(cl.phase) % 2, t: T });
+        if (cl.prints.length > 8) cl.prints.shift();
+      }
+    }
+    cl.seq++;
+    cl.hist.push({ seq: cl.seq, slow: cl.slow });
+    cl.pend.push(cl.seq);
+    S.st.set(cl.seq, 'flight');
+  }
+  if (cl.pend.length && (T - cl.lastSend >= 0.05 || cl.pend.length >= 6)) {
+    S.ups.push({ a: cl.pend[0], b: cl.pend[cl.pend.length - 1], x: cl.x, t0: T, t1: T + one });
+    cl.pend = []; cl.lastSend = T;
+  }
+  cl.err *= Math.exp(-EASE * h);
+  if (Math.abs(cl.err) < 0.05) cl.err = 0;
+  // Inputs reach the server.
+  S.ups = S.ups.filter((p) => {
+    if (p.t1 > T) return true;
+    for (let s = p.a; s <= p.b; s++) {
+      if (sv.dropNext > 0) { sv.dropNext--; drop(s); }
+      else if (T < sv.stunUntil) drop(s);
+      else { sv.q.push(s); S.st.set(s, 'queued'); }
+    }
+    return false;
+  });
+  // Server tick: spend the budget, then send a snapshot.
+  while (T >= sv.next) {
+    sv.next += TICK;
+    sv.credit = Math.min(sv.credit + 3, 20);
+    const limit = sv.q.length > 9 ? 4.5 : 3;
+    let took = 0;
+    while (sv.q.length && sv.credit >= 1 && took < limit - 1e-9) {
+      const s = sv.q.shift();
+      sv.x += D; sv.ack++; S.st.set(s, 'applied');
+      sv.credit--; took++;
+    }
+    S.downs.push({ kind: 'snap', x: sv.x, ack: sv.ack, t0: T, t1: T + one });
+  }
+  // Messages reach the client.
+  S.downs = S.downs.filter((m) => {
+    if (m.t1 > T) return true;
+    if (m.kind === 'stun') { cl.slow = 1; log('client hears: stunned, predicts no movement'); return false; }
+    if (m.kind === 'free') { cl.slow = 0; log('client hears: stun over'); return false; }
+    // Reconcile: server body at ack, then replay what it has not seen.
+    cl.ack = m.ack;
+    cl.hist = cl.hist.filter((s) => s.seq > m.ack);
+    let b = m.x;
+    for (const s of cl.hist) b += s.slow ? 0 : D;
+    const ex = cl.x - b;
+    if (Math.abs(ex) > SNAP) cl.err = 0; else cl.err += ex;
+    cl.x = b;
+    cl.snap = { x: m.x, b, n: cl.hist.length, t: T };
+    if (Math.abs(ex) > 0.05) {
+      cl.lastFix = ex / (RUN * strideS());
+      log(`snapshot ack ${m.ack}: replayed ${cl.hist.length}, off by ${ex.toFixed(1)} units (${Math.abs(cl.lastFix).toFixed(2)} of a stride) → ${Math.abs(ex) > SNAP ? 'snap' : 'ease'}`, true);
+    }
+    else if (T - S.lastOkLog > 1.5 && running()) { S.lastOkLog = T; log(`snapshot ack ${m.ack}: replayed ${cl.hist.length}, matches`); }
+    return false;
+  });
+  for (const k of S.st.keys()) { if (k < cl.seq - 400) S.st.delete(k); else break; }
+}
+
+// Drawing
+const cv = $('cv'), g = cv.getContext('2d');
+let W = 0, H = 0, C = {};
+function colours() { for (const n of ['ink', 'pink', 'mute', 'line', 'soft', 'panel']) C[n] = getComputedStyle($('c-' + n)).color; }
+function size() {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); colours();
+}
+const ro = new ResizeObserver(size); ro.observe(cv);
+const mo = new MutationObserver(colours); mo.observe(document.documentElement, { attributes: true });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colours);
+function text(s, x, y, col, align, bold) {
+  g.font = (bold ? '600 ' : '') + '13px Inter, sans-serif'; g.textAlign = align || 'left';
+  g.lineWidth = 4; g.strokeStyle = C.panel; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y);
+}
+function draw() {
+  const cl = S.cl, sv = S.sv, k = W / (W < 520 ? 300 : 460);
+  const sy = 50, cy = 222, ry = H - 56, X = (x) => W * 0.55 + (x - S.cam) * k;
+  g.clearRect(0, 0, W, H);
+  // Lanes and grid
+  g.strokeStyle = C.line; g.lineWidth = 1;
+  for (const y of [sy, cy]) { g.beginPath(); g.moveTo(0, y + 16); g.lineTo(W, y + 16); g.stroke(); }
+  const left = S.cam - W * 0.55 / k;
+  for (let gx = Math.floor(left / 50) * 50; X(gx) < W; gx += 50) {
+    const px = X(gx); g.beginPath(); g.moveTo(px, sy + 12); g.lineTo(px, sy + 20); g.moveTo(px, cy + 12); g.lineTo(px, cy + 20); g.stroke();
+  }
+  text('Server', 16, 22, C.mute, 'left', true);
+  text('The wire', 16, (sy + cy) / 2, C.mute, 'left', true);
+  text('Your screen', 16, cy - 30, C.mute, 'left', true);
+  // Packets
+  for (const p of S.ups) {
+    const f = (S.T - p.t0) / (p.t1 - p.t0), y = cy - 18 + (sy + 18 - (cy - 18)) * f, px = X(p.x);
+    g.strokeStyle = C.pink; g.lineWidth = 2; g.beginPath(); g.arc(px, y, 5, 0, 7); g.stroke();
+    if (W > 520) text(p.a === p.b ? '' + p.a : p.a + '–' + p.b, px + 9, y + 4, C.pink);
+  }
+  for (const m of S.downs) {
+    const f = (S.T - m.t0) / (m.t1 - m.t0), y = sy + 18 + (cy - 18 - (sy + 18)) * f, px = X(m.x != null ? m.x : sv.x);
+    g.fillStyle = C.ink; g.beginPath(); g.moveTo(px, y - 6); g.lineTo(px + 6, y); g.lineTo(px, y + 6); g.lineTo(px - 6, y); g.fill();
+    if (m.kind !== 'snap') text(m.kind === 'stun' ? 'stunned' : 'stun over', px - 10, y + 4, C.ink, 'right', true);
+    else if (W > 520) text('ack ' + m.ack, px - 10, y + 4, C.mute, 'right');
+  }
+  // Server marker
+  const stunned = S.T < sv.stunUntil;
+  g.fillStyle = C.ink; g.fillRect(X(sv.x) - 9, sy - 9, 18, 18);
+  text(stunned ? 'stunned' : 'queued ' + sv.q.length, X(sv.x), sy - 16, stunned ? C.pink : C.mute, 'center');
+  // Snapshot ghost and replay arc
+  const sn = cl.snap;
+  if (sn && S.T - sn.t < 0.6 && sn.n) {
+    const a = 1 - (S.T - sn.t) / 0.6, x0 = X(sn.x), x1 = X(sn.b);
+    g.globalAlpha = a; g.strokeStyle = C.ink; g.lineWidth = 1.5; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(x0, cy); g.quadraticCurveTo((x0 + x1) / 2, cy - 50, x1, cy); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(x0, cy, 7, 0, 7); g.stroke();
+    text('replay ' + sn.n, (x0 + x1) / 2, cy - 44, C.ink, 'center');
+    g.globalAlpha = 1;
+  }
+  // Server's place on your lane, then you
+  g.strokeStyle = C.ink; g.lineWidth = 2; g.strokeRect(X(sv.x) - 6, cy - 6, 12, 12);
+  const dx = X(cl.x + cl.err);
+  if (Math.abs(cl.err) > 0.5) { g.strokeStyle = C.pink; g.lineWidth = 2; g.beginPath(); g.moveTo(X(cl.x), cy - 12); g.lineTo(X(cl.x), cy + 12); g.stroke(); }
+  // Footprints, one per stride, and the length of the last stride
+  const ground = cy + 16, pr = cl.prints;
+  for (const p of pr) {
+    g.globalAlpha = Math.max(0.15, 1 - (S.T - p.t) / 3) * 0.55;
+    g.fillStyle = C.pink; g.beginPath(); g.ellipse(X(p.x), ground + (p.side ? 4 : -4), 6, 3, 0, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  if (pr.length >= 2) {
+    const a = X(pr[pr.length - 2].x), b = X(pr[pr.length - 1].x);
+    if (b - a > 40) {
+      g.strokeStyle = C.mute; g.lineWidth = 1; g.beginPath();
+      g.moveTo(a, ground + 12); g.lineTo(a, ground + 18); g.lineTo(b, ground + 18); g.lineTo(b, ground + 12); g.stroke();
+      text('1 stride ≈ ' + Math.round(RUN * strideS()) + ' units', (a + b) / 2, ground + 32, C.mute, 'center');
+    }
+  }
+  // The runner: legs swing with the stride, not with the steps
+  const sw = Math.sin(cl.phase * Math.PI) * 0.55, hip = cy - 2, leg = 15;
+  g.strokeStyle = C.pink; g.lineCap = 'round'; g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(dx, hip); g.lineTo(dx + Math.sin(sw) * leg, hip + Math.cos(sw) * leg);
+  g.moveTo(dx, hip); g.lineTo(dx - Math.sin(sw) * leg, hip + Math.cos(sw) * leg);
+  g.moveTo(dx, hip); g.lineTo(dx + 3, hip - 16);
+  g.moveTo(dx + 2, hip - 12); g.lineTo(dx + 2 - Math.sin(sw) * 10, hip - 4);
+  g.moveTo(dx + 2, hip - 12); g.lineTo(dx + 2 + Math.sin(sw) * 10, hip - 4);
+  g.stroke(); g.lineCap = 'butt';
+  g.fillStyle = C.pink; g.beginPath(); g.arc(dx + 4, hip - 23, 6, 0, 7); g.fill();
+  // Step ribbon
+  const n = Math.max(12, Math.min(72, Math.floor((W - 32) / 11))), cw = (W - 32) / n, top = Math.max(1, cl.seq - n + 1);
+  const sps = stepsPerStride();
+  text('Steps by seq, a mark every ' + sps + ' steps = one stride', 16, ry - 14, C.mute, 'left', true);
+  for (let i = 0; i < n; i++) {
+    const s = top + i, x = 16 + i * cw, st = S.st.get(s);
+    if (s > cl.seq) { g.strokeStyle = C.line; g.lineWidth = 1; g.strokeRect(x + 1.5, ry + 1.5, cw - 3, 21); continue; }
+    if (st === 'applied') { g.fillStyle = C.ink; g.fillRect(x + 1, ry, cw - 2, 24); }
+    else if (st === 'queued') { g.fillStyle = C.soft; g.fillRect(x + 1, ry, cw - 2, 24); }
+    else if (st === 'dropped') {
+      g.save(); g.beginPath(); g.rect(x + 1, ry, cw - 2, 24); g.clip(); g.strokeStyle = C.pink; g.lineWidth = 1.5;
+      for (let d = -24; d < cw; d += 5) { g.beginPath(); g.moveTo(x + d, ry + 24); g.lineTo(x + d + 24, ry); g.stroke(); }
+      g.restore();
+    } else { g.strokeStyle = C.pink; g.lineWidth = 2; g.strokeRect(x + 2, ry + 1, cw - 4, 22); }
+  }
+  g.fillStyle = C.mute;
+  for (let i = 0; i <= n; i++) if ((top + i - 1) % sps === 0 && top + i - 1 > 0) g.fillRect(16 + i * cw - 1.5, ry - 4, 3, 32);
+  if (cl.ack >= top - 1) {
+    const ax = 16 + (cl.ack - top + 1) * cw;
+    g.strokeStyle = C.pink; g.lineWidth = 3; g.beginPath(); g.moveTo(ax, ry - 6); g.lineTo(ax, ry + 30); g.stroke();
+    text('client\'s ack ' + cl.ack, Math.min(Math.max(ax, 80), W - 80), ry + 46, C.ink, 'center', true);
+  }
+}
+function figures() {
+  const cl = S.cl, ahead = cl.x + cl.err - S.sv.x;
+  $('f-seq').textContent = cl.seq;
+  $('f-ack').textContent = cl.ack;
+  $('f-fly').textContent = cl.seq - cl.ack;
+  $('f-ahead').textContent = ahead.toFixed(1);
+  $('f-err').textContent = cl.err.toFixed(1);
+  $('f-err').className = Math.abs(cl.err) > 0.05 ? 'hot' : '';
+  $('f-rep').textContent = cl.snap ? cl.snap.n : 0;
+  $('f-fix').textContent = Math.abs(cl.lastFix).toFixed(2);
+  $('f-sps').textContent = stepsPerStride();
+  const unseen = !fixOn() && !running() && Math.abs(cl.x - S.sv.x) > 1;
+  $('f-ahead').className = unseen ? 'hot' : '';
+}
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  let left = dt * speeds[+$('spd').value];
+  while (left > 1e-9) { const h = Math.min(left, 1 / 240); sim(h); left -= h; }
+  S.cam += (S.cl.x + S.cl.err - S.cam) * Math.min(1, dt * 4);
+  if (W) { draw(); figures(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// Controls
+function setRun(on) { S.toggled = on; $('run').setAttribute('aria-pressed', on); $('run').textContent = on ? 'Stop' : 'Run forward'; }
+$('run').addEventListener('click', () => setRun(!S.toggled));
+const isKey = (e) => e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp';
+addEventListener('keydown', (e) => { if (isKey(e)) { S.held = true; e.preventDefault(); } });
+addEventListener('keyup', (e) => { if (isKey(e)) S.held = false; });
+addEventListener('blur', () => { S.held = false; });
+$('rtt').addEventListener('input', () => { S.rtt = +$('rtt').value / 1000; $('rttv').textContent = $('rtt').value + ' ms'; });
+$('str').addEventListener('input', () => { $('strv').textContent = $('str').value + ' ms'; });
+$('spd').addEventListener('input', () => { const v = speeds[+$('spd').value]; $('spdv').textContent = v + '×'; });
+$('stun').addEventListener('click', () => {
+  const sv = S.sv, one = S.rtt / 2;
+  sv.stunUntil = S.T + 1;
+  for (const s of sv.q) drop(s);
+  log(`server: stunned, ${sv.q.length} queued steps thrown away` + (fixOn() ? ' and acked' : ', not acked'), !fixOn());
+  sv.q = [];
+  S.downs.push({ kind: 'stun', t0: S.T, t1: S.T + one });
+  S.downs.push({ kind: 'free', t0: S.T + 1, t1: S.T + 1 + one });
+});
+$('knock').addEventListener('click', () => { S.sv.x -= 60; log('server: knocked back 60 units'); });
+$('drop').addEventListener('click', () => { S.sv.dropNext += 15; log('server: will throw away the next 15 steps' + (fixOn() ? ' (acked)' : ' (not acked)'), !fixOn()); });
+$('reset').addEventListener('click', () => { init(); });
+$('fix').addEventListener('change', () => log(fixOn() ? 'fix on: dropped steps count toward ack' : 'fix off: dropped steps never count', !fixOn()));
+setRun(true);
+}
+</script>
+</body>
+</html>
