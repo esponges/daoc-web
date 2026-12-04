@@ -55,12 +55,13 @@ export function createCraft(doc, { onOp, mover } = {}) {
   const progress = doc.createElement('progress');
   progress.max = 1; progress.value = 0; progress.style.width = '100%'; progress.style.display = 'none';
   const btn = (label, fn) => { const b = el(doc, 'button', '', label); b.addEventListener('click', fn); return b; };
-  let selected = '', state = null, open = false, timer = 0;
+  let selected = '', state = null, open = false, byMaster = false, timer = 0;
+  const hide = () => { open = false; byMaster = false; root.style.display = 'none'; };
   const join = btn('Join', () => onOp && onOp('join'));
   const make = btn('Make', () => selected && onOp && onOp('make', selected));
   const cancel = btn('Cancel', () => onOp && onOp('cancel'));
   const actions = el(doc, 'div');
-  actions.append(join, make, cancel);
+  actions.append(join, make, cancel, btn('Close', () => hide()));
   root.append(title, skills, bar, list, detail, progress, status, actions);
 
   const draw = () => {
@@ -101,7 +102,13 @@ export function createCraft(doc, { onOp, mover } = {}) {
     },
     // done ends the progress bar and shows the result line.
     done(m) { stop(); status.textContent = m.text || ''; },
-    toggle() { open = !open; root.style.display = open ? 'block' : 'none'; if (open) { onOp && onOp('open'); draw(); } },
-    show() { open = true; root.style.display = 'block'; draw(); },
+    toggle() { if (open) { hide(); return; } open = true; root.style.display = 'block'; onOp && onOp('open'); draw(); },
+    // show opens it for a master's offer; masterGone closes it again then,
+    // and only drops the offer from a window the player opened.
+    show() { open = true; byMaster = true; root.style.display = 'block'; draw(); },
+    masterGone() {
+      if (byMaster) hide();
+      if (state?.offer) { state = { ...state, offer: 0, on: '' }; draw(); }
+    },
   };
 }

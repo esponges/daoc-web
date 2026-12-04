@@ -367,7 +367,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
   // The stock loot window when the interface is there.
   let stockLoot = null;
   if (stock) {
-    stockLoot = createStockLoot(document, stock, { onTake: (id, slot) => net.loot(id, slot), onDelve: (id, slot) => net.delve('loot', { corpse: id, slot }), formatMoney: money });
+    stockLoot = createStockLoot(document, stock, { onTake: (id, slot) => net.loot(id, slot), onDelve: (id, slot) => net.delve('loot', { corpse: id, slot }), onClose: () => { net.corpse = null; }, formatMoney: money });
     Object.assign(stockLoot.el.style, { position: 'fixed', left: '50%', top: '180px', marginLeft: '-135px', zIndex: 15 });
     root.appendChild(stockLoot.el);
   }
@@ -389,7 +389,9 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
       if (m.mo) net.loot(m.id, -1);
       (m.items || []).slice().reverse().forEach((it) => net.loot(m.id, it.slot));
     });
-    lootWin.append(all);
+    const close = el('button', '', 'Close');
+    close.addEventListener('click', () => { lootWin.classList.remove('open'); net.corpse = null; });
+    lootWin.append(all, close);
     lootWin.classList.add('open');
   };
   net.on.corpse = renderLoot;
@@ -438,6 +440,12 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
   const renderShop = (m) => {
     if (!m) { hideShop(); return; }
     if (stockShop) { stockShop.setMoney(net.inv.mo || 0); stockShop.show(m); } else renderPlainShop(m);
+    if (stockShop && stockTalk?.hasOffer) {
+      // A merchant with a quest: what they say beside what they sell.
+      const at = pairLeft(innerWidth, 384, 350);
+      Object.assign(stockTalk.el.style, { left: at.talk + 'px', marginLeft: '0px' });
+      Object.assign(stockShop.el.style, { left: at.train + 'px', marginLeft: '0px' });
+    }
     // Something to sell: bring the pack up beside it.
     if (stockPack && !stockPack.isOpen) togglePack();
   };
@@ -488,16 +496,24 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
   root.appendChild(guildWin.el);
   net.on.guild = (m) => guildWin.set(m);
   if (net.guild) guildWin.set(net.guild);
+  let stockTalk = null; // the talk window, built below when the interface is there
   const questWin = createQuests(document, { onOp: (op, id, n) => net.questOp(op, id, n), mover });
   root.appendChild(questWin.el);
   net.on.quests = (m) => questWin.set(m);
-  net.on.questoffer = (m) => questWin.offer(m);
+  // An offer is said in the talk window; the quest panel holds it without one.
+  net.on.questoffer = (m) => {
+    if (!stockTalk) { questWin.offer(m); return; }
+    if (!stockTalk.isOpen) Object.assign(stockTalk.el.style, { left: '50%', marginLeft: '-192px' });
+    stockTalk.offer(m);
+  };
+  net.on.questofferclose = () => { stockTalk?.clearOffer(); questWin.closeOffer(); };
   net.on.questreward = (m) => questWin.reward(m);
   const craftWin = createCraft(document, { onOp: (op, id) => net.craftOp(op, id), mover });
   root.appendChild(craftWin.el);
   net.on.craft = (m) => { craftWin.set(m); if (m.offer && !craftWin.isOpen) craftWin.show(); };
   net.on.craftprog = (m) => craftWin.started(m.s);
   net.on.craftdone = (m) => craftWin.done(m);
+  net.on.craftclose = () => craftWin.masterGone();
   const duelPrompt = createDuelPrompt(document, { onAnswer: (yes) => net.chat('say', yes ? '/accept' : '/decline') });
   root.appendChild(duelPrompt.el);
   net.on.duelask = (m) => duelPrompt.show(m.from, m.secs);
@@ -585,7 +601,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
   // The trainer: a greeting when opened (in the talk window beside the Train
   // window), the Train window, lines in the log when TRAIN or INFO cannot act,
   // and both closed when the server says the player walked away.
-  let stockTrainer = null, trainerGreeting = false, trainerSay = '';
+  let stockTrainer = null, trainerSay = '';
   if (stock && stock.window('train')) {
     stockTrainer = createStockTrainer(document, stock, {
       onTrain: (key) => net.train(key, 1), onMessage: (text) => say(text, 'info'), mover,
@@ -605,9 +621,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
       }
       stockTrainer.show(v);
       if (v.say && stockTalk) {
-        talkNpc = null;
-        trainerGreeting = true;
-        stockTalk.show({ title: v.title, text: v.say });
+        stockTalk.show({ title: v.title, text: v.say, npc: m.npc, kind: 'trainer' });
       } else if (v.say) {
         say(v.title + ': ' + v.say, 'info');
       }
@@ -633,22 +647,19 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
     trainerSay = '';
     stockTrainer?.hide();
     trainPanel.classList.remove('open');
-    if (trainerGreeting) { trainerGreeting = false; stockTalk?.hide(); }
+    stockTalk?.clear('trainer');
   };
-  let stockTalk = null, talkNpc = null;
   if (stock && stock.window('interact')) {
     stockTalk = createStockTalk(document, stock, {
-      onAccept: () => { if (talkNpc) net.restore(talkNpc); },
-      onClose: () => { trainerGreeting = false; }, mover,
+      onAccept: (npc) => net.restore(npc),
+      onQuest: (id) => net.questOp('accept', id), onDecline: (id) => net.questOp('decline', id), mover,
     });
     root.appendChild(stockTalk.el);
   }
   const renderHealer = (m) => {
     if (stockTalk) {
-      talkNpc = m.npc;
-      trainerGreeting = false;
       Object.assign(stockTalk.el.style, { left: '50%', marginLeft: '-192px' });
-      stockTalk.show(healerTalk(m, money));
+      stockTalk.show({ ...healerTalk(m, money), npc: m.npc, kind: 'healer' });
       return;
     }
     healPanel.replaceChildren(el('h2', '', m.nm), el('div', 'line', healerText(m, money)));
@@ -658,6 +669,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
     healPanel.classList.add('open');
   };
   net.on.healer = renderHealer;
+  net.on.healclose = () => { stockTalk?.clear('healer'); healPanel.classList.remove('open'); };
 
   // --- group ---
   // The stock group window and invitation when the interface is there, plain

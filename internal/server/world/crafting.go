@@ -30,6 +30,7 @@ type craftState struct {
 	skills  map[int]int
 	making  *making
 	master  int64 // the craft master last talked to, whom "join" means
+	open    int64 // the master whose talk is open, until the player leaves
 }
 
 // making is a craft under way.
@@ -99,7 +100,7 @@ func (z *Zone) openMaster(p *Player, n *NPC) {
 	if p.craft == nil {
 		return
 	}
-	p.craft.master = n.ID
+	p.craft.master, p.craft.open = n.ID, n.ID
 	prof, ok := rules.Professions[masterSkill(n)]
 	switch {
 	case !ok:

@@ -381,8 +381,8 @@ func (z *Zone) questTouch(p *Player, n *NPC) bool {
 	}
 	for _, d := range qs.All() {
 		if strings.EqualFold(d.Giver, n.Name) && z.available(p, d) {
-			p.questOffer = d.ID
-			p.send(protocol.QuestOffer{T: protocol.TQuestOffer, ID: d.ID, Title: d.Title, NPC: n.title(), Text: d.Offer, Reward: rewardText(p, d)})
+			p.questOffer, p.questGiver = d.ID, n.ID
+			p.send(protocol.QuestOffer{T: protocol.TQuestOffer, ID: d.ID, Title: d.Title, NPC: n.title(), NID: n.ID, Text: d.Offer, Reward: rewardText(p, d)})
 			sys(p, n.title()+" says: \""+d.Offer+"\"")
 			return false // the NPC's own services stay open beside the offer
 		}
@@ -429,7 +429,7 @@ func (z *Zone) QuestOp(p *Player, m *protocol.QuestOp) {
 		z.acceptQuest(p, m.ID)
 	case "decline":
 		if p.questOffer == m.ID {
-			p.questOffer = ""
+			p.questOffer, p.questGiver = "", 0
 		}
 	case "abandon":
 		z.abandonQuest(p, m.ID)
@@ -437,6 +437,7 @@ func (z *Zone) QuestOp(p *Player, m *protocol.QuestOp) {
 		z.chooseReward(p, m.ID, m.N)
 	case "journal":
 		z.sendQuests(p)
+		z.resendChoices(p)
 	}
 }
 
@@ -459,7 +460,7 @@ func (z *Zone) acceptQuest(p *Player, id string) {
 	}
 	q := &store.Quest{CharID: p.Char.ID, Quest: id}
 	p.quests[id] = q
-	p.questOffer = ""
+	p.questOffer, p.questGiver = "", 0
 	z.saveQuest(p, q)
 	sys(p, "You begin the quest: "+d.Title+".")
 	z.questProgress(p, d, q) // a step may be met already (items held)
@@ -631,18 +632,34 @@ func (z *Zone) finishQuest(p *Player, d *QuestDef, q *store.Quest, giver *NPC) {
 	if len(d.Rewards.Choose) > 0 {
 		q.Step = len(d.Steps)
 		z.saveQuest(p, q)
-		m := protocol.QuestReward{T: protocol.TQuestReward, ID: d.ID, Title: d.Title}
-		for i, id := range d.Rewards.Choose {
-			name := id
-			if it := z.W.Cat.Items[id]; it != nil {
-				name = it.Name
-			}
-			m.Choose = append(m.Choose, protocol.QuestChoice{N: i, ID: id, Name: name})
-		}
-		p.send(m)
+		z.sendChoice(p, d)
 		return
 	}
 	z.closeQuest(p, d, q)
+}
+
+// sendChoice offers the pick of a finished quest's reward.
+func (z *Zone) sendChoice(p *Player, d *QuestDef) {
+	m := protocol.QuestReward{T: protocol.TQuestReward, ID: d.ID, Title: d.Title}
+	for i, id := range d.Rewards.Choose {
+		name := id
+		if it := z.W.Cat.Items[id]; it != nil {
+			name = it.Name
+		}
+		m.Choose = append(m.Choose, protocol.QuestChoice{N: i, ID: id, Name: name})
+	}
+	p.send(m)
+}
+
+// resendChoices offers again every reward still waiting to be picked, so a
+// closed window does not strand it.
+func (z *Zone) resendChoices(p *Player) {
+	for _, q := range p.activeQuests() {
+		d := z.W.Quests.Get(q.Quest)
+		if d != nil && q.Step >= len(d.Steps) && len(d.Rewards.Choose) > 0 {
+			z.sendChoice(p, d)
+		}
+	}
 }
 
 // rewardSlots is the pack room a quest's reward needs.

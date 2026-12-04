@@ -151,6 +151,8 @@ type Player struct {
 	craft        *craftState             // tradeskills and the craft under way
 	quests       map[string]*store.Quest // quest progress by quest id
 	questOffer   string                  // the quest last offered, which accept answers
+	questGiver   int64                   // the NPC whose offer is open
+	healer       int64                   // the healer whose offer is open
 	// graceEnd is when a disconnected character in a fight leaves the world.
 	graceEnd float64
 

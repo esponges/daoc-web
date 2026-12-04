@@ -176,6 +176,7 @@ func (z *Zone) openHealer(p *Player, n *NPC) {
 		return
 	}
 	price := rules.RestorePrice(p.Char.Level)
+	p.healer = n.ID
 	p.send(protocol.Healer{T: protocol.THealer, NPC: n.ID, Name: n.title(), Lost: p.Char.ConLost, Price: price,
 		Total: price * int64(p.Char.ConLost)})
 }
@@ -206,6 +207,7 @@ func (z *Zone) Restore(p *Player, id int64) {
 		p.errMsg("restore", "Could not save that; try again.")
 		return
 	}
+	p.healer = 0 // the client shut the window on accepting
 	z.W.recalc(p)
 	p.sendInv(z.W.Cat, c.Money)
 	p.send(protocol.ChatMsg{T: protocol.TChatMsg, Ch: "sys", From: n.title(),

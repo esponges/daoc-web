@@ -665,6 +665,7 @@ func ifSeen(seen bool, v float64) float64 {
 // killPlayer ends a player's life until they return to their bind point.
 func (z *Zone) killPlayer(p *Player, by *NPC) {
 	z.closeShop(p)
+	z.closeTalk(p)
 	z.cancelPlayerCast(p, "")
 	p.song = nil // a dead caster plays nothing
 	z.endAllConc(p)

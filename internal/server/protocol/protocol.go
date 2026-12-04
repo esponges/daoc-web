@@ -1008,8 +1008,21 @@ type QuestOffer struct {
 	ID     string `json:"id"`
 	Title  string `json:"nm"`
 	NPC    string `json:"npc"`
+	NID    int64  `json:"nid,omitempty"` // the giver's entity id
 	Text   string `json:"text"`
 	Reward string `json:"reward,omitempty"`
+}
+
+// The windows a talk opens close with these.
+const (
+	TQuestOfferClose = "questofferclose" // the open quest offer is withdrawn (walked away, died, giver gone)
+	THealClose       = "healclose"       // the open healer offer is closed, likewise
+	TCraftClose      = "craftclose"      // the craft master was left behind
+)
+
+// Closed is a message with nothing but its type: the window it names is shut.
+type Closed struct {
+	T string `json:"t"`
 }
 
 // QuestChoice is one item offered as a reward.

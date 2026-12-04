@@ -256,6 +256,10 @@ func (z *Zone) add(p *Player) {
 	z.players[p.ID] = p
 	p.shop = 0 // a shop never follows a character into another zone
 	p.trainer = 0
+	p.questGiver, p.healer = 0, 0
+	if p.craft != nil {
+		p.craft.open = 0
+	}
 }
 
 func (z *Zone) tickPlayer(p *Player) {
@@ -284,6 +288,7 @@ func (z *Zone) tickPlayer(p *Player) {
 	z.checkTrade(p)
 	z.checkDuel(p)
 	z.checkSmith(p)
+	z.checkTalk(p)
 	z.craftTick(p)
 	z.questTick(p)
 	z.continuePlayerCast(p)

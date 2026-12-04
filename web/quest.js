@@ -15,6 +15,13 @@ export function questView(m) {
   };
 }
 
+// offerProse is the offer's text with a phrase to click: the one the quest
+// marks in [brackets], or a closing question when it marks none.
+export function offerProse(text) {
+  const t = String(text ?? '');
+  return /\[[^\]]+\]/.test(t) ? t : (t ? t + '\n\n' : '') + 'Will you [help]?';
+}
+
 // offerView is the prompt for a `questoffer`.
 export function offerView(m) {
   return { id: m.id, head: m.nm + ' - ' + m.npc, text: m.text, reward: m.reward ? 'Reward: ' + m.reward : '' };
@@ -29,6 +36,7 @@ const el = (doc, tag, cls, text) => {
 
 // createQuests builds the window, hidden.
 //   onOp(op, id, n)   a quest request: "accept", "decline", "abandon", "choose" or "journal"
+// offer(m) shows an offer here only when there is no stock talk window.
 export function createQuests(doc, { onOp, mover } = {}) {
   const root = el(doc, 'div', 'panel quests');
   Object.assign(root.style, { position: 'fixed', left: '50%', top: '110px', marginLeft: '-210px', width: '420px', zIndex: 16, display: 'none' });
@@ -39,8 +47,17 @@ export function createQuests(doc, { onOp, mover } = {}) {
   Object.assign(list.style, { maxHeight: '220px', overflowY: 'auto' });
   const done = el(doc, 'div', 'dim');
   const reward = el(doc, 'div');
-  root.append(title, offer, reward, list, done);
-  let open = false;
+  let open = false, offered = '';
+  const hide = () => { open = false; root.style.display = 'none'; };
+  const close = el(doc, 'button', 'close', 'Close');
+  close.addEventListener('click', () => {
+    if (offered) onOp && onOp('decline', offered);
+    clearOffer();
+    reward.replaceChildren(); // the journal offers it again
+    hide();
+  });
+  const clearOffer = () => { offered = ''; offer.replaceChildren(); };
+  root.append(title, offer, reward, list, done, close);
   const show = () => { open = true; root.style.display = 'block'; };
   const btn = (label, fn) => { const b = el(doc, 'button', '', label); b.addEventListener('click', fn); return b; };
   return {
@@ -57,10 +74,26 @@ export function createQuests(doc, { onOp, mover } = {}) {
     },
     offer(m) {
       const v = offerView(m);
-      offer.replaceChildren(el(doc, 'b', '', v.head), el(doc, 'div', '', v.text), el(doc, 'div', 'dim', v.reward),
-        btn('Accept', () => { offer.replaceChildren(); onOp && onOp('accept', v.id); }),
-        btn('Decline', () => { offer.replaceChildren(); onOp && onOp('decline', v.id); }));
+      const accept = () => { clearOffer(); onOp && onOp('accept', v.id); };
+      const prose = el(doc, 'div');
+      prose.style.whiteSpace = 'pre-wrap';
+      for (const [i, part] of offerProse(v.text).split(/\[([^\]]+)\]/).entries()) {
+        const s = el(doc, 'span', i % 2 ? 'hot' : '', part);
+        if (i % 2) { Object.assign(s.style, { color: '#ffd76a', textDecoration: 'underline', cursor: 'pointer' }); s.addEventListener('click', accept); }
+        prose.appendChild(s);
+      }
+      offered = v.id;
+      offer.replaceChildren(el(doc, 'b', '', v.head), prose, el(doc, 'div', 'dim', v.reward),
+        btn('Accept', accept),
+        btn('Decline', () => { clearOffer(); onOp && onOp('decline', v.id); }));
       show();
+    },
+    // closeOffer drops an offer the server withdrew, and the window with it
+    // when the offer was why it was open.
+    closeOffer() {
+      if (!offered) return;
+      clearOffer();
+      if (!reward.firstChild) hide();
     },
     reward(m) {
       reward.replaceChildren(el(doc, 'b', '', 'Choose your reward for ' + m.nm),

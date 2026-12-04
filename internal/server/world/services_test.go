@@ -259,3 +259,23 @@ func TestSpecUnlocksAndHints(t *testing.T) {
 		t.Errorf("greeting %q", s)
 	}
 }
+
+func TestHealerOfferClosesWithDistanceAndDeath(t *testing.T) {
+	r := newRig(t, npcAt(1, "Hilda", "DOL.GS.GameHealer", 30050, 30000))
+	p := r.player("Patient", 12, 30000, 30000, true)
+	p.Char.ConLost = 3
+	r.z.Interact(p, 1)
+	drain(p)
+	p.Body.X += 2000
+	r.z.checkTalk(p)
+	if got := sentOf[protocol.Closed](p, protocol.THealClose); len(got) != 1 || p.healer != 0 {
+		t.Fatalf("walking away: %d closes", len(got))
+	}
+	p.Body.X -= 2000
+	r.z.Interact(p, 1)
+	drain(p)
+	r.z.killPlayer(p, nil)
+	if got := sentOf[protocol.Closed](p, protocol.THealClose); len(got) != 1 {
+		t.Fatalf("dying: %d closes", len(got))
+	}
+}

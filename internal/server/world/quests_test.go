@@ -297,3 +297,60 @@ func TestQuestFilesAreChecked(t *testing.T) {
 		t.Error("a missing folder is no quests, not an error")
 	}
 }
+
+func TestOfferClosesWithDistance(t *testing.T) {
+	r, d := questRig(t)
+	p := questPlayer(t, r, "Warriorone")
+	r.z.Interact(p, 980)
+	drain(p)
+	r.z.checkTalk(p)
+	if got := sentOf[protocol.Closed](p, protocol.TQuestOfferClose); len(got) != 0 {
+		t.Fatal("closed while still beside the giver")
+	}
+	p.Body.X += 2000
+	r.z.checkTalk(p)
+	r.z.checkTalk(p)
+	if got := sentOf[protocol.Closed](p, protocol.TQuestOfferClose); len(got) != 1 {
+		t.Fatalf("want one close, got %d", len(got))
+	}
+	p.Body.X -= 2000
+	r.z.QuestOp(p, &protocol.QuestOp{Op: "accept", ID: d.ID})
+	if p.quests[d.ID] != nil {
+		t.Error("a withdrawn offer was accepted")
+	}
+}
+
+func TestClosedRewardChoiceComesBackWithTheJournal(t *testing.T) {
+	r, d := questRig(t)
+	d.Rewards = QuestReward{Choose: []string{"shield", "helm"}}
+	d.Steps = d.Steps[2:]
+	p := questPlayer(t, r, "Warriorone")
+	r.z.Interact(p, 980)
+	r.z.QuestOp(p, &protocol.QuestOp{Op: "accept", ID: d.ID})
+	r.w.addItem(p, "quest_pelt", 1)
+	r.z.Interact(p, 981)
+	drain(p)
+	r.z.QuestOp(p, &protocol.QuestOp{Op: "journal"})
+	if rw := sentOf[protocol.QuestReward](p, protocol.TQuestReward); len(rw) != 1 || len(rw[0].Choose) != 2 {
+		t.Fatalf("the journal did not offer the choice again: %+v", rw)
+	}
+	r.z.QuestOp(p, &protocol.QuestOp{Op: "choose", ID: d.ID, N: 0})
+	drain(p)
+	r.z.QuestOp(p, &protocol.QuestOp{Op: "journal"})
+	if rw := sentOf[protocol.QuestReward](p, protocol.TQuestReward); len(rw) != 0 {
+		t.Errorf("offered a choice already made: %+v", rw)
+	}
+}
+
+func TestAskingAPlainNPCAlsoTalksQuests(t *testing.T) {
+	r, d := questRig(t)
+	p := questPlayer(t, r, "Warriorone")
+	r.z.AskTask(p, 980)
+	if got := sentOf[protocol.QuestOffer](p, protocol.TQuestOffer); len(got) != 1 || got[0].NID != 980 {
+		t.Fatalf("right-clicking the giver made no offer: %+v", got)
+	}
+	r.z.QuestOp(p, &protocol.QuestOp{Op: "accept", ID: d.ID})
+	if p.quests[d.ID] == nil {
+		t.Fatal("not accepted")
+	}
+}

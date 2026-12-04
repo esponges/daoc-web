@@ -3,7 +3,7 @@
 // way the inventory is: a stock frame, rows of picture, name and detail in
 // stock fonts, and a stock button for Take all.
 
-import { frame, text, icon, itemIcon, hrButton, layoutText } from './uiwin.js';
+import { frame, text, icon, itemIcon, button, hrButton, layoutText } from './uiwin.js';
 
 const WIDTH = 270;
 const ROW_H = 36;
@@ -27,7 +27,8 @@ export function lootRows(corpse, formatMoney) {
 // createStockLoot builds the window, hidden. show(corpse) fills and opens it.
 //   onTake(corpseId, slot)  a row was clicked; slot -1 is the money
 //   onDelve(corpseId, slot) an item's row was right-clicked
-export function createStockLoot(doc, data, { onTake, onDelve, formatMoney = String } = {}) {
+//   onClose()               the close button was pressed
+export function createStockLoot(doc, data, { onTake, onDelve, onClose, formatMoney = String } = {}) {
   const root = doc.createElement('div');
   Object.assign(root.style, { position: 'relative', width: WIDTH + 'px', display: 'none' });
   let corpse = null;
@@ -48,6 +49,10 @@ export function createStockLoot(doc, data, { onTake, onDelve, formatMoney = Stri
     title.style.top = '7px';
     title.style.pointerEvents = 'none';
     root.appendChild(title);
+
+    const x = button(doc, data, 'window_close', WIDTH - 18, 5, () => { api.hide(); onClose?.(); });
+    x.title = 'Close';
+    root.appendChild(x);
 
     rows.forEach((r, i) => {
       const row = doc.createElement('div');
@@ -87,7 +92,7 @@ export function createStockLoot(doc, data, { onTake, onDelve, formatMoney = Stri
     root.appendChild(all.el);
   }
 
-  return {
+  const api = {
     el: root,
     get isOpen() {
       return open;
@@ -114,4 +119,5 @@ export function createStockLoot(doc, data, { onTake, onDelve, formatMoney = Stri
       root.style.display = 'none';
     },
   };
+  return api;
 }

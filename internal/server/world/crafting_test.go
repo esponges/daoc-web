@@ -242,3 +242,23 @@ func TestJoinMeansTheMasterYouTalkedTo(t *testing.T) {
 		t.Errorf("joined %d, want the tailor's craft", p.craft.primary)
 	}
 }
+
+func TestMastersWindowClosesWithDistance(t *testing.T) {
+	r := craftRig(t)
+	p := crafter(t, r, "Smithy")
+	r.z.Craft(p, &protocol.CraftOp{Op: "open"})
+	drain(p)
+	p.Body.X += 2000
+	r.z.checkTalk(p)
+	if got := sentOf[protocol.Closed](p, protocol.TCraftClose); len(got) != 0 {
+		t.Fatal("the player's own window was closed")
+	}
+	p.Body.X -= 2000
+	r.z.Interact(p, 970)
+	drain(p)
+	p.Body.X += 2000
+	r.z.checkTalk(p)
+	if got := sentOf[protocol.Closed](p, protocol.TCraftClose); len(got) != 1 {
+		t.Fatalf("want one close, got %d", len(got))
+	}
+}

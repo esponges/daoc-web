@@ -103,6 +103,12 @@ func (z *Zone) AskTask(p *Player, id int64) {
 	if z.taskTouch(p, n) {
 		return
 	}
+	// A right-click on an NPC with no service asks here, so it is also how the
+	// player talks to a quest NPC. A task may still follow an offer.
+	if z.questTouch(p, n) {
+		return
+	}
+	offered := p.questGiver == n.ID
 	t := p.task
 	if t.Active() {
 		sys(p, n.title()+" says: \"You already have a task. Ask yourself with /task.\"")
@@ -119,7 +125,9 @@ func (z *Zone) AskTask(p *Player, id int64) {
 	kill := (n.Friendly || n.Guard) && rules.KillGiver(n.Name, n.Spawn.Guild)
 	delivery := !kill && n.Friendly && rules.DeliveryGiver(n.Kind == KindTrainer, n.Kind == KindMerchant, n.Name)
 	if !kill && !delivery {
-		sys(p, n.title()+" says: \"I have no task for you.\"")
+		if !offered {
+			sys(p, n.title()+" says: \"I have no task for you.\"")
+		}
 		return
 	}
 	if z.now < p.taskPauseUntil {

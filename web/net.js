@@ -169,6 +169,9 @@ export class NetClient {
       case 'quests': this.quests = m; this.on.quests?.(m); break;
       case 'questoffer': this.on.questoffer?.(m); break;
       case 'questreward': this.on.questreward?.(m); break;
+      case 'questofferclose': this.on.questofferclose?.(); break;
+      case 'healclose': this.healer = null; this.on.healclose?.(); break;
+      case 'craftclose': this.on.craftclose?.(); break;
       case 'craft': this.craft = m; this.on.craft?.(m); break;
       case 'craftprog': this.on.craftprog?.(m); break;
       case 'craftdone': this.on.craftdone?.(m); break;

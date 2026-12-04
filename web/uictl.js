@@ -92,6 +92,23 @@ export function wrapText(measure, text, width) {
   return out;
 }
 
+// hotRuns splits wrapped lines into runs, marking those inside [brackets]:
+// the phrase a talk offers to be clicked. The brackets are dropped, and a
+// phrase broken over two lines stays marked on both.
+export function hotRuns(lines) {
+  let hot = false;
+  return lines.map((line) => {
+    const runs = [];
+    let cur = '';
+    const flush = () => { if (cur) runs.push({ text: cur, hot }); cur = ''; };
+    for (const ch of line) {
+      if (ch === '[' || ch === ']') { flush(); hot = ch === '['; } else cur += ch;
+    }
+    flush();
+    return runs;
+  });
+}
+
 // sliderValue is the value a slider holds when the pointer is x pixels along
 // its track: ticks values, 0 at the left, ticks - 1 at the right.
 export function sliderValue(x, track, ticks) {
@@ -533,6 +550,7 @@ export function createControls(h) {
 
   // A block of wrapped text with a scrollbar: what a trainer or healer says,
   // a quest's story. win.area(adapter or control id).setText(text) fills it.
+  // With setText(text, { onHot }) a [phrase] is highlighted and calls onHot.
   D.TextAreaDef = (env, c, r) => {
     const { doc, data } = env;
     const tpl = data.tpl('TextAreaTemplate', str(c, 'TemplateName'));
@@ -550,11 +568,39 @@ export function createControls(h) {
     inner.style.overflow = 'hidden';
     root.appendChild(inner);
     const measure = (t) => (bf ? layoutText(bf, t).width : t.length * 6);
-    let lines = [], top = 0, bar = null;
+    let lines = [], runs = null, onHot = null, top = 0, bar = null;
+    const HOT = 'rgb(255,215,106)';
+    // drawRuns draws a line with a clickable phrase in it.
+    const drawRuns = (parts, y) => {
+      const click = (e) => { e.style.cursor = 'pointer'; e.dataset.hot = '1'; e.addEventListener('click', () => onHot?.()); };
+      if (!bf) { // a text font flows: spans in one line
+        const row = text(doc, data, fontName, ' ', colors.normal);
+        row.textContent = '';
+        row.style.top = px(y);
+        for (const p of parts) {
+          const s = doc.createElement('span');
+          s.textContent = p.text;
+          if (p.hot) { s.style.color = HOT; s.style.textDecoration = 'underline'; click(s); }
+          row.appendChild(s);
+        }
+        inner.appendChild(row);
+        return;
+      }
+      let x = 0;
+      for (const p of parts) {
+        const t = text(doc, data, fontName, p.text, p.hot ? HOT : colors.normal);
+        t.style.left = px(x);
+        t.style.top = px(y);
+        if (p.hot) click(t);
+        inner.appendChild(t);
+        x += measure(p.text);
+      }
+    };
     const draw = () => {
       inner.textContent = '';
       lines.slice(top, top + view).forEach((ln, k) => {
         if (!ln) return;
+        if (runs) { drawRuns(runs[top + k], k * lineH); return; }
         const t = text(doc, data, fontName, ln, colors.normal);
         t.style.top = px(k * lineH);
         inner.appendChild(t);
@@ -566,8 +612,10 @@ export function createControls(h) {
       get lines() { return lines; },
       get top() { return top; },
       get view() { return view; },
-      setText(t) {
+      setText(t, opts = {}) {
         lines = wrapText(measure, t, r.w - off.x * 2 - 14);
+        onHot = opts.onHot || null;
+        runs = onHot ? hotRuns(lines) : null;
         top = 0;
         draw();
       },
