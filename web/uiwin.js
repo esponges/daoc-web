@@ -530,6 +530,18 @@ function strip(data, name) {
   return { tex: str(tn, 'TextureName'), sx: src.x, sy: src.y, sw: num(tpl, 'RepeatWidth', 100) || 100, sh: num(tpl, 'Height', 6) };
 }
 
+// tileSpans splits a strip w pixels wide into repeats of a segment sw wide,
+// the last one cut short. A segment at least as wide as the strip is one span.
+export function tileSpans(w, sw) {
+  if (!(sw > 0) || sw >= w) return [{ dx: 0, dw: w, sw }];
+  const spans = [];
+  for (let dx = 0; dx < w; dx += sw) {
+    const n = Math.min(sw, w - dx);
+    spans.push({ dx, dw: n, sw: n });
+  }
+  return spans;
+}
+
 // statusBar builds a StatusBarTemplate w pixels wide: a back strip with the
 // fore strip over it, clipped to a fraction. set(f) takes 0 to 1.
 export function statusBar(doc, data, tplName, w) {
@@ -538,8 +550,15 @@ export function statusBar(doc, data, tplName, w) {
   const bg = tpl && strip(data, str(tpl, 'BackgroundHResizeTemplate'));
   const h = (fg && fg.sh) || (bg && bg.sh) || num(tpl, 'Height', 6);
   const root = box(doc, 0, 0, w, h);
+  // The segment repeats, as its RepeatWidth says: stretched, the experience
+  // bar's ten bubbles become one faint smear.
   const draw = (e, st) => {
-    if (st) paint(e, data, { ...st, dw: w, dh: h, sh: st.sh });
+    if (!st) return;
+    for (const span of tileSpans(w, st.sw)) {
+      const cell = box(doc, span.dx, 0, span.dw, h);
+      paint(cell, data, { ...st, sw: span.sw, dw: span.dw, dh: h });
+      e.appendChild(cell);
+    }
   };
   const back = box(doc, 0, 0, w, h);
   draw(back, bg);

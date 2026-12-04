@@ -5,7 +5,7 @@
 // is looked at in a browser.
 
 import { readFileSync, existsSync } from 'node:fs';
-import { UIData, nineSlice, layoutText, place, pngPath, buildWindow, child, num, str, hrCells, hrButton, compassOffset, registerDrawer, missingDrawing, forgetReported, icon, resolveIcon, itemIcon, itemIconNumber, styleIcon, styleIconNumber, spellIconRef } from './uiwin.js';
+import { UIData, nineSlice, layoutText, place, pngPath, buildWindow, child, num, str, hrCells, tileSpans, hrButton, compassOffset, registerDrawer, missingDrawing, forgetReported, icon, resolveIcon, itemIcon, itemIconNumber, styleIcon, styleIconNumber, spellIconRef } from './uiwin.js';
 
 let failed = 0;
 const check = (name, ok, extra = '') => {
@@ -200,6 +200,12 @@ check('empty text clears', bw.el.children[1].children.length === 0);
 bw.resize(180, 90);
 check('adapters survive a resize', bw.has('hits'));
 bw.setText('nope', 'x');
+
+// Status bars.
+const bubbles = tileSpans(90, 9);
+check('status bar: a short segment repeats', bubbles.length === 10 && bubbles[9].dx === 81 && bubbles.every((t) => t.dw === 9 && t.sw === 9));
+check('status bar: the last repeat is cut short', tileSpans(50, 22).map((t) => t.sw).join() === '22,22,6');
+check('status bar: a long segment is one span', tileSpans(90, 100).length === 1 && tileSpans(90, 100)[0].sw === 100);
 
 // Stretchable buttons.
 const hr = hrCells(data.tpl('HorizontalResizeImageTemplate', 'hr_n'), 120);
