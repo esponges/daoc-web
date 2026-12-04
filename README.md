@@ -395,6 +395,11 @@ Sources the rules come from:
 - The official [interface guide](https://www.darkageofcamelot.com/using-and-understanding-interface/):
   T turns your torch on and off at night. The client's own keyboard actions ("Torch") and its
   `torchmode` setting agree; the light's colour and reach are this project's.
+- The GameBanshee Grab Bag answer on sprint ([gamebanshee.com/dyw8](https://gamebanshee.com/dyw8)):
+  sprint is a 30 percent bonus to velocity.
+- The official [Tradeskills Overview](https://www.darkageofcamelot.com/?p=2660): skill points are
+  gained by crafting and the best gear needs 1050 to 1100; every other crafting number is this
+  project's, provisional.
 - [OpenDAoC-Core](https://github.com/OpenDAoC/OpenDAoC-Core) (GPL-3.0), read to
   understand rules that no public page gives a number for. Nothing is copied
   from it.
