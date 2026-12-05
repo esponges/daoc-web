@@ -172,7 +172,12 @@ func (z *Zone) Cast(p *Player, spellID int, targetID int64) {
 		return
 	}
 	if p.casting != nil {
-		p.errMsg("cast", "You are already casting a spell.")
+		if p.bookHas(spellID) == nil {
+			p.errMsg("cast", "You do not know that spell.")
+			return
+		}
+		p.nextCast = &queuedCast{spell: spellID, target: targetID}
+		sys(p, "You are already casting a spell! You prepare this spell as a follow up!")
 		return
 	}
 	sp := p.bookHas(spellID)
@@ -332,6 +337,7 @@ func (z *Zone) continuePlayerCast(p *Player) {
 		return
 	}
 	p.casting = nil
+	defer z.castNext(p)
 	sp := c.spell
 	cost := p.powerCost(sp)
 	tx, ty := c.target.position()
@@ -389,6 +395,24 @@ func (z *Zone) continuePlayerCast(p *Player) {
 	}
 }
 
+// queuedCast is a spell asked for while another was being cast: one only, the
+// latest request replacing an earlier one.
+type queuedCast struct {
+	spell  int
+	target int64 // the target named in the request; 0 for the one held when it starts
+}
+
+// castNext starts the follow-up spell, if one is queued, once a cast has
+// landed or failed. It is checked then as any new request is.
+func (z *Zone) castNext(p *Player) {
+	q := p.nextCast
+	if q == nil || p.casting != nil {
+		return
+	}
+	p.nextCast = nil
+	z.Cast(p, q.spell, q.target)
+}
+
 // interruptPlayerCast stops a cast with no effect and no power spent; the
 // spell is ready again after a moment.
 func (z *Zone) interruptPlayerCast(p *Player, text string) {
@@ -401,12 +425,13 @@ func (z *Zone) interruptPlayerCast(p *Player, text string) {
 	z.event(protocol.Event{K: "interrupt", From: p.ID, Text: c.spell.Name}, p.Body.X, p.Body.Y)
 }
 
-// cancelPlayerCast drops a cast with no effect.
+// cancelPlayerCast drops a cast with no effect, and the follow-up with it.
 func (z *Zone) cancelPlayerCast(p *Player, text string) {
 	if p.casting == nil {
 		return
 	}
 	p.casting = nil
+	p.nextCast = nil
 	if text != "" {
 		sys(p, text)
 	}

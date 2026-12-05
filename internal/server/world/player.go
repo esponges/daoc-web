@@ -111,6 +111,7 @@ type Player struct {
 	bookSent       protocol.Book     // what the client was last told
 	buffed         bool              // a spell buff was on at the last sheet
 	casting        *playerCast       // the spell being cast, or nil
+	nextCast       *queuedCast       // the spell asked for during a cast, cast when it ends; nil for none
 	left           *Item             // the weapon in the left hand, or nil
 	task           *store.Task       // the task they hold and have done, loaded at login
 	taskPauseUntil float64           // until when a giver that had nothing is not asked again

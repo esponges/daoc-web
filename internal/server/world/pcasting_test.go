@@ -228,6 +228,51 @@ func TestCastInterrupts(t *testing.T) {
 	}
 }
 
+func TestFollowUpSpell(t *testing.T) {
+	r := casterWorld(t)
+	h := caster(r, "Healer", rules.ClassHealer, 6)
+	h.hp = 50
+	sentOf[protocol.Err](h, "")
+	t.Run("Queued during a cast", func(t *testing.T) {
+		r.z.Cast(h, 3001, 0)
+		r.ticks(TickRate / 2)
+		r.z.Cast(h, 6001, 0)
+		r.z.Cast(h, 3001, 0) // the latest request replaces the earlier one
+		if errs := errsOf(h); len(errs) != 0 {
+			t.Errorf("a request during a cast was refused: %v", errs)
+		}
+		if h.nextCast == nil || h.nextCast.spell != 3001 {
+			t.Fatalf("follow-up %+v, want Minor Mending", h.nextCast)
+		}
+		first := h.casting
+		r.ticks(TickRate + TickRate/2 + 5)
+		if h.casting == nil || h.casting == first || h.casting.spell.ID != 3001 || h.nextCast != nil {
+			t.Errorf("after the first cast landed: casting %+v, follow-up %+v", h.casting, h.nextCast)
+		}
+		r.ticks(2*TickRate + 5)
+		if h.casting != nil {
+			t.Error("the follow-up did not land")
+		}
+	})
+	t.Run("Dropped by an interrupt", func(t *testing.T) {
+		r.ticks(3 * TickRate)
+		r.z.Cast(h, 3001, 0)
+		r.z.Cast(h, 6001, 0)
+		r.z.damaged(h)
+		r.ticks(3 * TickRate)
+		if h.casting != nil || h.nextCast != nil {
+			t.Errorf("casting %v, follow-up %+v after an interrupt", h.casting != nil, h.nextCast)
+		}
+	})
+	t.Run("An unknown spell is not queued", func(t *testing.T) {
+		r.z.Cast(h, 3001, 0)
+		r.z.Cast(h, 999999, 0)
+		if errs := errsOf(h); len(errs) == 0 || !strings.Contains(errs[0], "do not know") || h.nextCast != nil {
+			t.Errorf("errors %v, follow-up %+v", errs, h.nextCast)
+		}
+	})
+}
+
 func TestBuffsRaiseTheSheetAndExpire(t *testing.T) {
 	r := casterWorld(t)
 	h := caster(r, "Healer", rules.ClassHealer, 20)

@@ -17,7 +17,7 @@ A character of a casting class SHALL have a spellbook holding the spells of the 
 - **THEN** the spell is added to the book and the chat log says so
 
 ### Requirement: Casting
-The client SHALL send a cast request naming a spell and, when the spell needs one, a target. The server SHALL accept it only when the caster is alive, knows the spell, has the power, is in range, and is not already casting. Line of sight is not checked yet. A cast SHALL take the spell's cast time, after which the effect applies and power is spent.
+The client SHALL send a cast request naming a spell and, when the spell needs one, a target. The server SHALL accept it only when the caster is alive, knows the spell, has the power, is in range, and is not already casting (a request during a cast becomes the follow-up). Line of sight is not checked yet. A cast SHALL take the spell's cast time, after which the effect applies and power is spent.
 
 #### Scenario: Out of power
 - **WHEN** a caster asks for a spell that costs more power than they have
@@ -41,6 +41,21 @@ A cast SHALL be interrupted when the caster takes damage from a melee blow or sp
 #### Scenario: Recast
 - **WHEN** a spell with a recast time was just cast
 - **THEN** a second request is refused until the time passes
+
+### Requirement: A follow-up spell
+A cast request that arrives while the caster is casting SHALL be kept as the follow-up instead of refused, and the chat log SHALL say "You are already casting a spell! You prepare this spell as a follow up!". There is one follow-up: a later request replaces it. When the cast lands or fails, the follow-up SHALL begin as a new request would, at the target it named or, when it named none, the one held then, and with every check made then. An interrupted or cancelled cast SHALL drop the follow-up. A spell the caster does not know is refused and not kept.
+
+#### Scenario: Two spells in a row
+- **WHEN** a Healer asks for Minor Mending, then asks for it again half a second into the cast
+- **THEN** the second cast begins as soon as the first lands
+
+#### Scenario: The latest request wins
+- **WHEN** a caster asks for two spells during one cast
+- **THEN** only the second is cast after it
+
+#### Scenario: Interrupted
+- **WHEN** a caster with a follow-up is hit mid-cast
+- **THEN** neither spell is cast
 
 ### Requirement: Spell types of the first slice
 The server SHALL apply these spell types from the data: direct damage, bolt, heal, damage over time, damage add, strength, constitution, dexterity and quickness buffs, base armour buff, speed decrease, mesmerize, stun, life drain, speed enhancement, health regeneration buff, and the body, spirit, energy, heat, cold and matter resist buffs. A stat buff SHALL add the spell's `Value` whatever the caster's stat or spec, and the stats a player gets from buffs SHALL be at most the caster-level cap of 1.25 per level. Buffs of one kind do not stack: the strongest counts. Spell types outside the list SHALL stay in the book marked as not yet working, and casting one SHALL say so and spend nothing. Status: reference (DOLSharp and OpenDAoC-Core agree on the flat value and the cap).
