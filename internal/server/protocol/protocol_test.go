@@ -81,6 +81,27 @@ func TestDelveInfoMarshals(t *testing.T) {
 	}
 }
 
+func TestDelveInfoSummaryIsAdditive(t *testing.T) {
+	// An item's summary rides in mi; a message without one leaves it out.
+	d := DelveInfo{T: TDelveInfo, Name: "bronze hammer", Level: 2, Lines: []string{"Level 2"}, Mini: []string{"Level 2", "DPS 1.8  Spd 3.1"}}
+	b, _ := json.Marshal(d)
+	if !strings.Contains(string(b), `"mi":["Level 2","DPS 1.8  Spd 3.1"]`) {
+		t.Errorf("%s lacks mi", b)
+	}
+	var back DelveInfo
+	if err := json.Unmarshal(b, &back); err != nil || !reflect.DeepEqual(back, d) {
+		t.Errorf("round trip: %v %+v", err, back)
+	}
+	b, _ = json.Marshal(DelveInfo{T: TDelveInfo, Name: "Frost Bolt", Lines: []string{}})
+	if strings.Contains(string(b), `"mi"`) {
+		t.Errorf("a spell's delve carries mi: %s", b)
+	}
+	var old DelveInfo
+	if err := json.Unmarshal([]byte(`{"t":"delveinfo","nm":"x","ln":["a"]}`), &old); err != nil || old.Mini != nil {
+		t.Errorf("old shape: %v %+v", err, old)
+	}
+}
+
 func TestServerMessagesMarshal(t *testing.T) {
 	s := Snap{T: TSnap, Tick: 5, Ack: 100, You: Self{X: 1, Y: 2, HP: 10}, Ents: []Entity{{ID: 1, K: "n", Name: "wolf", X: 3}}}
 	b, err := json.Marshal(s)

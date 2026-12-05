@@ -30,7 +30,8 @@ import { createKeyWindow } from './keywin.js';
 import { createMainMenu } from './mainmenu.js';
 import { sheetView, trainerView, healerText, conColour, infoLines } from './sheet.js';
 import { createStockQuiver } from './quiverwin.js';
-import { delveEntries, rightClick, DELVE_HINT, REMOVE_HINT } from './delve.js';
+import { delveEntries, rightClick, createDelveRouter, DELVE_HINT, REMOVE_HINT } from './delve.js';
+import { createStockItemInfo } from './iteminfo.js';
 import { createStockTrainer, pairLeft } from './trainwin.js';
 import { createStockTalk, healerTalk } from './talk.js';
 import { chatLine, createStockGroup, createPlainGroup, createInvitePrompt } from './group.js';
@@ -128,10 +129,27 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     say(l.text, l.kind);
   };
   // Right-click on an item, spell or style: the server's answer goes to the log, the
-  // name of a piece of gear in its con colour against the player's own level.
-  net.on.delveinfo = (m) => { for (const e of delveEntries(m, net.me?.level || 1, conColor)) say(e.text, e.kind, e.color); };
+  // name of a piece of gear in its con colour against the player's own level. A
+  // pack or doll item's goes to the stock item window instead, when there is one.
+  // Answers come back in the order asked, so the router knows which is which.
+  let itemInfo = null;
+  const delves = createDelveRouter();
+  const sendDelve = net.delve.bind(net);
+  // target, for a pack or doll item, is {item, el}: what the window shows it by.
+  net.delve = (from, what, target) => {
+    delves.push(target && itemInfo ? target : 'log');
+    sendDelve(from, what);
+  };
+  net.on.delveinfo = (m) => {
+    const to = delves.next();
+    if (to !== 'log') { itemInfo.show(m, to.item, to.el); return; }
+    for (const e of delveEntries(m, net.me?.level || 1, conColor)) say(e.text, e.kind, e.color);
+  };
   // A refusal ends a run of buys: the quantity stops at the first the server turns down.
-  net.on.err = (m) => { say(m.text, 'err'); stockShop?.fail(); if (!stock) log?.(m.text, 'info'); };
+  net.on.err = (m) => {
+    if (m.code === 'delve') delves.next();
+    say(m.text, 'err'); stockShop?.fail(); if (!stock) log?.(m.text, 'info');
+  };
 
   // --- vitals ---
   // The stock summary window replaces the built-in bars when it is there.
@@ -296,6 +314,8 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   // The stock paper doll replaces the plain pack when the interface is there.
   let stockPack = null;
   if (stock) {
+    // The item windows a right-click on a pack or doll item opens.
+    if (stock.window('MiniInfo') && stock.window('Info')) itemInfo = createStockItemInfo(document, stock, { mover, colorFor: (lv) => conColor(lv, net.me?.level || 1) });
     stockPack = createStockPack(document, stock, {
       onMove: (from, to) => net.equip(from, to),
       onUse: (slot) => {
@@ -307,7 +327,8 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
         else if (it && it.k === 'poison') net.useItem(slot);
       },
       onDestroy: (slot) => net.equip(slot, -1),
-      onDelve: (slot) => net.delve('inv', { slot }),
+      onDelve: (slot, cell) => net.delve('inv', { slot }, { item: net.inv.items.find((i) => i.slot === slot), el: cell }),
+      onAutoEquip: (slot) => net.equip(slot, -2),
       onUnequip: (slot) => {
         const free = stockPack.freeSlot();
         if (free >= 0) net.equip(slot, free);
@@ -823,20 +844,6 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     }
   }
 
-  // Keys the UI owns; returns true when it used the event.
-  function key(e) {
-    if (chatApi.typing) return true;
-    if (e.code === 'Enter') { openChat(); e.preventDefault(); return true; }
-    if (e.code === 'Slash') { openChat('/'); e.preventDefault(); return true; }
-    // The windows, on whatever keys the keymap gives them.
-    if (keyboard && dispatch(keyboard.map, e, windowKeys)) return true;
-    // 1 to 0 use the first quickbar's slot, with Shift the second's, with Alt the
-    // third's. 1 on an empty first slot falls through to the attack key.
-    const ks = keySlot(e);
-    if (ks) {
-      const r = quickbars.entryAt(ks.bar, ks.slot);
-      if (!r && ks.bar === 0 && ks.slot === 0) return false;
-      if (e.preventDefault) e.preventDefault(); // Alt+digit must not reach the browser
   // The main menu (the menu bar's button, or a plain Menu button without the
   // converted interface) and the Keyboard Configuration window it opens.
   const keyWin = keyboard ? createKeyWindow(document, stock, keyboard, { say: (t) => say(t, 'sys'), mover }) : null;
@@ -869,6 +876,20 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     showGroup: () => toggleGroup(),
   };
 
+  // Keys the UI owns; returns true when it used the event.
+  function key(e) {
+    if (chatApi.typing) return true;
+    if (e.code === 'Enter') { openChat(); e.preventDefault(); return true; }
+    if (e.code === 'Slash') { openChat('/'); e.preventDefault(); return true; }
+    // The windows, on whatever keys the keymap gives them.
+    if (keyboard && dispatch(keyboard.map, e, windowKeys)) return true;
+    // 1 to 0 use the first quickbar's slot, with Shift the second's, with Alt the
+    // third's. 1 on an empty first slot falls through to the attack key.
+    const ks = keySlot(e);
+    if (ks) {
+      const r = quickbars.entryAt(ks.bar, ks.slot);
+      if (!r && ks.bar === 0 && ks.slot === 0) return false;
+      if (e.preventDefault) e.preventDefault(); // Alt+digit must not reach the browser
       if (r && !e.repeat) quickbars.use(r);
       return true;
     }

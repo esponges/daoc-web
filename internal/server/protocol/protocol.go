@@ -774,6 +774,9 @@ type DelveInfo struct {
 	Level int      `json:"lv,omitempty"`
 	Con   bool     `json:"con,omitempty"`
 	Lines []string `json:"ln"`
+	// Mini is an item's summary for the stock item window: at most seven short
+	// lines, the level first. Items only; spells and styles leave it out.
+	Mini []string `json:"mi,omitempty"`
 }
 
 // Shoot is the archer's bow order. Mode "" draws at the held target and keeps

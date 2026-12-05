@@ -24,3 +24,17 @@ export function delveEntries(m, myLevel, colorFor) {
 export function rightClick(ev, { clearable = false } = {}) {
   return ev.shiftKey && clearable ? 'clear' : 'delve';
 }
+
+// createDelveRouter remembers where each delve's answer should go. The server
+// answers every delve with exactly one `delveinfo` or one `err` (code `delve`),
+// in the order asked, so a queue is enough: push(dest) as a delve is sent,
+// next() as its answer arrives. A destination is 'log' or anything the caller
+// shows the answer by. An answer nobody asked for goes to the log.
+export function createDelveRouter() {
+  const q = [];
+  return {
+    push(dest) { q.push(dest); },
+    next() { return q.length ? q.shift() : 'log'; },
+    get pending() { return q.length; },
+  };
+}

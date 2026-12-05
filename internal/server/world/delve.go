@@ -184,6 +184,7 @@ func itemInfo(cat *Catalog, it *Item, held *invItem) *protocol.DelveInfo {
 	if it.Price > 0 {
 		add("Worth: %s", moneyText(it.Price))
 	}
+	d.Mini = itemSummary(it, v.Kind, q, held)
 	return d
 }
 
@@ -268,4 +269,67 @@ func styleInfo(s *StyleDef) *protocol.DelveInfo {
 		add("Defence: %+d%%", s.BonusToDef)
 	}
 	return d
+}
+
+// maxMini is how many summary lines the stock item window has room for.
+const maxMini = 7
+
+// shieldSize names a shield's size, which the item table keeps in its damage type.
+var shieldSize = map[int]string{1: "Small", 2: "Medium", 3: "Large"}
+
+// itemSummary is the short form of an item for the stock item window: its level,
+// its key numbers, quality and condition, then its kind, its first bonus and its
+// poison, as many as fit.
+func itemSummary(it *Item, kind string, quality int, held *invItem) []string {
+	var out []string
+	add := func(f string, a ...interface{}) { out = append(out, fmt.Sprintf(f, a...)) }
+	if it.Level > 0 {
+		add("Level %d", it.Level)
+	}
+	switch kind {
+	case "weapon":
+		add("DPS %.1f  Spd %.1f", it.DPS, it.Speed)
+	case "shield":
+		if s := shieldSize[it.DamageType]; s != "" {
+			add("%s shield", s)
+		} else {
+			add("Shield")
+		}
+	case "armour":
+		if it.Absorb > 0 {
+			add("AF %d  Abs %d%%", it.AF, it.Absorb)
+		} else {
+			add("AF %d", it.AF)
+		}
+	case "poison":
+		if it.PoisonCharges > 0 {
+			add("Lasts %d hits", it.PoisonCharges)
+		}
+	}
+	if quality > 0 && repairable(it) {
+		add("Quality %d%%", quality)
+	}
+	if held != nil && repairable(it) {
+		add("Condition %.0f%%", math.Floor(float64(held.Cond)/100))
+	}
+	switch kind {
+	case "weapon":
+		if n := damageName(it.DamageType); n != "" {
+			add("%s%s damage", strings.ToUpper(n[:1]), n[1:])
+		}
+	case "armour":
+		if k := armourKind[it.ObjectType]; k != "" {
+			add("%s armour", k)
+		}
+	}
+	if b := bonusLines(it); len(b) > 0 {
+		add("%s", b[0])
+	}
+	if held != nil && held.Poison != 0 {
+		add("Poisoned (%d)", held.Charges)
+	}
+	if len(out) > maxMini {
+		out = out[:maxMini]
+	}
+	return out
 }

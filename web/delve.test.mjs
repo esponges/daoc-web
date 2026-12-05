@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { delveEntries, rightClick, DELVE_HINT, REMOVE_HINT } from './delve.js';
+import { delveEntries, rightClick, createDelveRouter, DELVE_HINT, REMOVE_HINT } from './delve.js';
 
 const col = (lv, me) => (lv - me >= 4 ? 'red' : 'yellow');
 
@@ -32,3 +32,19 @@ assert.equal(rightClick({ shiftKey: false }), 'delve');
 assert.match(DELVE_HINT, /Right-click/);
 assert.match(REMOVE_HINT, /Shift\+Right-click/);
 console.log('ok: Shift+Right-click clears a clearable slot, a plain right-click delves');
+
+// The router sends each answer where its delve asked, in order, a refusal
+// taking its own turn, and an unasked answer to the log.
+{
+  const r = createDelveRouter();
+  r.push('window'); r.push('log'); r.push('window');
+  assert.equal(r.next(), 'window'); // the item's delveinfo
+  assert.equal(r.next(), 'log');    // a spell between two items
+  assert.equal(r.next(), 'window'); // the second item
+  assert.equal(r.pending, 0);
+  r.push('window'); r.push('window');
+  assert.equal(r.next(), 'window'); // an err for an empty slot uses up the first
+  assert.equal(r.next(), 'window');
+  assert.equal(r.next(), 'log');
+  console.log('ok: delve answers are routed in the order they were asked');
+}

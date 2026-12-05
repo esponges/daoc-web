@@ -2,7 +2,7 @@
 //   node web/pack.test.mjs
 
 import { existsSync, readFileSync } from 'node:fs';
-import { bagCell, coins, WORN_SLOTS, PACK_SLOTS, PAGE_SLOTS } from './pack.js';
+import { bagCell, coins, dollDrop, DOLL_BOTTOM, WORN_SLOTS, PACK_SLOTS, PAGE_SLOTS } from './pack.js';
 import { itemIconNumber } from './uiwin.js';
 
 let failed = 0;
@@ -73,6 +73,24 @@ check('an unknown object type still draws the generic item', pic({ k: 'misc', ot
       ...[32, 33, 34, 35, 36].flatMap((ot) => [42, 43, 44, 45, 46, 47].map((w) => pic({ k: 'armour', ot, w })))]);
     check('every picture is on a converted sheet', [...all].every((n) => firsts.has(n - (n % 100))), [...all].filter((n) => !firsts.has(n - (n % 100))).join(','));
   }
+}
+
+// A pack item dropped on a worn slot: kept there when it can go there, else
+// worn where it belongs (the server picks the slot and swaps).
+{
+  const helm = { k: 'armour', w: 47, ty: 21 }, sword = { k: 'weapon', ty: 11 }, great = { k: 'weapon', ty: 12 };
+  const bow = { k: 'weapon', ty: 13 }, shield = { k: 'shield', ty: 11 }, arrows = { k: 'misc', ty: 40 }, bread = { k: 'misc' };
+  check('a helm on the head', dollDrop(helm, 47) === 'move');
+  check('a helm on the boots goes to the head', dollDrop(helm, 45) === 'auto');
+  check('a sword in the right hand', dollDrop(sword, 40) === 'move');
+  check('a one-hander in the left hand stays there', dollDrop(sword, 41) === 'move');
+  check('a sword on the boots', dollDrop(sword, 45) === 'auto');
+  check('a two-hander never in the left hand', dollDrop(great, 41) === 'auto');
+  check('a bow in the ranged slot', dollDrop(bow, 48) === 'move' && dollDrop(bow, 40) === 'auto');
+  check('a shield in the left hand', dollDrop(shield, 41) === 'move' && dollDrop(shield, 40) === 'auto');
+  check('arrows in any quiver slot', [49, 50, 51, 52].every((s) => dollDrop(arrows, s) === 'move') && dollDrop(arrows, 40) === 'auto');
+  check('bread is left to the server', dollDrop(bread, 42) === 'auto' && dollDrop(null, 42) === 'auto');
+  check('the doll ends above the first pack row', DOLL_BOTTOM <= bagCell(0).y);
 }
 
 console.log(failed ? `${failed} FAILED` : 'all passed');

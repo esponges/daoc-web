@@ -61,6 +61,20 @@ if (!data) {
       const a = w && w.area(name);
       if (a) a.setText( 'Sample text for ' + name + ' that is long enough to wrap onto more than one line of the text area.');
     }
+  } else if (params.get('w') === 'items') {
+    // ?w=items: the item summary and details windows, filled with a made-up sword.
+    const { createStockItemInfo } = await import('./iteminfo.js');
+    const ii = createStockItemInfo(document, data, { colorFor: () => 'rgb(255,255,0)', viewport: () => ({ w: 1100, h: 760 }) });
+    const sample = {
+      nm: 'Sample Sword', lv: 12, con: true,
+      mi: ['Level 12', 'DPS 4.2  Spd 3.7', 'Quality 85%', 'Condition 92%', 'Slash damage', 'Strength: +4'],
+      ln: Array.from({ length: 40 }, (_, i) => 'Sample detail line ' + i + ' of the made-up sword, long enough to wrap in the window.'),
+    };
+    ii.show(sample, { k: 'weapon', ot: 11, ty: 11 });
+    ii.openInfo();
+    Object.assign(ii.mini.el.style, { position: 'absolute', left: '20px', top: '40px' });
+    Object.assign(ii.info.el.style, { position: 'absolute', left: '220px', top: '40px', marginLeft: '0px' });
+    stage.append(ii.mini.el, ii.info.el);
   } else {
   // ?w=Merchant,MiniPet,stats_spells draws just those windows (WindowId or Name) in a row.
   // ?w=all is every window the stock-windows change builds.

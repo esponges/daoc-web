@@ -51,6 +51,9 @@ func TestDelveDescribesWhatThePlayerCanSee(t *testing.T) {
 	if !ok || d.Name != "bronze hammer" || d.Level != 2 || !d.Con {
 		t.Fatalf("worn weapon: %+v ok %v", d, ok)
 	}
+	if len(d.Mini) == 0 || d.Mini[0] != "Level 2" || !has2(d.Mini, "DPS 1.8  Spd 3.1") || !has2(d.Mini, "Condition") || len(d.Mini) > maxMini {
+		t.Errorf("weapon summary = %q", d.Mini)
+	}
 	if !has2(d.Lines, "Level 2") || !has2(d.Lines, "1.8 DPS") || !has2(d.Lines, "3.1 s swing") || !has2(d.Lines, "Condition") {
 		t.Errorf("weapon lines = %v", d.Lines)
 	}
@@ -122,12 +125,50 @@ func TestDelveSpellFromTheBook(t *testing.T) {
 	sent(p)
 	r.z.Delve(p, &protocol.Delve{T: protocol.TDelve, From: "spell", ID: "4242"})
 	d, ok := lastDelve(p)
-	if !ok || d.Name != "Frost Bolt" || d.Con {
+	if !ok || d.Name != "Frost Bolt" || d.Con || d.Mini != nil {
 		t.Fatalf("spell: %+v ok %v", d, ok)
 	}
 	for _, want := range []string{"Level 3", "Range: 1500", "Cast time: 2.5 s", "Damage: 40 cold", "Power cost"} {
 		if !has2(d.Lines, want) {
 			t.Errorf("spell lines %v lack %q", d.Lines, want)
 		}
+	}
+}
+
+// The client routes each reply to the request it answers by order alone, so every
+// delve must be answered by exactly one delveinfo or one err.
+func TestEveryDelveGetsOneReply(t *testing.T) {
+	r := shopRig(t)
+	p := r.player("Alice", 5, 30100, 30000, true)
+	sent(p)
+	for _, m := range []protocol.Delve{
+		{From: "inv", Slot: SlotWeapon}, {From: "inv", Slot: 7}, {From: "shop", ID: "shield"},
+		{From: "loot", Corpse: 999, Slot: 0}, {From: "spell", ID: "1"}, {From: "style", ID: "1"}, {From: "nowhere"},
+	} {
+		m.T = protocol.TDelve
+		r.z.Delve(p, &m)
+		types, _ := sent(p)
+		n := 0
+		for _, t := range types {
+			if t == protocol.TDelveInfo || t == protocol.TErr {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("delve %+v got %d replies (%v)", m, n, types)
+		}
+	}
+}
+
+func TestItemSummaryForArmour(t *testing.T) {
+	helm := &Item{ID: "h", Name: "studded helm", Level: 12, ObjectType: 34, ItemType: 21, AF: 24, Absorb: 19, Quality: 85}
+	got := itemSummary(helm, "armour", 85, &invItem{ID: "h", Cond: 9200})
+	want := []string{"Level 12", "AF 24  Abs 19%", "Quality 85%", "Condition 92%", "Studded armour"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("helm summary = %q, want %q", got, want)
+	}
+	// Not held (a shop's item): no condition.
+	if has2(itemSummary(helm, "armour", 85, nil), "Condition") {
+		t.Error("a shop item shows a condition")
 	}
 }

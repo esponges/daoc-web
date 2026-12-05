@@ -38,6 +38,27 @@ export function bagCell(i) {
   return { page: Math.floor(i / PAGE_SLOTS), x: 12, y: 278 + k * ROW_PITCH, w: 152, h: ROW_ICON };
 }
 
+// DOLL_BOTTOM is where the doll ends on the art: above it, a drop that misses
+// every cell still lands on the doll.
+export const DOLL_BOTTOM = 270;
+
+// dollDrop says what a pack item dropped on worn slot toSlot does: 'move' when
+// the slot is one the item's kind can go in (the player chose it: a left hand,
+// a quiver slot), 'auto' when it isn't, so the server wears it where it belongs.
+// The server checks both; this only picks which to ask for.
+export function dollDrop(it, toSlot) {
+  if (!it) return 'auto';
+  const ty = it.ty || 0;
+  const fits =
+    (it.k === 'armour' && it.w === toSlot) ||
+    (it.k === 'shield' && toSlot === 41) ||
+    (it.k === 'weapon' && ty === 13 && toSlot === 48) ||
+    (it.k === 'weapon' && ty !== 13 && toSlot === 40) ||
+    (it.k === 'weapon' && ty === 11 && toSlot === 41) ||
+    (ty === 40 && toSlot >= 49 && toSlot <= 52);
+  return fits ? 'move' : 'auto';
+}
+
 // coins splits an amount in copper into the five denominations of the game:
 // mithril, platinum, gold, silver, copper.
 export function coins(c) {
@@ -57,8 +78,9 @@ export function coins(c) {
 //   onUse(slot)       click on a pack item
 //   onDestroy(slot)   shift-click
 //   onUnequip(slot)   click on a worn item
-//   onDelve(slot)     right-click on an item, worn or in the pack
-export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip, onDelve } = {}) {
+//   onDelve(slot, el) right-click on an item, worn or in the pack (el: its cell)
+//   onAutoEquip(slot) a pack item dropped on the doll, to be worn where it belongs
+export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip, onDelve, onAutoEquip } = {}) {
   const art = data.art('skin1/pperdoll.bmp');
   const root = doc.createElement('div');
   Object.assign(root.style, { position: 'relative', width: (art ? art.w : 192) + 'px', height: (art ? art.h : 448) + 'px', display: 'none' });
@@ -120,6 +142,12 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
     const c = e && e.closest ? e.closest('[data-slot]') : null;
     return c && root.contains(c) ? Number(c.dataset.slot) : null;
   };
+  // onDoll says whether a screen point is on the doll, above the pack rows.
+  const onDoll = (x, y) => {
+    if (!root.getBoundingClientRect) return false;
+    const r = root.getBoundingClientRect();
+    return x >= r.left && x < r.right && y >= r.top && y < r.top + DOLL_BOTTOM;
+  };
   function press(slot, ev) {
     if (!items.has(slot)) return;
     // Without this the browser starts its own text or image drag, which
@@ -152,7 +180,12 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
       if (d.ghost) {
         d.ghost.remove();
         const to = slotAt(e.clientX, e.clientY);
-        if (to !== null && to !== d.slot) onMove?.(d.slot, to);
+        if (d.slot < PACK_SLOTS && to !== null && to >= PACK_SLOTS) {
+          // On the doll: this slot if it can go there, else where it belongs.
+          if (dollDrop(items.get(d.slot), to) === 'move') onMove?.(d.slot, to);
+          else onAutoEquip?.(d.slot);
+        } else if (to !== null && to !== d.slot) onMove?.(d.slot, to);
+        else if (to === null && d.slot < PACK_SLOTS && onDoll(e.clientX, e.clientY)) onAutoEquip?.(d.slot);
       } else if (e.shiftKey) onDestroy?.(d.slot);
       else if (d.slot >= PACK_SLOTS) onUnequip?.(d.slot);
       else onUse?.(d.slot);
@@ -165,7 +198,7 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
     e.addEventListener('pointerdown', (ev) => { if (ev.button === 2) return; press(slot, ev); });
     e.addEventListener('contextmenu', (ev) => {
       if (ev.preventDefault) ev.preventDefault();
-      if (items.has(slot)) onDelve?.(slot);
+      if (items.has(slot)) onDelve?.(slot, e);
     });
   }
 
@@ -181,7 +214,7 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
         continue;
       }
       e.style.cursor = 'grab';
-      e.title = it.nm + (it.d ? ' — ' + it.d : '') + (slot >= PACK_SLOTS ? '\nclick: take off · right-click for more information' : '\nclick: equip · shift-click: destroy · right-click for more information');
+      e.title = it.nm + (it.d ? ' — ' + it.d : '') + (slot >= PACK_SLOTS ? '\nclick: take off · right-click for more information' : '\nclick or drop on the doll: equip · shift-click: destroy · right-click for more information');
       if (slot < PACK_SLOTS) {
         // A pack row: the icon at half size in the art's box, then the name and the count.
         const pic = icon(doc, data, itemIcon(it));
