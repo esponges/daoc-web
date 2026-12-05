@@ -1097,6 +1097,46 @@ per screen. Differences from `ui/<skin>/`:
   `NiKeyframeData` with a non-finite float. It has no named character
   positions, so the game placed characters in code. Drawing it is a later spike.
 
+### Keyboard presets
+
+`keyboard.dat`, at the top of the install, holds the three presets that the
+stock Keyboard Configuration window offers as RPG, FPS and MMO DEFAULT. It is an
+INI file with one section per preset: `[rpgdefault]`, `[fpsdefault]` and
+`[mmodefault]`. Each section has:
+
+- Four flags, 0 or 1: `ModifiersBreakMoveKeys`, `ForwardBreaksRunlock`,
+  `AltModifier` and `CtrlModifier`.
+- For each slot `NN` from `00` to `89`, a line `keyNN` and a line `shiftNN`.
+
+`keyNN` is a DirectInput scancode (`17` is W, `72` the up arrow). 0 means
+unset. Values from 100 up are mouse buttons: 100 Left, 101 Right, 102 Middle,
+103 Mouse4, 104 Mouse5, 109 `<No Key>` (deliberately empty) and 110 both
+buttons together.
+
+`shiftNN` holds the modifier bits: 1 Shift, 2 Ctrl, 4 Alt. The stock client
+treats the numeric keypad and the arrow block as the same keys: scancode 72 is
+"Up" whichever one you press.
+
+The file doesn't name its slots. `game.dll` registers the actions in a single
+routine (file offset about `0xdbfa` in the shipped build): one push of the
+action's name per action, from "Forward" to "Camera Toggle". Read alongside the
+three presets, that order gives the slot of each action:
+
+- Slots 0–4 and 8–14 follow the registration order.
+- Slots 15–17 and 73–77 are reserved gaps that every preset leaves empty.
+- After each gap the order carries on.
+
+Each placement was checked against all three presets: T Torch at 22, Tab
+Nearest Enemy at 24, I Inventory at 31, NumLock Run Lock at 42, F1–F4 and
+Shift-F1–F4 Target Group at 45–52, Left Mouse Mouse Pan at 78, M Map at 79, J
+Journal at 82. Slots 5–7 hold Down and Walk in some order, and only Walk (slot
+5) is used.
+
+`uiconv` copies the presets unchanged into `web/data/ui/keyboard.json` as
+`{presets: {rpgdefault: {options, keys, mods}}}`. The slot meanings and the
+scancode-to-key table live in `web/keymap.js`. Without the file, the client
+uses its own built-in preset.
+
 ## Animation
 
 The character plays DAoC's own recorded animations. A procedural gait remains

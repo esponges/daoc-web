@@ -263,7 +263,18 @@ interpolated.
   reaches one player in any zone, `/g` the group; tells are pink and group
   lines teal, and the chat window's Group tab shows only the group.
 
-Keys in network mode: `W/S/A/D/Q/E` and the mouse as before, `Enter` to talk
+**Keys are configurable.** The menu bar's main-menu button (a Menu button
+without the converted interface) opens Keyboard: the stock Keyboard
+Configuration window. Click an action, press a key, then ACCEPT. Its preset
+buttons apply the install's three stock layouts (`keyboard.dat`, converted by
+`uiconv`). A new player starts on the stock RPG layout (labelled MMO DEFAULT in
+the atlantis skin), or, with nothing converted, on the client's own keys,
+which are the ones listed below. `1`–`0` (with Shift or Alt) always belong to the
+quickbars, `Enter` and `/` to chat, and `Esc` clears the target. The keymap is
+kept in the browser. The developer panel is ``Ctrl+` `` (or `` ` `` when no
+action has it), and its F/L/V/Shift-C toggles work only while it is open.
+
+Keys in network mode, with the client's own keys: `W/S/A/D/Q/E` and the mouse as before, `Enter` to talk
 (`!` to shout, `/who`, `/pray`, `/bind`, `/invite`, `/disband`, `/tell`, `/g`), `1` attack, `2`-`9`, `0` the styles on the bar (lit when
 usable), `I` the pack, `C` the character sheet (`Shift+C` the free camera), a
 click on a corpse to loot it, a right-click on a merchant, trainer or healer. `Space` jumps, `X` (or `/sit`) sits and stands, `Z` (or `/sprint`) turns sprint on and off, `T` (or `/torch`) lights and puts out your torch (others see its light at night; put it out to be harder to spot), `G` then a click on the ground sets a ground target, `M` opens the Command window, and the classic emotes are slash commands (`/wave`, `/bow`, `/dance`, `/cheer`, `/clap`, `/cry`, `/curtsey`, `/flex`, `/kiss`, `/laugh`, `/point`, `/salute`, `/bang`, `/victory`, `/beckon`, `/blush`). A seated character regains health, power and endurance twice as fast, and stands up to do anything else; a long fall costs health, and a lake is swum, not walked. The numbers are the rule book's `rules-resting`, `rules-falling` and `rules-movement`, all provisional. Administrators: `/gm goto

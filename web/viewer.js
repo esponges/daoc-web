@@ -32,6 +32,7 @@ import { eventLine, conColour } from './sheet.js';
 import { effectRows, effectIcon, effectChangeLines, spellLine, castLine, petLine, petNames } from './effects.js';
 import { loadUI, registerFonts, icon, spellIconRef } from './uiwin.js';
 import { torchStrength, torchLights, nearestLights, savedTorch, saveTorch } from './torch.js';
+import { load as loadKeymap, loadPresets, dispatch, pressed, heldActionOf, moveAxes, runLockAfter, releaseOnModifier, bindingName } from './keymap.js';
 
 // The game's typeface for page text (the zone picker, names over heads), when
 // the interface has been converted; the offline viewer has no stock windows
@@ -718,6 +719,11 @@ async function main() {
   // character is in and which character to draw.
   let groundFn = (x, y, z) => z || 0, clampFn = (x, y) => [x, y], waterFn = () => null;
   let net = null, welcome = null;
+  // The keymap: the saved one, else the stock RPG default once the converted
+  // presets arrive, else the built-in keys. The keyboard window changes map.
+  const keyStore = (() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem() {} }; } })();
+  const keyboard = { map: loadKeymap(keyStore, null), presets: null, store: keyStore };
+  const presetsReady = loadPresets().then((p) => { keyboard.presets = p; keyboard.map = loadKeymap(keyStore, p); });
   if (PLAY) {
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + location.host + '/ws');
     net = new NetClient({ ws, ground: { groundAt: (x, y, z) => groundFn(x, y, z), clamp: (x, y) => clampFn(x, y), waterAt: (x, y) => waterFn(x, y) } });
@@ -917,12 +923,15 @@ async function main() {
     };
     // The game's own windows when uiconv has been run; the built-in ones if not.
     const stock = await loadUI();
+    await presetsReady;
     if (stock) { registerFonts(document, stock); document.body.classList.add('stock'); }
     else console.info('stock interface not converted (go run ./cmd/uiconv); using the built-in one');
-    ui = createUI(net, { log, stock, getTarget: () => combat.target, mapSource: () => (world.kind === 'outdoor' && world.atlasImg ? { name: man.name, extent: world.extent, canvas: buildPicture(document, { heights: world.heights, grid: world.grid, cell: world.cell, atlasImg: world.atlasImg, atlasPx: world.atlasPx }) } : { name: man.name }) });
+    ui = createUI(net, { log, stock, keyboard, getTarget: () => combat.target, mapSource: () => (world.kind === 'outdoor' && world.atlasImg ? { name: man.name, extent: world.extent, canvas: buildPicture(document, { heights: world.heights, grid: world.grid, cell: world.cell, atlasImg: world.atlasImg, atlasPx: world.atlasPx }) } : { name: man.name }) });
     if (stock) { chatOut = (t, k) => ui.say(t, k); logEl.style.display = 'none'; }
     if (savedTorch(window.localStorage) === 'off') net.chat('say', '/torch off');
-    log('Welcome, ' + welcome.name + '. Enter talks, 1 attacks, 1-0 use your first quickbar (Shift and Alt the second and third), I opens your pack, J your task, ` shows developer info.', 'info');
+    const keyOf = (id, none) => bindingName(keyboard.map.bind[id]) || none;
+    log('Welcome, ' + welcome.name + '. Enter talks, ' + keyOf('combatMode', '1') + ' attacks, 1-0 use your first quickbar (Shift and Alt the second and third), ' +
+      keyOf('showInventory', 'nothing') + ' opens your pack, ' + keyOf('journal', 'nothing') + ' your task. Keys are set in the main menu, on the menu bar.', 'info');
     // Lasting spells: a row of badges by kind under the vitals, counting down,
     // and a line when a hold or slow begins or ends.
     const fxEl = document.createElement('div');
@@ -1026,47 +1035,54 @@ async function main() {
   let wireframe = false;
   // G toggles ground detail, to compare against the atlas alone.
   let detailOn = true;
-  // Running is the default; R toggles walking.
+  // Running is the default; the Walk action toggles walking.
   let walkMode = false;
-  let groundArmed = false; // T was pressed: the next click on the ground sets the ground target
+  // Run Lock moves forward with no key held, until a back key (or a second
+  // press) stops it.
+  let runLock = false;
+  let groundArmed = false; // Ground Target was pressed: the next click on the ground sets it
   // The developer panel (zone, grid, triangles, key help) is out of the way
-  // while playing; the backquote key brings it back. The offline viewer, which
-  // is a developer's tool, starts with it up.
+  // while playing; backquote (when no action has it) or Ctrl-backquote brings
+  // it back. The offline viewer, which is a developer's tool, starts with it up.
   const devPanel = $('hud');
   if (welcome) devPanel.style.display = 'none';
-  addEventListener('keydown', (e) => {
-    if (ui && ui.key(e)) return;
-    if (e.code === 'Backquote' && !e.repeat) devPanel.style.display = devPanel.style.display === 'none' ? '' : 'none';
-    keys.add(e.code);
+  const devOpen = () => devPanel.style.display !== 'none';
+  const say = (c) => net && net.chat('say', c);
+  // The actions the world performs (the UI performs the windows').
+  const worldKeys = {
+    walk: () => { walkMode = !walkMode; },
+    runLock: () => { runLock = runLockAfter(keyboard.map, runLock, 'runLock'); },
+    runLock2: () => { runLock = runLockAfter(keyboard.map, runLock, 'runLock2'); },
+    sprint: () => say('/sprint'),
+    sit: () => say('/sit'),
+    follow: () => say('/follow'),
+    stick: () => say('/stick'),
+    face: () => say('/face'),
+    stealth: () => say('/stealth'),
+    combatMode: () => { if (combat) combat.toggleAttack(orbit.yaw); },
+    targetEnemy: () => { // Tab would otherwise move focus out of the page
+      if (!combat) return;
+      const t = combat.targetNext(orbit.yaw);
+      if (t) log('You target ' + 'the ' + t.name + '.', 'info');
+    },
+    shoot: () => net && net.shoot(net.me && net.me.drawing ? 'stop' : ''),
+    criticalShot: () => net && net.shoot('critical'),
+    rapidFire: () => net && net.shoot('rapid'),
+    torch: () => { // the stock keyboard's Torch action
+      if (!net) return;
+      saveTorch(window.localStorage, !net.me.torch);
+      say('/torch');
+    },
+    groundTarget: () => { if (net) { groundArmed = true; log('Click the ground to set your ground target (Esc cancels).', 'info'); } },
+    clearGround: () => { if (net) { net.clearGround(); groundArmed = false; log('You clear your ground target.', 'info'); } },
+  };
+  // Developer toggles, on keys no action has, only while the panel is shown.
+  const devKey = (e) => {
     if (e.code === 'KeyF') wireframe = !wireframe;
     if (!net && e.code === 'KeyG') detailOn = !detailOn;
     if (e.code === 'KeyL' && shadows && shadows.ok && world.kind === 'outdoor') shadowsOn = !shadowsOn;
     if (e.code === 'KeyV') grassOn = !grassOn;
-    if (e.code === 'KeyR' && !e.repeat) walkMode = !walkMode;
-    // Combat. Tab would otherwise move focus out of the page.
-    if (combat && e.code === 'Tab') {
-      e.preventDefault();
-      const t = combat.targetNext(orbit.yaw);
-      if (t) log('You target ' + 'the ' + t.name + '.', 'info');
-    }
-    if (combat && e.code === 'Digit1' && !e.repeat) combat.toggleAttack(orbit.yaw);
-    if (net && e.code === 'KeyB' && !e.repeat) net.shoot(e.shiftKey ? 'critical' : (net.me && net.me.drawing ? 'stop' : ''));
-    if (net && e.code === 'KeyN' && !e.repeat) net.shoot('rapid');
-    if (net && e.code === 'KeyH' && !e.repeat) net.chat('say', '/stealth');
-    if (net && e.code === 'KeyX' && !e.repeat) net.chat('say', '/sit');
-    if (net && e.code === 'KeyZ' && !e.repeat) net.chat('say', '/sprint');
-    if (net && e.code === 'KeyT' && !e.repeat) { // the torch (the stock keyboard's Torch action)
-      saveTorch(window.localStorage, !net.me.torch);
-      net.chat('say', '/torch');
-    }
-    if (net && e.code === 'KeyG' && !e.repeat) { // the ground target: G, then click the ground; shift-G drops it
-      if (e.shiftKey) { net.clearGround(); groundArmed = false; log('You clear your ground target.', 'info'); }
-      else { groundArmed = true; log('Click the ground to set your ground target (Esc cancels).', 'info'); }
-    }
-    if (net && e.code === 'Space') e.preventDefault(); // jump, not a page scroll
-    if (e.code === 'Escape') groundArmed = false;
-    if (combat && e.code === 'Escape') combat.clearTarget();
-    if (e.code === 'KeyC') {
+    if (e.code === 'KeyC' && e.shiftKey) {
       followMode = !followMode;
       // Hand the free camera the view it was just looking from, so toggling
       // does not teleport.
@@ -1076,6 +1092,26 @@ async function main() {
         cam.pitch = -orbit.pitch;
       }
     }
+  };
+  addEventListener('keydown', (e) => {
+    if (ui && ui.key(e)) return;
+    const map = keyboard.map;
+    if (e.code === 'Backquote' && !e.repeat && (e.ctrlKey || !worldKeys[pressed(map, e)])) {
+      devPanel.style.display = devOpen() ? 'none' : '';
+      return;
+    }
+    releaseOnModifier(map, e.code, keys);
+    keys.add(e.code);
+    const move = heldActionOf(map, e.code);
+    if (move) {
+      if (net) e.preventDefault(); // jump, not a page scroll; arrows, not a scroll
+      if (!e.repeat) runLock = runLockAfter(map, runLock, move);
+    }
+    if (e.code === 'Escape') { groundArmed = false; if (combat) combat.clearTarget(); return; }
+    if (dispatch(map, e, worldKeys)) return;
+    // With nothing on the first quickbar slot, 1 still attacks.
+    if (combat && e.code === 'Digit1' && !e.repeat && !e.shiftKey && !e.altKey && !e.ctrlKey) { combat.toggleAttack(orbit.yaw); return; }
+    if (!move && devOpen()) devKey(e);
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
   // A left click selects whatever NPC is under the cursor. A right click
@@ -1343,9 +1379,12 @@ async function main() {
     // back along the way it faces, Q and E step sideways. The camera hangs
     // behind and turns with it.
     const control = followMode && !player.dead;
-    let turn = control ? (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) : 0;
-    const fwdKey = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-    const sideKey = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0);
+    if (player.dead) runLock = false;
+    // The keys are whatever the keymap says (keyboard-mapping).
+    const axes = moveAxes(keyboard.map, keys, runLock);
+    let turn = control ? axes.turn : 0;
+    const fwdKey = axes.fwd;
+    const sideKey = axes.strafe;
     if (net) {
       // Network mode: the same steps the server will run, predicted here.
       const me = net.me;
@@ -1358,7 +1397,7 @@ async function main() {
         if (Math.abs(d) > 0.06) turn = d > 0 ? 1 : -1;
       }
       const m = net.update(dt, control
-        ? { fwd: fwdKey, strafe: sideKey, turn, run: !walkMode, jump: keys.has('Space') }
+        ? { fwd: fwdKey, strafe: sideKey, turn, run: !walkMode, jump: axes.jump }
         : { fwd: 0, strafe: 0, turn: 0, run: false });
       const sh = net.shown;
       player.x = sh.x; player.y = sh.y; player.yaw = sh.yaw;

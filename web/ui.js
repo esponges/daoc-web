@@ -25,6 +25,9 @@ import { createQuests } from './quest.js';
 import { gameSeconds, clockFace } from './daynight.js';
 import { createStockCharWindows } from './charwin.js';
 import { createStockMenuBar, createStockCompass, createStockClock } from './chrome.js';
+import { dispatch } from './keymap.js';
+import { createKeyWindow } from './keywin.js';
+import { createMainMenu } from './mainmenu.js';
 import { sheetView, trainerView, healerText, conColour, infoLines } from './sheet.js';
 import { createStockQuiver } from './quiverwin.js';
 import { delveEntries, rightClick, DELVE_HINT, REMOVE_HINT } from './delve.js';
@@ -58,7 +61,7 @@ export function conColor(mob, me) {
   return '#ff5a5a';
 }
 
-export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource } = {}) {
+export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, keyboard } = {}) {
   const root = el('div', 'game-ui');
   document.body.appendChild(root);
 
@@ -148,7 +151,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
         else if (a === 'quiver') { if (stockQuiver) stockQuiver.toggle(); else say('You have no quiver window.', 'sys'); }
       } });
     root.appendChild(charWins.el);
-    menuBar = createStockMenuBar(document, stock, { onAction: (a) => { if (a === 'inventory') togglePack(); else if (a === 'group') toggleGroup(); else if (a === 'journal') toggleTasks(); else if (a === 'map') mapWin.toggle(); else charWins.toggle(a); } });
+    menuBar = createStockMenuBar(document, stock, { onAction: (a) => { if (a === 'inventory') togglePack(); else if (a === 'group') toggleGroup(); else if (a === 'journal') toggleTasks(); else if (a === 'map') mapWin.toggle(); else if (a === 'mainmenu') mainMenu.toggle(); else charWins.toggle(a); } });
     Object.assign(menuBar.el.style, { position: 'fixed', left: '50%', top: '0px', marginLeft: '-400px', zIndex: 12 });
     root.appendChild(menuBar.el);
     summary.el.style.top = '34px';
@@ -825,15 +828,8 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
     if (chatApi.typing) return true;
     if (e.code === 'Enter') { openChat(); e.preventDefault(); return true; }
     if (e.code === 'Slash') { openChat('/'); e.preventDefault(); return true; }
-    if (e.code === 'KeyI' && !e.repeat) { togglePack(); return true; }
-    if (e.code === 'KeyJ' && !e.repeat) { toggleTasks(); questWin.toggle(); return true; }
-    if (e.code === 'KeyM' && !e.repeat) { if (e.shiftKey) commandWin.toggle(); else mapWin.toggle(); return true; } // the map; Shift-M the command window
-    if (e.code === 'KeyK' && !e.repeat) { concWin.toggle(); return true; } // the buffs held by concentration
-    if (e.code === 'KeyP' && !e.repeat) { toggleSpells(); return true; } // the spellbook
-    if (e.code === 'KeyO' && !e.repeat) { friendsWin.toggle(); return true; } // the friends list
-    if (e.code === 'KeyU' && !e.repeat) { guildWin.toggle(); return true; } // the guild
-    if (e.code === 'KeyY' && !e.repeat) { craftWin.toggle(); return true; } // crafting (Y)
-    if (e.code === 'KeyC' && !e.repeat && !e.shiftKey) { toggleSheet(); return true; } // shift-C is still the free camera
+    // The windows, on whatever keys the keymap gives them.
+    if (keyboard && dispatch(keyboard.map, e, windowKeys)) return true;
     // 1 to 0 use the first quickbar's slot, with Shift the second's, with Alt the
     // third's. 1 on an empty first slot falls through to the attack key.
     const ks = keySlot(e);
@@ -841,6 +837,38 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource }
       const r = quickbars.entryAt(ks.bar, ks.slot);
       if (!r && ks.bar === 0 && ks.slot === 0) return false;
       if (e.preventDefault) e.preventDefault(); // Alt+digit must not reach the browser
+  // The main menu (the menu bar's button, or a plain Menu button without the
+  // converted interface) and the Keyboard Configuration window it opens.
+  const keyWin = keyboard ? createKeyWindow(document, stock, keyboard, { say: (t) => say(t, 'sys'), mover }) : null;
+  if (keyWin) root.appendChild(keyWin.el);
+  const mainMenu = createMainMenu(document, stock, { onPick: (id) => { if (id === 'keyboard' && keyWin) keyWin.toggle(true); } });
+  root.appendChild(mainMenu.el);
+  if (!stock) {
+    const menuBtn = el('button', 'menu-button');
+    menuBtn.textContent = 'Menu';
+    menuBtn.title = 'The main menu: keyboard and options';
+    menuBtn.addEventListener('click', () => mainMenu.toggle());
+    root.appendChild(menuBtn);
+  }
+
+  // The keymap actions the UI performs: its windows.
+  const charWin = (which) => () => { if (charWins) charWins.toggle(which); else toggleSheet(); };
+  const windowKeys = {
+    showInventory: togglePack,
+    journal: () => { toggleTasks(); questWin.toggle(); },
+    map: () => mapWin.toggle(),
+    commandWindow: () => commandWin.toggle(),
+    concWindow: () => concWin.toggle(), // the buffs held by concentration
+    showSpells: () => toggleSpells(),
+    friendsWindow: () => friendsWin.toggle(),
+    guildWindow: () => guildWin.toggle(),
+    craft: () => craftWin.toggle(),
+    showStats: () => toggleSheet(),
+    showSkills: charWin('skills'),
+    showCombat: charWin('styles'),
+    showGroup: () => toggleGroup(),
+  };
+
       if (r && !e.repeat) quickbars.use(r);
       return true;
     }

@@ -33,6 +33,20 @@
   border-radius: 8px; padding: 10px 12px; backdrop-filter: blur(6px); }
 .panel.open { display: block; }
 .panel h2 { margin: 0 0 6px; font-size: 13px; color: #8fd0ff; }
+.keyconfig { left: calc(50% - 170px); top: 10%; width: 340px; z-index: 16; font-size: 12px; color: #dbe6f2; }
+.keyconfig-hint, .keyconfig-note { font-size: 11px; color: #8a929c; margin-bottom: 4px; }
+.keyconfig-note { color: #ffd76a; min-height: 14px; }
+.keyconfig-list { height: 46vh; overflow-y: auto; border: 1px solid rgba(120,170,220,.18); border-radius: 4px; margin-bottom: 6px; }
+.keyconfig-group { padding: 4px 6px 2px; color: #8fd0ff; font-weight: bold; }
+.keyconfig-row { display: flex; justify-content: space-between; padding: 1px 6px 1px 14px; cursor: pointer; }
+.keyconfig-row:hover { background: rgba(120,170,220,.18); }
+.keyconfig-row.off { color: #8a929c; }
+.keyconfig-row.waiting { background: rgba(60,120,220,.45); }
+.keyconfig label { display: block; }
+.keyconfig-buttons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.menu-button { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 13; font-size: 11px; }
+.panel.menu { left: calc(50% - 80px); top: 30%; width: 160px; z-index: 16; }
+.panel.menu button { display: block; width: 100%; margin: 3px 0; }
 .pack { right: 12px; top: 60px; width: 330px; max-height: calc(100vh - 90px); overflow: auto; }
 .pack .worn { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; }
 .pack .bag { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }

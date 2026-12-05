@@ -9,13 +9,12 @@ import { coins } from './pack.js';
 const MENU_EVENTS = {
   ToggleStatsInventory: 'inventory', ToggleStatsGroup: 'group',
   ToggleStatsAttributes: 'attributes', ToggleStatsSkills: 'skills', ToggleStatsStyles: 'styles',
-  ToggleStatsSpells: 'spells', ToggleJournal: 'journal', ToggleMap: 'map',
+  ToggleStatsSpells: 'spells', ToggleJournal: 'journal', ToggleMap: 'map', ToggleMainMenu: 'mainmenu',
 };
 
 // Why a button without a window is greyed.
 export const MENU_WHY = {
   ShowWarMap: 'The war map is not built yet: there is no realm war.',
-  ToggleMainMenu: 'The main menu is not built yet: there are no options to set.',
 };
 
 // createStockMenuBar builds the stock menu bar: the experience bubbles and

@@ -104,6 +104,9 @@ func run(game, skin, out string) error {
 		return err
 	}
 	summarize("skin "+skin, s, lay, rep, missingIncludes, len(b))
+	if err := convertKeyboard(game, out); err != nil {
+		return err
+	}
 	return runPregame(game, out)
 }
 
