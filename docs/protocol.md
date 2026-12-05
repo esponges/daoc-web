@@ -126,7 +126,7 @@ Creation also takes `face` and `hair` (1 up; 0 or absent is the race's default l
 
 | type | body | does |
 | --- | --- | --- |
-| `target` | `id` | select a creature (0 clears); a corpse you may loot opens its window; another player can be targeted, to invite them, not attacked |
+| `target` | `id` | select a creature (0 clears); a corpse you may loot opens its window; another player can be targeted, to invite them, not attacked; your own id targets yourself, for a spell on the realm (`you.tg` is then your id) |
 | `attack` | `on` | auto-attack on or off |
 | `style` | `slot`, `id`? | queue the style on that bar slot for the next swing; with `id` (added for the quickbars), the style with that id wherever it is on the bar, and an `err` naming it when it is one held back for the weapon |
 | `release` | | a dead character stands up at their bind point now, without waiting for the respawn timer (5 s); ignored if alive |

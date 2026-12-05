@@ -880,7 +880,7 @@ async function main() {
   // In network mode the server runs the fight. The same handle is given the
   // keys and clicks here, but each one asks the server, and what they read
   // is what its last snapshot said.
-  let remote = null, ui = null;
+  let remote = null, ui = null, selfView = null;
   if (net) {
     remote = createRemote(gl, { program, uniforms, loadImage }, { cell });
     npcs = {
@@ -889,9 +889,20 @@ async function main() {
     };
     const me = net.me;
     const dist = (v) => Math.hypot(v.x - player.x, v.y - player.y);
+    // The player as a target, shaped like a view: what the ring, the target
+    // window and a click on your own figure read.
+    selfView = () => ({
+      id: me.id, name: me.name, isPlayer: true, self: true, x: player.x, y: player.y, e: { z: player.z },
+      body: player.body, type: { ch: char }, scale: char.scale, level: me.level,
+      hp: me.maxHp ? me.hp / me.maxHp : 0, maxHp: 1, dead: me.dead,
+    });
     combat = {
       state: {},
-      get target() { return me.target ? remote.views.get(me.target) || null : null; },
+      get target() {
+        if (!me.target) return null;
+        if (me.target === me.id) return selfView();
+        return remote.views.get(me.target) || null;
+      },
       get attacking() { return me.attacking; },
       // The nearest living creature in front of the camera; again to cycle.
       targetNext(viewYaw = player.yaw) {
@@ -913,7 +924,7 @@ async function main() {
       toggleAttack(viewYaw) {
         if (me.dead) return false;
         if (me.attacking) { net.attack(false); log('You stop attacking.', 'info'); return false; }
-        if (!this.target || this.target.dead) this.targetNext(viewYaw);
+        if (!this.target || this.target.dead || this.target.self) this.targetNext(viewYaw);
         if (!this.target) { log('You have no target.', 'info'); return false; }
         net.attack(true);
         log('You prepare to attack the ' + this.target.name + '.', 'info');
@@ -1165,6 +1176,12 @@ async function main() {
         .map((v) => (v.dead ? Object.create(v, { dead: { value: false } }) : v));
       const o = pickNPC(others, view.eye, dir, groundAt);
       if (o) { net.target(o.id); log('You target ' + o.name + '.', 'info'); return; }
+      // Last your own figure, so anything in front of it is taken first.
+      const me = selfView();
+      if (pickNPC([{ ...me, dead: false }], view.eye, dir, groundAt)) {
+        if (net.me.target !== me.id) { net.target(me.id); log('You target yourself.', 'info'); }
+        return;
+      }
     }
     if (hit && hit !== combat.target) {
       combat.select(hit);

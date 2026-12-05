@@ -30,7 +30,10 @@ const SEND_EVERY = 0.05;
 // A step run is kept moving this long after its last step, for animation.
 const MOTION_HOLD = 0.12;
 
-const NO_KEYS = { fwd: 0, strafe: 0, turn: 0, run: false };
+// How long a target or attack asked for outlasts snapshots that disagree, in
+// seconds: a round trip and then some.
+const ASK_HOLD = 1;
+const NO_KEYS ={ fwd: 0, strafe: 0, turn: 0, run: false };
 
 export class NetClient {
   // ws is an open or opening WebSocket-like (send, close, onmessage, onopen,
@@ -83,8 +86,23 @@ export class NetClient {
   _send(o) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
 
   // --- requests ---
-  target(id) { this._send({ t: 'target', id }); if (this.me) this.me.target = id; }
-  attack(on) { this._send({ t: 'attack', on }); if (this.me) this.me.attacking = on; }
+  // A target or attack asked for shows at once, and is held over the
+  // snapshots already on their way, which still carry the old one, until the
+  // server agrees or a second passes (it refused).
+  target(id) { this._send({ t: 'target', id }); this._ask('target', id); }
+  attack(on) { this._send({ t: 'attack', on }); this._ask('attacking', on); }
+  _ask(field, v) {
+    if (!this.me) return;
+    this.me[field] = v;
+    (this._asked ??= {})[field] = { v, until: this.now() + ASK_HOLD };
+  }
+  // _told is the server's value of a field, unless one asked for is still due.
+  _told(field, v) {
+    const a = this._asked && this._asked[field];
+    if (!a) return v;
+    if (a.v === v || this.now() > a.until) { this._asked[field] = null; return v; }
+    return a.v;
+  }
   style(slot) { this._send({ t: 'style', slot }); }
   // styleId uses a style by its id, wherever it sits on the server's bar (the quickbars name styles).
   styleId(id) { this._send({ t: 'style', slot: -1, id }); }
@@ -241,7 +259,7 @@ export class NetClient {
     me.vz = b.vz; me.peakZ = b.peakZ; me.air = b.air; me.jumped = b.jumped;
     me.hp = s.hp; me.maxHp = s.mhp; me.end = s.end; me.maxEnd = s.mend; me.power = s.pw || 0; me.maxPower = s.mpw || 0;
     me.level = s.lv; me.xp = s.xp; me.xpNext = s.xpn; me.money = s.mo;
-    me.target = s.tg; me.attacking = s.at; me.dead = !!s.dead; me.fighting = !!s.fg;
+    me.target = this._told('target', s.tg || 0); me.attacking = this._told('attacking', !!s.at); me.dead = !!s.dead; me.fighting = !!s.fg;
     me.avail = s.av || [];
     me.wield = s.wd || ''; // the weapon kind, which picks the swings
     me.serverSpeed = s.sp;

@@ -372,8 +372,9 @@ func (z *Zone) SetTarget(p *Player, id int64) {
 		}
 		return
 	}
-	// Another player can be targeted, to invite them, and fought in a duel.
-	if o := z.players[id]; o != nil && o != p {
+	// Another player can be targeted, to invite them, and fought in a duel;
+	// and the player themselves, for a spell on the realm.
+	if o := z.players[id]; o != nil {
 		p.target, p.attacking, p.pending = id, false, -1
 		return
 	}

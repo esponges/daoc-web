@@ -95,6 +95,33 @@ func TestDuelistsHarmEachOtherAndNobodyDies(t *testing.T) {
 
 func xpAt(level int) int64 { return rules.XPToReach(level) }
 
+// A player can select themselves, for a spell on the realm, but not fight
+// or face themselves.
+func TestTargetingYourself(t *testing.T) {
+	r, a, _ := duelRig(t)
+	r.z.SetTarget(a, a.ID)
+	if a.target != a.ID {
+		t.Fatalf("target is %d, want the player's own id %d", a.target, a.ID)
+	}
+	heal := &SpellDef{ID: 9201, Name: "Mend", Type: "Heal", Target: "Realm", Range: 1500}
+	if got := r.z.castTarget(a, heal, 0); got != combatant(a) {
+		t.Errorf("a heal on yourself fell on %v", got)
+	}
+	bolt := &SpellDef{ID: 9202, Name: "Bolt", Type: "DirectDamage", Target: "Enemy", Damage: 50, Range: 1500}
+	if r.z.castTarget(a, bolt, 0) != nil {
+		t.Error("a hostile spell could be aimed at yourself")
+	}
+	r.z.SetAttack(a, true)
+	if a.attacking {
+		t.Error("a player attacked themselves")
+	}
+	yaw := a.Body.Yaw
+	r.z.Face(a)
+	if a.Body.Yaw != yaw {
+		t.Error("facing yourself turned you")
+	}
+}
+
 func TestStrangersCannotFightWithoutADuel(t *testing.T) {
 	r, a, b := duelRig(t)
 	a.target = b.ID

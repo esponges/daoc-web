@@ -64,7 +64,7 @@ function makeSim({ latency = 0.1, ground = planeGround } = {}) {
     sim.tick++;
     sim.toClient({
       t: 'snap', tick: sim.tick, ack: sim.srv.applied,
-      you: { x: sim.srv.x, y: sim.srv.y, z: sim.srv.z, h: sim.srv.yaw, hp: 100, mhp: 100, end: 100, mend: 100, lv: 1, xp: 0, xpn: 1, mo: 0, tg: 0, at: false, fix: sim.fix, sp: 0 },
+      you: { x: sim.srv.x, y: sim.srv.y, z: sim.srv.z, h: sim.srv.yaw, hp: 100, mhp: 100, end: 100, mend: 100, lv: 1, xp: 0, xpn: 1, mo: 0, tg: sim.srv.tg || 0, at: !!sim.srv.at, fix: sim.fix, sp: 0 },
       ents: sim.ents || [],
     });
     sim.fix = false;
@@ -76,6 +76,8 @@ function makeSim({ latency = 0.1, ground = planeGround } = {}) {
       if (m.t === 'input') {
         for (const r of m.steps) { const { count, keys } = runKeys(r); for (let i = 0; i < count; i++) sim.srv.backlog.push(keys); }
       }
+      if (m.t === 'target' && !(sim.refuse || []).includes(m.id)) sim.srv.tg = m.id;
+      if (m.t === 'attack') sim.srv.at = m.on;
     }
     while (sim.nextSnap <= sim.t) { sim.nextSnap += 0.05; sim.serverTick(); }
     while (sim.queueToClient.length && sim.queueToClient[0].at <= sim.t) {
@@ -294,6 +296,27 @@ function makeSim({ latency = 0.1, ground = planeGround } = {}) {
   sim.ents = [{ id: 900, k: 'n', nm: 'Smith', ik: 'merchant', fr: true, x: 30000, y: 30000, z: 0, h: 0, hp: 1 }, { id: 901, k: 'n', nm: 'Guard', fr: true, x: 30100, y: 30000, z: 0, h: 0, hp: 1 }];
   for (let i = 0; i < 10; i++) { sim.advance(1 / 60); c.update(1 / 60); }
   ok(c.ents.get(900)?.kind === 'merchant' && c.ents.get(901)?.kind === '', 'an entity carries what interacting with it does');
+}
+
+// --- a target asked for is not undone by snapshots already on their way ---
+{
+  const sim = makeSim({ latency: 0.1 });
+  const c = sim.client;
+  const watch = (secs) => {
+    const seen = new Set();
+    for (let t = 0; t < secs; t += 1 / 60) { sim.advance(1 / 60); seen.add(c.me.target + '/' + c.me.attacking); }
+    return [...seen];
+  };
+  c.target(900);
+  ok(String(watch(0.5)) === '900/false', 'a new target holds from the moment it is asked for');
+  c.attack(true);
+  ok(String(watch(0.5)) === '900/true', 'attacking holds from the moment it is asked for');
+  c.target(7); // yourself
+  ok(String(watch(0.5)) === '7/true', 'you can target yourself');
+  sim.refuse = [901];
+  c.target(901);
+  const seen = watch(1.5);
+  ok(seen[0] === '901/true' && seen.at(-1) === '7/true', `a refused target gives way to the server's after a while (${seen})`);
 }
 
 // --- robustness ---

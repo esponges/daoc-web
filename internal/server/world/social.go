@@ -252,7 +252,7 @@ func (z *Zone) Assist(p *Player) {
 // Face turns the player toward their target.
 func (z *Zone) Face(p *Player) {
 	var x, y float64
-	if o := z.players[p.target]; o != nil {
+	if o := z.players[p.target]; o != nil && o != p {
 		x, y = o.Body.X, o.Body.Y
 	} else if n := z.byID[p.target]; n != nil {
 		x, y = n.Body.X, n.Body.Y

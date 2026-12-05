@@ -315,7 +315,10 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   let stockPack = null;
   if (stock) {
     // The item windows a right-click on a pack or doll item opens.
-    if (stock.window('MiniInfo') && stock.window('Info')) itemInfo = createStockItemInfo(document, stock, { mover, colorFor: (lv) => conColor(lv, net.me?.level || 1) });
+    if (stock.window('MiniInfo') && stock.window('Info')) {
+      itemInfo = createStockItemInfo(document, stock, { mover, colorFor: (lv) => conColor(lv, net.me?.level || 1) });
+      root.append(itemInfo.mini.el, itemInfo.info.el);
+    }
     stockPack = createStockPack(document, stock, {
       onMove: (from, to) => net.equip(from, to),
       onUse: (slot) => {

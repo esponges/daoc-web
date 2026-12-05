@@ -102,7 +102,11 @@ func (z *Zone) TryEmote(p *Player, cmd string) bool {
 		tname = n.title()
 	}
 	you, others, toTarget := e.lines(p.Char.Name, tname)
-	z.event(protocol.Event{K: "emote", From: p.ID, To: p.target, Text: e.Clip}, p.Body.X, p.Body.Y)
+	to := p.target
+	if to == p.ID {
+		to = 0 // at yourself is at no one
+	}
+	z.event(protocol.Event{K: "emote", From: p.ID, To: to, Text: e.Clip}, p.Body.X, p.Body.Y)
 	send := func(to *Player, text string) {
 		to.send(protocol.ChatMsg{T: protocol.TChatMsg, Ch: "emote", Text: text})
 	}
