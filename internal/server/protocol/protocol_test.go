@@ -229,6 +229,16 @@ func TestRuleBookMessagesAreAdditive(t *testing.T) {
 			t.Errorf("stats lacks %s: %s", want, b)
 		}
 	}
+	if strings.Contains(string(b), "statMod") || strings.Contains(string(b), "resistMod") || !strings.Contains(string(b), `"resists":[0,0,0,0,0,0,0,0,0]`) {
+		t.Errorf("an unbuffed sheet carries resists and no mods: %s", b)
+	}
+	mod, res := [8]int{12, 12}, [9]int{0, 0, 0, 0, 0, 24}
+	b, _ = json.Marshal(Stats{T: TStats, Resists: [9]int{3, 5, 0, 0, 0, 30}, StatMod: &mod, ResistMod: &res})
+	for _, want := range []string{`"resists":[3,5,0,0,0,30,0,0,0]`, `"statMod":[12,12,0,0,0,0,0,0]`, `"resistMod":[0,0,0,0,0,24,0,0,0]`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("buffed stats lacks %s: %s", want, b)
+		}
+	}
 	b, _ = json.Marshal(Healer{T: THealer, NPC: 3, Lost: 2, Price: 352, Total: 704})
 	if !strings.Contains(string(b), `"total":704`) {
 		t.Errorf("healer: %s", b)

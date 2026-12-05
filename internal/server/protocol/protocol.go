@@ -546,6 +546,14 @@ type Stats struct {
 	WS        int       `json:"ws"` // weapon skill of the held weapon, as shown
 	AF        int       `json:"af"` // armour factor, averaged over the body
 	ConLost   int       `json:"conlost,omitempty"`
+	// Resists is the resist to each damage type in whole percents, in the
+	// order crush, slash, thrust, heat, cold, matter, energy, spirit, body.
+	Resists [9]int `json:"resists"`
+	// StatMod is what spells add to each stat after their caps, less what
+	// debuffs take, in the order of Stats; ResistMod the same for Resists.
+	// Each is absent when spells change nothing.
+	StatMod   *[8]int `json:"statMod,omitempty"`
+	ResistMod *[9]int `json:"resistMod,omitempty"`
 }
 
 // Trainer is a trainer's offer.

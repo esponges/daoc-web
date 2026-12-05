@@ -60,7 +60,7 @@ the figures are checked against `docs/parity/parity.json` by `go test ./cmd/pari
 | Relics | 0 of 6 |
 | Battlegrounds | 0 of 5 |
 | Levelling gear | 0 gaps in 10 five-level bands (31 to 50 is the project's added stock) |
-| Rules | 27 documented, 67 reference, 59 provisional (44 searched, no source) |
+| Rules | 27 documented, 70 reference, 59 provisional (45 searched, no source) |
 
 So: the solo-and-small-group player-versus-environment loop works, for all twelve of
 Midgard's classes (trainers teach them), with pets and charm, bows, stealth,
@@ -414,6 +414,11 @@ Sources the rules come from:
 - [OpenDAoC-Core](https://github.com/OpenDAoC/OpenDAoC-Core) (GPL-3.0), read to
   understand rules that no public page gives a number for. Nothing is copied
   from it.
+- [DOLSharp](https://github.com/Dawn-of-Light/DOLSharp) (GPL), read the same way. Its
+  stat calculator gives the two buff caps: single-stat buffs at 1.25 × level and
+  two-stat buffs at 1.875 × level, each capped on its own and added together. Its
+  armour-factor calculator caps specialisation armour buffs at 1.875 × level.
+  Nothing is copied from it.
 
 ### Parity census
 

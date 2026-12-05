@@ -108,22 +108,10 @@ func refreshNPC(n *NPC) {
 	}
 	cb := n.baseCB
 	stats := cb.Stats
-	buff := map[rules.Stat]int{}
-	af := 0
-	for _, e := range n.effects {
-		if e.kind != effBuff {
-			continue
-		}
-		if e.spell.Type == rules.SpellArmourBuff {
-			af = max(af, int(e.spell.Value))
-			continue
-		}
-		for s, v := range rules.BuffedStats(e.spell.Type, e.spell.Value) {
-			buff[s] = max(buff[s], v)
-		}
-	}
+	// A creature has no class: an acuity buff raises nothing on it.
+	buff, af := rules.BuffTotals(rules.Class{}, n.Level, heldBuffs(n.effects))
 	for s := range stats {
-		stats[s] += min(buff[rules.Stat(s)], rules.BuffStatCap(n.Level))
+		stats[s] += buff[s]
 	}
 	for s, v := range debuffStats(n) {
 		stats[s] = max(1, stats[s]-v)
@@ -132,7 +120,7 @@ func refreshNPC(n *NPC) {
 		stats[rules.STR] = rules.DiseasedStrength(stats[rules.STR])
 	}
 	cb.Stats = stats
-	cb.BuffAF = float64(min(af, rules.BuffAFCap(n.Level)))
+	cb.BuffAF = float64(af)
 	n.cb = cb
 	n.Swing = rules.SlowedSwing(rules.HastenedSwing(rules.CreatureSwing(&n.cb), int(strongestValue(n, effHaste))), int(strongestValue(n, effCombatSlow)))
 }

@@ -4,6 +4,17 @@
 
 export const STAT_NAMES = ['Strength', 'Constitution', 'Dexterity', 'Quickness', 'Intelligence', 'Piety', 'Empathy', 'Charisma'];
 
+// RESIST_NAMES are the damage types of the sheet's resists, in the order the
+// server sends them (docs/protocol.md).
+export const RESIST_NAMES = ['Crush', 'Slash', 'Thrust', 'Heat', 'Cold', 'Matter', 'Energy', 'Spirit', 'Body'];
+
+// MOD_COLOURS are how the stock attributes window draws a value spells change:
+// green when they raise it, red when they lower it.
+export const MOD_COLOURS = { up: 'rgb(0,255,0)', down: 'rgb(255,0,0)' };
+
+// modColour is the colour for what spells do to a value, '' when nothing.
+export const modColour = (m) => (m > 0 ? MOD_COLOURS.up : m < 0 ? MOD_COLOURS.down : '');
+
 // CON_COLOURS are the game's con colours, from grey (-3) to purple (3).
 export const CON_COLOURS = { '-3': '#9aa3ad', '-2': '#7bd47b', '-1': '#7fb4ff', 0: '#ffe066', 1: '#ffa24a', 2: '#ff5a5a', 3: '#c77dff' };
 
@@ -23,7 +34,9 @@ export function sheetView(s) {
   const level = s.lv + (s.half ? '.5' : '');
   return {
     title: s.cls + ', level ' + level,
-    stats: STAT_NAMES.map((name, i) => ({ name, value: s.stats[i], base: s.base[i], diff: s.stats[i] - s.base[i] })),
+    stats: STAT_NAMES.map((name, i) => ({ name, value: s.stats[i], base: s.base[i], diff: s.stats[i] - s.base[i], mod: s.statMod?.[i] || 0, colour: modColour(s.statMod?.[i]) })),
+    // An older server sends no resists: the list is left out, not invented.
+    resists: s.resists ? RESIST_NAMES.map((name, i) => ({ name, value: s.resists[i], mod: s.resistMod?.[i] || 0, colour: modColour(s.resistMod?.[i]) })) : [],
     lines: [
       'Hit points ' + s.mhp, 'Endurance ' + s.mend, 'Weapon skill ' + s.ws, 'Armour factor ' + s.af,
       ...(s.conlost ? ['Constitution lost ' + s.conlost + ' (a healer restores it)'] : []),

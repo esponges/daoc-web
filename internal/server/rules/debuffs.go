@@ -186,7 +186,7 @@ func init() {
 	const c = "rules-spell-effects"
 	register(
 		Rule{ID: "spell.debuffs", Capability: c, Requirement: "Stat and resist debuffs lower what they name",
-			Status: Reference, Sources: []string{"opendaoc", "data"}, Scenarios: []string{"Strength debuff on a creature", "Body resist debuff"}},
+			Status: Reference, Sources: []string{"opendaoc", "data"}, Scenarios: []string{"Strength debuff on a creature", "Body resist debuff", "Resist debuff on a player"}},
 		Rule{ID: "spell.control-debuffs", Capability: c, Requirement: "Disease, nearsight, confusion and amnesia",
 			Status: Reference, Sources: []string{"opendaoc", "data"}, Scenarios: []string{"Disease", "Amnesia"}},
 		Rule{ID: "spell.wards", Capability: c, Requirement: "Bladeturn, ablative and absorption",

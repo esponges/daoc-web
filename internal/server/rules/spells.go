@@ -21,6 +21,7 @@ const (
 	SpellDexQuiBuff   = "DexterityQuicknessBuff"
 	SpellStrengthBuff = "StrengthBuff"
 	SpellArmourBuff   = "BaseArmorFactorBuff"
+	SpellSpecAFBuff   = "SpecArmorFactorBuff"
 	SpellDamageAdd    = "DamageAdd"
 
 	// Songs and chants: speed, health regeneration and the six resist buffs.
@@ -66,13 +67,22 @@ func ImplementedPlayerSpell(spellType string) bool {
 	return ImplementedSpell(spellType)
 }
 
-// BuffStatCap is the most spell buffs add to one stat, by level; the items'
-// cap is separate. Provisional.
+// BuffStatCap is the most single-stat buffs add to one stat, by level: 1.25
+// per level, rounded down. Two-stat buffs have their own cap, SpecBuffCap; the
+// items' cap is separate (rules-spell-effects).
 func BuffStatCap(level int) int { return level * 5 / 4 }
 
-// BuffAFCap is the most armour factor buffs add, by level. Provisional: no
+// SpecBuffCap is the most two-stat buffs add to one stat, by level: 1.875 per
+// level, rounded down.
+func SpecBuffCap(level int) int { return level * 15 / 8 }
+
+// BuffAFCap is the most base armour buffs add, by level. Provisional: no
 // source states a flat cap (see spell.buff-af).
 func BuffAFCap(level int) int { return level * 2 }
+
+// SpecAFCap is the most specialisation armour buffs add, by level: 1.875 per
+// level, rounded down (DOLSharp).
+func SpecAFCap(level int) int { return level * 15 / 8 }
 
 // BuffedStats is the stats a buff spell raises and by how much: its value on
 // each of the stats its type names.
@@ -94,7 +104,7 @@ func ImplementedSpell(spellType string) bool {
 	switch spellType {
 	case SpellDirectDamage, SpellDDNoVariance, SpellBolt, SpellDamageOverTime, SpellSpeedDecrease,
 		SpellMesmerize, SpellStun, SpellLifedrain, SpellHeal, SpellOffensiveProc,
-		SpellStrConBuff, SpellStrengthBuff, SpellArmourBuff, SpellStrengthDebuff, SpellDexterityDebuff:
+		SpellStrConBuff, SpellStrengthBuff, SpellArmourBuff, SpellSpecAFBuff, SpellStrengthDebuff, SpellDexterityDebuff:
 		return true
 	}
 	return false
@@ -258,9 +268,12 @@ func init() {
 	const c = "rules-spell-effects"
 	register(
 		Rule{ID: "spell.buff", Capability: "player-spellcasting", Requirement: "Spell types of the first slice",
-			Status: Reference, Sources: []string{"dolsharp", "opendaoc", "data"}, Scenarios: []string{"A buff is capped by level", "A buff does not scale with the caster"}},
+			Status: Reference, Sources: []string{"dolsharp", "opendaoc", "data"}, Scenarios: []string{"A buff is capped by level", "A buff does not scale with the caster",
+				"Single-stat and two-stat buffs stack", "Two buffs of one kind"}},
 		Rule{ID: "spell.buff-af", Capability: "player-spellcasting", Requirement: "The armour-factor buff cap",
-			Status: Provisional, Sources: []string{"project"}, Scenarios: []string{"A big armour buff"}},
+			Status: Provisional, Sources: []string{"project", "dolsharp"}, Scenarios: []string{"A big armour buff", "Base and specialisation armour buffs stack", "The specialisation cap"}},
+		Rule{ID: "spell.buff-kinds", Capability: c, Requirement: "Single-stat and two-stat buffs have their own caps",
+			Status: Reference, Sources: []string{"dolsharp"}, Scenarios: []string{"Both kinds at level 50", "The single-stat cap", "The two-stat cap", "Capped kinds still stack"}},
 		Rule{ID: "spell.hit", Capability: c, Requirement: "A hostile spell lands by a hit roll",
 			Status: Reference, Sources: []string{"opendaoc"}, Scenarios: []string{"Even levels", "A higher caster", "Far below"}},
 		Rule{ID: "spell.resist", Capability: c, Requirement: "Resists reduce spell damage",

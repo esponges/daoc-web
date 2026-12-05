@@ -1,6 +1,6 @@
 // node web/sheet.test.mjs — the sheet, trainer and healer panels' content.
 import assert from 'node:assert/strict';
-import { sheetView, trainerView, healerText, eventLine, conColour, CON_COLOURS } from './sheet.js';
+import { sheetView, trainerView, healerText, eventLine, conColour, CON_COLOURS, MOD_COLOURS, RESIST_NAMES } from './sheet.js';
 
 const stats = {
   t: 'stats', cls: 'Warrior', lv: 44, half: true,
@@ -11,7 +11,17 @@ const stats = {
 };
 const v = sheetView(stats);
 assert.equal(v.title, 'Warrior, level 44.5');
-assert.deepEqual(v.stats[0], { name: 'Strength', value: 152, base: 110, diff: 42 });
+assert.deepEqual(v.stats[0], { name: 'Strength', value: 152, base: 110, diff: 42, mod: 0, colour: '' });
+assert.deepEqual(v.resists, [], 'no resists from an older server');
+// Resists and spell colours on the plain sheet.
+const bv = sheetView({ ...stats, resists: [3, 5, 0, 0, 0, 30, 0, 0, -15], statMod: [12, 12, -5, 0, 0, 0, 0, 0], resistMod: [0, 0, 0, 0, 0, 24, 0, 0, -15] });
+assert.deepEqual(bv.resists.map((r) => r.name), RESIST_NAMES);
+assert.deepEqual(bv.resists[5], { name: 'Matter', value: 30, mod: 24, colour: MOD_COLOURS.up });
+assert.equal(bv.resists[8].colour, MOD_COLOURS.down);
+assert.equal(bv.resists[0].colour, '');
+assert.equal(bv.stats[0].colour, MOD_COLOURS.up);
+assert.equal(bv.stats[2].colour, MOD_COLOURS.down);
+assert.equal(bv.stats[3].colour, '');
 assert.equal(v.stats.length, 8);
 assert.ok(v.lines.includes('Constitution lost 2 (a healer restores it)'));
 assert.deepEqual(v.specs.map((s) => s.text), ['Sword 30 (+3)', 'Parry 1']);

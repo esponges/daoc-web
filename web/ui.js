@@ -598,11 +598,25 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     const grid = el('div', 'stats');
     for (const s of v.stats) {
       const r = el('div', 'stat');
-      r.append(el('span', '', s.name), el('b', '', String(s.value)));
-      if (s.diff) r.title = 'base ' + s.base + (s.diff > 0 ? ', +' : ', ') + s.diff + ' from levels, items and deaths';
+      const b = el('b', '', String(s.value));
+      if (s.colour) b.style.color = s.colour; // green buffed, red debuffed
+      r.append(el('span', '', s.name), b);
+      if (s.diff) r.title = 'base ' + s.base + (s.diff > 0 ? ', +' : ', ') + s.diff + ' from levels, items, deaths and spells';
       grid.appendChild(r);
     }
     sheetPanel.append(grid);
+    if (v.resists.length) {
+      sheetPanel.append(el('h3', '', 'Resists'));
+      const res = el('div', 'stats');
+      for (const s of v.resists) {
+        const r = el('div', 'stat');
+        const b = el('b', '', s.value + '%');
+        if (s.colour) b.style.color = s.colour;
+        r.append(el('span', '', s.name), b);
+        res.appendChild(r);
+      }
+      sheetPanel.append(res);
+    }
     for (const l of v.lines) sheetPanel.append(el('div', 'line', l));
     sheetPanel.append(el('h3', '', 'Specializations (' + v.points + ' points to spend)'));
     for (const s of v.specs) sheetPanel.append(el('div', 'line', s.text));

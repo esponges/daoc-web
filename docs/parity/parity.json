@@ -2284,6 +2284,10 @@
       "status": "documented"
     },
     {
+      "id": "melee.player-resist",
+      "status": "reference"
+    },
+    {
       "id": "melee.style-cost",
       "status": "reference"
     },
@@ -2434,7 +2438,12 @@
       "status": "provisional"
     },
     {
+      "searched": true,
       "id": "spell.buff-cda",
+      "status": "reference"
+    },
+    {
+      "id": "spell.buff-kinds",
       "status": "reference"
     },
     {
@@ -2491,6 +2500,10 @@
       "searched": true,
       "id": "spell.mez-duration",
       "status": "provisional"
+    },
+    {
+      "id": "spell.player-resist",
+      "status": "reference"
     },
     {
       "id": "spell.regen-buffs",
@@ -2557,9 +2570,9 @@
   "rulesByStatus": {
     "documented": 27,
     "provisional": 59,
-    "reference": 67
+    "reference": 70
   },
-  "rulesSearched": 44,
+  "rulesSearched": 45,
   "placements": 29932,
   "levellingGear": [
     {

@@ -4,14 +4,16 @@
 // the server has not sent stays empty: nothing here is invented.
 
 import { buildWindow, spellIconRef } from './uiwin.js';
-import { STAT_NAMES, sheetView } from './sheet.js';
+import { STAT_NAMES, RESIST_NAMES, modColour, sheetView } from './sheet.js';
 import { DELVE_HINT } from './delve.js';
 
 // --- what each window shows (pure, so node can test it) ---
 
 // attributesView is the attributes window's content: name, level, weapon skill,
 // hit points, armour factor, the eight stats and a few lines of detail. Anything
-// the server has not sent is '' (realm points, weapon damage, resists).
+// the server has not sent is '' (realm points, weapon damage). Each stat and
+// resist has a colour: green when spells raise it, red when they lower it, ''
+// (the layout's own) otherwise.
 export function attributesView(me, st) {
   const has = !!st;
   const level = has ? String(st.lv) + (st.half ? '.5' : '') : '';
@@ -28,6 +30,9 @@ export function attributesView(me, st) {
     hitPoints: has ? String(st.mhp) : '',
     armourFactor: has ? String(st.af) : '',
     stats: STAT_NAMES.map((_, i) => (has ? String(st.stats[i]) : '')),
+    statColours: STAT_NAMES.map((_, i) => (has ? modColour(st.statMod?.[i]) : '')),
+    resists: RESIST_NAMES.map((_, i) => (has && st.resists ? String(st.resists[i]) : '')),
+    resistColours: RESIST_NAMES.map((_, i) => (has ? modColour(st.resistMod?.[i]) : '')),
     info: info.filter(Boolean),
   };
 }
@@ -35,6 +40,10 @@ export function attributesView(me, st) {
 // The adapter each stat's label is bound to, in STAT_NAMES order.
 export const STAT_ADAPTERS = ['stats_strength', 'stats_constitution', 'stats_dexterity', 'stats_quickness',
   'stats_intelligence', 'stats_piety', 'stats_empathy', 'stats_charisma'];
+
+// The adapter each resist's label is bound to, in RESIST_NAMES order.
+export const RESIST_ADAPTERS = ['stats_crush', 'stats_slash', 'stats_thrust', 'stats_heat', 'stats_cold',
+  'stats_matter', 'stats_energy', 'stats_spirit', 'stats_body'];
 
 // skillsView is the skills window's content: the points left to spend, the
 // specialisations with their levels, and the abilities (those the server does
@@ -217,7 +226,7 @@ export function createStockCharWindows(doc, data, { onCast, onAssign, onAction, 
   if (styleTree) styleTree.onContext((i, row) => { if (row.id) onDelve?.('style', row.id); });
 
   let last = {};
-  const fill = (win, adapter, value) => win.setText(adapter, value);
+  const fill = (win, adapter, value, colour) => win.setText(adapter, value, colour);
 
   function render() {
     const { me, st, bar, also, book, song } = last;
@@ -227,7 +236,8 @@ export function createStockCharWindows(doc, data, { onCast, onAssign, onAction, 
     fill(attrib, 'stats_weapon_skill', a.weaponSkill);
     fill(attrib, 'stats_hitpoints', a.hitPoints);
     fill(attrib, 'stats_armor_factor', a.armourFactor);
-    STAT_ADAPTERS.forEach((ad, i) => fill(attrib, ad, a.stats[i]));
+    STAT_ADAPTERS.forEach((ad, i) => fill(attrib, ad, a.stats[i], a.statColours[i]));
+    RESIST_ADAPTERS.forEach((ad, i) => fill(attrib, ad, a.resists[i], a.resistColours[i]));
     // The extra-info list: race and class, endurance.
     attrib.list('1100')?.setRows(a.info.map((t) => ({ text: t })));
 

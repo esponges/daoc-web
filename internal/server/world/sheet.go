@@ -1,7 +1,7 @@
 package world
 
 import (
-	"fmt"
+	"encoding/json"
 	"math"
 	"sort"
 
@@ -16,6 +16,7 @@ import (
 type sheet struct {
 	class      rules.Class
 	stats      rules.Stats    // with level gains, capped items and constitution lost
+	statMod    rules.Stats    // what spells add to stats (debuffs negative), after caps
 	itemStats  rules.Stats    // uncapped, as worn
 	itemHP     int            //
 	skillBonus map[string]int // spec key -> item bonus, before the cap
@@ -169,9 +170,10 @@ func (w *World) recalc(p *Player) {
 		}
 	}
 	sh.stats = rules.Modified(c.Stats, sh.class, c.Level, sh.itemStats, c.ConLost)
+	unspelled := sh.stats
 	buffs, buffAF := p.buffBonuses()
 	for s := range sh.stats {
-		sh.stats[s] += min(buffs[s], rules.BuffStatCap(c.Level))
+		sh.stats[s] += buffs[s]
 	}
 	for s, v := range debuffStats(p) {
 		sh.stats[s] = max(1, sh.stats[s]-v)
@@ -179,7 +181,10 @@ func (w *World) recalc(p *Player) {
 	if hasKind(p, effDisease) {
 		sh.stats[rules.STR] = rules.DiseasedStrength(sh.stats[rules.STR])
 	}
-	sh.buffAF = min(buffAF, rules.BuffAFCap(c.Level))
+	for s := range sh.stats {
+		sh.statMod[s] = sh.stats[s] - unspelled[s]
+	}
+	sh.buffAF = buffAF
 	sh.maxHP = rules.MaxHP(sh.class, c.Level, sh.stats[rules.CON], sh.itemHP)
 	sh.maxPower = rules.MaxPower(sh.class, c.Level, sh.stats[sh.class.Acuity])
 	sh.maxConc = rules.MaxConcentration(sh.class, c.Level, sh.stats[sh.class.Acuity])
@@ -238,10 +243,27 @@ func (p *Player) statsMsg(cat *Catalog) protocol.Stats {
 		af += a
 	}
 	m.AF = int(af / float64(rules.NumLocations))
+	if sh.statMod != (rules.Stats{}) {
+		mod := [8]int(sh.statMod)
+		m.StatMod = &mod
+	}
+	var resMod [9]int
+	for i, t := range rules.ResistOrder {
+		m.Resists[i] = int(math.Round(p.resist(cat, t)))
+		resMod[i] = int(math.Round(p.resistBuffBonus(t) - resistDebuff(p, t)))
+	}
+	if resMod != ([9]int{}) {
+		m.ResistMod = &resMod
+	}
 	return m
 }
 
-func sameStats(a, b protocol.Stats) bool { return fmt.Sprint(a) == fmt.Sprint(b) }
+// sameStats says whether two sheets would read the same on the wire.
+func sameStats(a, b protocol.Stats) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return string(x) == string(y)
+}
 
 // itemFraction turns a quality percent into a multiplier; unknown counts as whole.
 func itemFraction(pct int) float64 {
@@ -307,6 +329,14 @@ func (p *Player) combatant(cat *Catalog) *rules.Combatant {
 		cb.Unarmed = true
 	}
 	p.savageBuffs(cb)
+	// The resist a blow meets: race, items, the Savage's resistance buffs,
+	// less resist debuffs (rules-melee, "A player's melee resist").
+	cb.Resists = map[int]float64{}
+	for _, t := range []int{rules.DamageCrush, rules.DamageSlash, rules.DamageThrus} {
+		if r := p.resist(cat, t); r != 0 {
+			cb.Resists[t] = r
+		}
+	}
 	p.stanceBonuses(cb)
 	if p.hasSpec(cat, "Parry") {
 		cb.ParrySpec = p.combatSpec("Parry")
@@ -337,9 +367,8 @@ func (p *Player) hasSpec(cat *Catalog, key string) bool {
 }
 
 // savageBuffs puts what a Savage's own buffs give on the player's combatant:
-// extra melee damage, extra evade and parry, and a share off crush, slash and
-// thrust blows. Of each kind the strongest counts; the resists stop at the cap
-// buffs have.
+// extra melee damage and extra evade and parry; of each kind the strongest
+// counts. Their crush, slash and thrust resistance is part of Player.resist.
 func (p *Player) savageBuffs(cb *rules.Combatant) {
 	for _, e := range p.effects {
 		switch e.kind {
@@ -349,13 +378,6 @@ func (p *Player) savageBuffs(cb *rules.Combatant) {
 			cb.EvadeBonus = math.Max(cb.EvadeBonus, rules.SavagePercent(e.spell.Value))
 		case effSavPar:
 			cb.ParryBonus = math.Max(cb.ParryBonus, rules.SavagePercent(e.spell.Value))
-		case effPhys:
-			if t, ok := rules.SavageResistType(e.spell.Type); ok {
-				if cb.Resists == nil {
-					cb.Resists = map[int]float64{}
-				}
-				cb.Resists[t] = math.Max(cb.Resists[t], math.Min(e.spell.Value, rules.BuffResistCap))
-			}
 		}
 	}
 }

@@ -44,6 +44,7 @@ var searched = map[string]string{
 	"character.class-midgard":                 "No public class table found.",
 	"spell.area":                              "No area falloff or radius rule found.",
 	"spell.buff-af":                           "No source gives a buff armour cap of 2 x level; a 2004 proposal and a 2018 Grab Bag give other readings.",
+	"spell.buff-cda":                          "2026-12-05: DOLSharp's stat calculator counts a list caster's acuity buff against the two-stat cap; which Midgard classes it calls list casters was not confirmed, so acuity stays single-stat, provisional.",
 	"spell.haste":                             "One forum formula agrees with ours but floors the swing at 1.5 seconds, not 1.0; unconfirmed.",
 	"spell.health-regen":                      "No 1.65 source found.",
 	"spell.mez-duration":                      "Grab Bag answers (2019) give an order of reductions with no percentages.",

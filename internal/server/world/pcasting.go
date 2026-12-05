@@ -438,22 +438,22 @@ func (z *Zone) cancelPlayerCast(p *Player, text string) {
 }
 
 // buffBonuses is what the spell buffs on a player add to each stat and to
-// armour factor. Buffs of one kind do not stack: the strongest counts, as
-// spells of one line replace each other.
+// armour factor, after the caps for their level: single-stat and two-stat
+// buffs stack, each kind under its own cap, and within a kind the strongest
+// counts (rules.BuffTotals).
 func (p *Player) buffBonuses() (stats rules.Stats, af int) {
-	for _, e := range p.effects {
-		if e.kind != effBuff {
-			continue
-		}
-		if e.spell.Type == rules.SpellArmourBuff {
-			af = max(af, int(e.spell.Value))
-			continue
-		}
-		for s, v := range rules.BuffedStatsFor(p.sh.class, e.spell.Type, e.spell.Value) {
-			stats[s] = max(stats[s], v)
+	return rules.BuffTotals(classOf(p.Char.Class), p.Char.Level, heldBuffs(p.effects))
+}
+
+// heldBuffs lists the stat and armour buffs among a holder's effects.
+func heldBuffs(effects []*effect) []rules.HeldBuff {
+	var out []rules.HeldBuff
+	for _, e := range effects {
+		if e.kind == effBuff {
+			out = append(out, rules.HeldBuff{Type: e.spell.Type, Value: e.spell.Value})
 		}
 	}
-	return stats, af
+	return out
 }
 
 // damageAdd is the damage the player's damage-add spells put on a landed blow
@@ -468,10 +468,13 @@ func (z *Zone) damageAdd(p *Player, target combatant, blow int) int {
 	return add
 }
 
-// hasBuff says whether any spell buff is on the player.
+// hasBuff says whether any effect that changes the character sheet is on the
+// player: stat and armour buffs and debuffs, disease, absorption, and the
+// resist buffs and debuffs the sheet shows.
 func (p *Player) hasBuff() bool {
 	for _, e := range p.effects {
-		if e.kind == effBuff || e.kind == effDebuff || e.kind == effDisease || e.kind == effAbsorb {
+		switch e.kind {
+		case effBuff, effDebuff, effDisease, effAbsorb, effResist, effResDebuff, effPhys:
 			return true
 		}
 	}

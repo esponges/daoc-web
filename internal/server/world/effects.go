@@ -61,7 +61,7 @@ func effectKind(spellType string) string {
 		return effMez
 	case rules.SpellOffensiveProc:
 		return effProc
-	case rules.SpellStrConBuff, rules.SpellDexQuiBuff, rules.SpellStrengthBuff, rules.SpellArmourBuff,
+	case rules.SpellStrConBuff, rules.SpellDexQuiBuff, rules.SpellStrengthBuff, rules.SpellArmourBuff, rules.SpellSpecAFBuff,
 		rules.SpellConstitutionBuff, rules.SpellDexterityBuff, rules.SpellAcuityBuff:
 		return effBuff
 	case rules.SpellCombatSpeedBuff:
@@ -190,28 +190,49 @@ func speedFactor(c combatant) float64 {
 // resistBonus is the item bonus type that raises a resist, by damage type.
 var resistBonus = map[int]int{10: 11, 11: 12, rules.DamageCrush: 13, 12: 14, 13: 15, 14: 16, rules.DamageSlash: 17, 15: 18, rules.DamageThrus: 19}
 
-// spellResist is a combatant's resist, in percent, to a damage type: its
-// race's, and for a player, what their worn items add.
+// spellResist is a combatant's resist, in percent, to a damage type: a
+// creature's own less its resist debuffs, a player's by playerResist.
 func (z *Zone) spellResist(c combatant, damageType int) float64 {
 	switch t := c.(type) {
 	case *NPC:
 		return t.resists[damageType] - resistDebuff(t, damageType)
 	case *Player:
-		r := z.W.Cat.Resists[t.Char.Race][damageType] + rules.ResistBuffBonus(damageType, t.resistBuffs())
-		for s := SlotWeapon; s < SlotCount; s++ {
-			if it := t.inv[s]; it != nil {
-				if x := z.W.Cat.Items[it.ID]; x != nil {
-					for _, b := range x.Bonuses {
-						if b.Type == resistBonus[damageType] {
-							r += float64(b.Amount)
-						}
+		return t.resist(z.W.Cat, damageType)
+	}
+	return 0
+}
+
+// resist is a player's resist to a damage type, in percent, as spells, melee
+// and the sheet all count it: race, worn items, resist buffs (the Savage's
+// own for crush, slash and thrust), less resist debuffs (rules.PlayerResist).
+func (p *Player) resist(cat *Catalog, damageType int) float64 {
+	items := 0.0
+	for s := SlotWeapon; s < SlotCount; s++ {
+		if it := p.inv[s]; it != nil {
+			if x := cat.Items[it.ID]; x != nil {
+				for _, b := range x.Bonuses {
+					if b.Type == resistBonus[damageType] {
+						items += float64(b.Amount)
 					}
 				}
 			}
 		}
-		return r
 	}
-	return 0
+	return rules.PlayerResist(cat.Resists[p.Char.Race][damageType], items, p.resistBuffBonus(damageType), resistDebuff(p, damageType))
+}
+
+// resistBuffBonus is what a player's buffs add to one resist: the resist
+// buffs for magic, the Savage's resistance buffs for crush, slash and thrust.
+func (p *Player) resistBuffBonus(damageType int) float64 {
+	add := rules.ResistBuffBonus(damageType, p.resistBuffs())
+	for _, e := range p.effects {
+		if e.kind == effPhys {
+			if t, ok := rules.SavageResistType(e.spell.Type); ok && t == damageType {
+				add = math.Max(add, math.Min(e.spell.Value, rules.BuffResistCap))
+			}
+		}
+	}
+	return add
 }
 
 // casterScale is what a player's casting stat and their spec in the spell's

@@ -195,6 +195,13 @@ bw.setBar('hits', NaN);
 check('bar treats NaN as empty', barEl.children[1].style.width === '0px');
 bw.setText('hits', 42);
 check('every label on the adapter updates', bw.el.children[1].children.length === 1 && bw.el.children[2].children.length === 1, bw.el.children.map((c) => c.children.length).join());
+// A colour paints the text; an empty one goes back to the label's own colour
+// (the attributes window's green and red for what spells change).
+const glyphColour = () => bw.el.children[1].children[0].children[0].style.backgroundColor;
+bw.setText('hits', 'A', 'rgb(0,255,0)');
+check('a colour paints the label', glyphColour() === 'rgb(0,255,0)', glyphColour());
+bw.setText('hits', 'A', '');
+check('an empty colour restores the template colour', glyphColour() === 'rgb(255,255,255)', glyphColour());
 bw.setText('hits', '');
 check('empty text clears', bw.el.children[1].children.length === 0);
 bw.resize(180, 90);

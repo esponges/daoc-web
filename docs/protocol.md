@@ -151,15 +151,17 @@ deals no damage.
 
 ## Other server messages
 
-`stats` is your character sheet, sent only to you: right after `welcome`, and again whenever any of it changes (a level, a trained spec, an item put on or taken off, constitution lost or restored). It carries:
+`stats` is your character sheet, sent only to you: right after `welcome`, and again whenever any of it changes (a level, a trained spec, an item put on or taken off, constitution lost or restored, a buff, debuff or resist effect landing or ending). It carries:
 
 - `cls`, `lv`, and `half` (past the midpoint of a level from 40);
-- `base`, the eight stats chosen at creation, and `stats`, the same eight with level gains, items (capped at 1.5 × level) and lost constitution applied. Both are in the order strength, constitution, dexterity, quickness, intelligence, piety, empathy, charisma.
+- `base`, the eight stats chosen at creation, and `stats`, the same eight with level gains, items (capped at 1.5 × level), lost constitution and spells applied. Both are in the order strength, constitution, dexterity, quickness, intelligence, piety, empathy, charisma.
 - `mhp` and `mend`;
 - `specs`, rows of `key`, `nm`, `lv` and `bonus` (what items add, as combat counts it), and `pts`, the unspent specialisation points;
 - `ab`, the abilities known, each `nm`, `lv` and `on`. `on` is false for an ability the server does not implement yet.
 - `ws`, the held weapon's weapon skill, and `af`, the armour factor averaged over the body, both as shown;
-- `conlost`, the constitution lost to deaths.
+- `conlost`, the constitution lost to deaths;
+- `resists`, your resist to each damage type in whole percents (race, items and resist buffs, less resist debuffs, before the spell-damage cap), always nine, in the order crush, slash, thrust, heat, cold, matter, energy, spirit, body;
+- `statMod` and `resistMod`, what spells add to each of `stats` and `resists` after their caps, debuffs counting negative, in the same orders: the stock window draws a value green when its mod is above 0 and red when below. Each is absent when spells change nothing.
 
 The numbers follow the rule book (`openspec/specs/rules-*`).
 

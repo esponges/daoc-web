@@ -1,5 +1,6 @@
 // node web/charwin.test.mjs — what the attributes, skills and styles windows show.
-import { attributesView, skillsView, stylesView, STAT_ADAPTERS, spellKind, spellGroups, styleGroups, SPELL_ICON } from './charwin.js';
+import { attributesView, skillsView, stylesView, STAT_ADAPTERS, RESIST_ADAPTERS, spellKind, spellGroups, styleGroups, SPELL_ICON } from './charwin.js';
+import { MOD_COLOURS } from './sheet.js';
 import { styleDragId } from './hud.js';
 import { MENU_WHY } from './chrome.js';
 
@@ -16,6 +17,14 @@ const a = attributesView({ name: 'Browsertroll' }, st);
 ok(a.name === 'Browsertroll' && a.level === '44.5' && a.weaponSkill === '312' && a.hitPoints === '1004' && a.armourFactor === '140', 'the attributes window shows name, level, weapon skill, hit points and armour factor');
 ok(a.stats.join(',') === '152,99,60,35,60,60,60,60' && STAT_ADAPTERS.length === 8, 'the eight stats are in order');
 ok(a.info[0] === 'Troll Warrior' && a.info.includes('Endurance 100') && a.info.includes('Constitution lost 2'), 'race, class and endurance are in the detail');
+ok(a.resists.every((r) => r === '') && a.statColours.every((c) => c === '') && RESIST_ADAPTERS.length === 9, 'a sheet from an older server shows no resists and no colours');
+// Resists and colours: green for what spells raise, red for what they lower.
+const buffed = attributesView({}, { ...st, resists: [3, 5, 0, 0, 0, 30, 0, 0, -15], statMod: [62, 62, 0, -10, 0, 0, 0, 0], resistMod: [0, 0, 0, 0, 0, 24, 0, 0, -15] });
+ok(buffed.resists.join(',') === '3,5,0,0,0,30,0,0,-15', 'the nine resists are shown in order, 0 included');
+ok(buffed.statColours[0] === MOD_COLOURS.up && buffed.statColours[1] === MOD_COLOURS.up && buffed.statColours[3] === MOD_COLOURS.down && buffed.statColours[2] === '', 'a buffed stat is green, a debuffed one red, an untouched one keeps the layout colour');
+ok(buffed.resistColours[5] === MOD_COLOURS.up && buffed.resistColours[8] === MOD_COLOURS.down && buffed.resistColours[0] === '', 'a buffed resist is green and a debuffed one red');
+const even = attributesView({}, { ...st, resists: [0, 0, 0, 0, 0, 0, 0, 0, 0], statMod: [0, 0, 0, 0, 0, 0, 0, 0] });
+ok(even.statColours.every((c) => c === '') && even.resistColours.every((c) => c === ''), 'a buff and a debuff of one size, or items alone, leave the layout colour');
 const none = attributesView(null, null);
 ok(none.name === '' && none.level === '' && none.stats.every((s) => s === '') && none.info.length === 0, 'with nothing sent every field is empty');
 ok(attributesView({}, { ...st, race: undefined }).info[0] === 'Warrior', 'a missing race is left out, not invented');

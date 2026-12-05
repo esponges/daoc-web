@@ -22,7 +22,7 @@ Midgard (regions 100, 101, 151): 29932 placements
   quests                 24 authored quest files
   towns                  24 of 24 ready
   interior creatures     2767 of 3859 creatures on a floor at their height, in 13 interiors
-  rules: 27 documented, 67 reference, 59 provisional (44 searched, no source)
+  rules: 27 documented, 70 reference, 59 provisional (45 searched, no source)
 ```
 
 ## Creature spell types
@@ -479,6 +479,7 @@ Spawns with a floor within 60 units of their height; the rest keep their importe
 | melee.miss-bonuses | reference |
 | melee.order | reference |
 | melee.parry | documented |
+| melee.player-resist | reference |
 | melee.style-cost | reference |
 | melee.style-damage | documented |
 | melee.style-spell | reference |
@@ -515,6 +516,7 @@ Spawns with a floor within 60 units of their height; the rest keep their importe
 | spell.buff | reference |
 | spell.buff-af | provisional |
 | spell.buff-cda | reference |
+| spell.buff-kinds | reference |
 | spell.control-debuffs | reference |
 | spell.damage | reference |
 | spell.damage-add | reference |
@@ -528,6 +530,7 @@ Spawns with a floor within 60 units of their height; the rest keep their importe
 | spell.lifedrain | reference |
 | spell.mesmerize | reference |
 | spell.mez-duration | provisional |
+| spell.player-resist | reference |
 | spell.regen-buffs | reference |
 | spell.resist | reference |
 | spell.resist-buff | reference |

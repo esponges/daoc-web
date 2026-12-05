@@ -304,6 +304,42 @@ func TestBuffsRaiseTheSheetAndExpire(t *testing.T) {
 	})
 }
 
+// Single-stat and two-stat buffs stack on the sheet, each kind under its own
+// cap, and so do base and specialisation armour buffs; all leave when they end.
+func TestBuffKindsStackOnTheSheet(t *testing.T) {
+	r := casterWorld(t)
+	h := caster(r, "Healer", rules.ClassHealer, 50)
+	str, con := h.sh.stats[rules.STR], h.sh.stats[rules.CON]
+	c := r.w.Cat
+	for _, s := range []*SpellDef{
+		{ID: 6101, Name: "Single", Type: rules.SpellStrengthBuff, Target: "Self", Duration: 30, Value: 44},
+		{ID: 6102, Name: "Dual", Type: rules.SpellStrConBuff, Target: "Self", Duration: 30, Value: 69},
+		{ID: 6103, Name: "Base AF", Type: rules.SpellArmourBuff, Target: "Self", Duration: 30, Value: 20},
+		{ID: 6104, Name: "Spec AF", Type: rules.SpellSpecAFBuff, Target: "Self", Duration: 30, Value: 35},
+	} {
+		c.Spells[s.ID] = s
+		c.LineSpells["Mending"] = append(c.LineSpells["Mending"], LineSpell{Spec: "Mending", Line: "Mending", Spell: s.ID, Level: 1})
+	}
+	r.w.refreshBook(h)
+	for _, id := range []int{6101, 6102, 6103, 6104} {
+		r.z.Cast(h, id, 0)
+		r.ticks(3)
+		if errs := errsOf(h); len(errs) > 0 {
+			t.Fatalf("casting %d: %v", id, errs)
+		}
+	}
+	if h.sh.stats[rules.STR] != str+113 || h.sh.stats[rules.CON] != con+69 {
+		t.Errorf("STR %d CON %d, want %d and %d", h.sh.stats[rules.STR], h.sh.stats[rules.CON], str+113, con+69)
+	}
+	if h.sh.buffAF != 55 {
+		t.Errorf("armour from buffs %d, want 55", h.sh.buffAF)
+	}
+	r.ticks(31 * TickRate)
+	if h.sh.stats[rules.STR] != str || h.sh.stats[rules.CON] != con || h.sh.buffAF != 0 {
+		t.Errorf("after the buffs end: STR %d CON %d AF %d", h.sh.stats[rules.STR], h.sh.stats[rules.CON], h.sh.buffAF)
+	}
+}
+
 func TestGroupSpellReachesMembers(t *testing.T) {
 	r := casterWorld(t)
 	h := caster(r, "Healer", rules.ClassHealer, 20)

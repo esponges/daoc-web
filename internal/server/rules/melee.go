@@ -393,7 +393,7 @@ func HitDamage(s Swing, loc Location, variance float64) (raw, styled float64, fi
 	base, cap := BaseDamage(a)
 	af, absorb := LocationArmour(d, loc)
 	raw = base * WeaponSkill(a) * Variance(a, d.Level, variance) / ArmourTerm(af, absorb)
-	resist := 1 - d.Resists[a.Weapon.DamageType]/100
+	resist := MeleeResistFactor(d.Resists[a.Weapon.DamageType])
 	if s.Style != nil {
 		fired = true
 		g := s.Style.GrowthRate * float64(s.Style.Spec) * a.Weapon.Speed

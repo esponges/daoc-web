@@ -183,6 +183,51 @@ func TestSpellScalingOverTime(t *testing.T) {
 		if c := BuffAFCap(10); c != 20 {
 			t.Errorf("armour cap %d, want 20", c)
 		}
+		if _, af := BuffTotals(Class{}, 10, []HeldBuff{{SpellArmourBuff, 50}}); af != 20 {
+			t.Errorf("armour from buffs %d, want 20", af)
+		}
+	})
+}
+
+func TestBuffKinds(t *testing.T) {
+	shaman := Class{Name: "Shaman", Casts: true, Acuity: PIE}
+	ps := "player-spellcasting"
+	check := func(t *testing.T, level int, buffs []HeldBuff, want map[Stat]int) {
+		t.Helper()
+		got, _ := BuffTotals(shaman, level, buffs)
+		for s := Stat(0); s < NumStats; s++ {
+			if got[s] != want[s] {
+				t.Errorf("stat %v rises by %d, want %d (all %v)", s, got[s], want[s], got)
+			}
+		}
+	}
+	vector(t, ps, "Single-stat and two-stat buffs stack", func(t *testing.T) {
+		check(t, 50, []HeldBuff{{SpellStrengthBuff, 44}, {SpellStrConBuff, 69}}, map[Stat]int{STR: 113, CON: 69})
+	})
+	vector(t, ps, "Two buffs of one kind", func(t *testing.T) {
+		check(t, 50, []HeldBuff{{SpellStrengthBuff, 44}, {SpellStrengthBuff, 36}}, map[Stat]int{STR: 44})
+	})
+	vector(t, ps, "Base and specialisation armour buffs stack", func(t *testing.T) {
+		if _, af := BuffTotals(shaman, 20, []HeldBuff{{SpellArmourBuff, 20}, {SpellSpecAFBuff, 35}}); af != 55 {
+			t.Errorf("armour from buffs %d, want 55", af)
+		}
+	})
+	vector(t, ps, "The specialisation cap", func(t *testing.T) {
+		if _, af := BuffTotals(shaman, 20, []HeldBuff{{SpellSpecAFBuff, 43}}); af != 37 {
+			t.Errorf("armour from a 43-point spec buff at 20 is %d, want 37", af)
+		}
+	})
+	vector(t, se, "Both kinds at level 50", func(t *testing.T) {
+		check(t, 50, []HeldBuff{{SpellStrengthBuff, 44}, {SpellStrConBuff, 69}}, map[Stat]int{STR: 113, CON: 69})
+	})
+	vector(t, se, "The single-stat cap", func(t *testing.T) {
+		check(t, 20, []HeldBuff{{SpellStrengthBuff, 30}}, map[Stat]int{STR: 25})
+	})
+	vector(t, se, "The two-stat cap", func(t *testing.T) {
+		check(t, 20, []HeldBuff{{SpellDexQuiBuff, 45}}, map[Stat]int{DEX: 37, QUI: 37})
+	})
+	vector(t, se, "Capped kinds still stack", func(t *testing.T) {
+		check(t, 20, []HeldBuff{{SpellStrengthBuff, 30}, {SpellStrConBuff, 45}}, map[Stat]int{STR: 62, CON: 37})
 	})
 }
 

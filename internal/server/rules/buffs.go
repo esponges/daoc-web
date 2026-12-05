@@ -44,6 +44,52 @@ func BuffedStatsFor(c Class, spellType string, value float64) map[Stat]int {
 	return BuffedStats(spellType, value)
 }
 
+// TwoStatBuff says whether a stat buff type is of the two-stat kind
+// (strength/constitution, dexterity/quickness), whose cap is SpecBuffCap.
+// Every other stat buff, acuity included, is single-stat (rules-spell-effects).
+func TwoStatBuff(spellType string) bool {
+	return spellType == SpellStrConBuff || spellType == SpellDexQuiBuff
+}
+
+// HeldBuff is one stat or armour buff a holder carries: its type and value.
+type HeldBuff struct {
+	Type  string
+	Value float64
+}
+
+// BuffTotals is what a holder's stat and armour buffs add, after the caps
+// for their level. On each stat the strongest single-stat buff and the
+// strongest two-stat buff count, each capped on its own, and the two add.
+// Base and specialisation armour buffs work the same way, under BuffAFCap and
+// SpecAFCap. The parts return the capped share of each kind, so a sheet can
+// say how much spells add.
+func BuffTotals(c Class, level int, buffs []HeldBuff) (stats Stats, af int) {
+	var single, two Stats
+	afBase, afSpec := 0, 0
+	for _, b := range buffs {
+		switch b.Type {
+		case SpellArmourBuff:
+			afBase = max(afBase, int(b.Value))
+			continue
+		case SpellSpecAFBuff:
+			afSpec = max(afSpec, int(b.Value))
+			continue
+		}
+		kind := &single
+		if TwoStatBuff(b.Type) {
+			kind = &two
+		}
+		for s, v := range BuffedStatsFor(c, b.Type, b.Value) {
+			kind[s] = max(kind[s], v)
+		}
+	}
+	for s := range stats {
+		stats[s] = min(single[s], BuffStatCap(level)) + min(two[s], SpecBuffCap(level))
+	}
+	af = min(afBase, BuffAFCap(level)) + min(afSpec, SpecAFCap(level))
+	return stats, af
+}
+
 // HastenedSwing is a swing time after a haste of pct percent: shorter by that
 // share, but never under a second. Provisional: no source gives a floor.
 func HastenedSwing(swing float64, pct int) float64 {
