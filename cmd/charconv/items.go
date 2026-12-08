@@ -22,12 +22,14 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"image"
 	"math"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"daocweb/internal/dds"
+	"daocweb/internal/mpak"
 	"daocweb/internal/nif"
 )
 
@@ -37,6 +39,7 @@ type equip struct {
 	Bone string `json:"bone"` // the character's socket, e.g. "Bip01 R Held"
 	Item string `json:"item"` // .nif in items/, no extension
 	Name string `json:"name"` // what items.csv calls it
+	Skin string `json:"-"`    // a texture put on it in place of its own, no extension
 }
 
 // convertItem writes one item, baked into its HELD frame, to dir.
@@ -75,6 +78,7 @@ func convertItem(game string, e equip, dir string) error {
 		bbMin   = [3]float32{math.MaxFloat32, math.MaxFloat32, math.MaxFloat32}
 		bbMax   = [3]float32{-math.MaxFloat32, -math.MaxFloat32, -math.MaxFloat32}
 	)
+	skin := itemSkin(game, e.Skin)
 	identity := rows12(nif.Identity)
 	one := [maxInfluences]float32{1}
 	for i, b := range f.Blocks {
@@ -118,7 +122,9 @@ func convertItem(game string, e equip, dir string) error {
 				so.Diffuse, so.Emissive, so.Alpha = mat.Diffuse, mat.Emissive, mat.Alpha
 			}
 		}
-		if tex := itemTexture(game, f, s); tex != "" {
+		if skin != nil {
+			so.Texture = e.Skin + ".png"
+		} else if tex := itemTexture(game, f, s); tex != "" {
 			so.Texture = strings.TrimSuffix(tex, ".dds") + ".png"
 			texNeed[tex] = true
 		}
@@ -155,6 +161,11 @@ func convertItem(game string, e equip, dir string) error {
 	if err := os.WriteFile(filepath.Join(dir, "char.json"), js, 0o644); err != nil {
 		return err
 	}
+	if skin != nil {
+		if err := writePNG(filepath.Join(dir, "tex", e.Skin+".png"), skin); err != nil {
+			return err
+		}
+	}
 	for tex := range texNeed {
 		src, err := findCase(filepath.Join(game, "items"), tex)
 		if err != nil {
@@ -175,6 +186,53 @@ func convertItem(game string, e equip, dir string) error {
 	fmt.Printf("  item %-6s %-22s on %-15s %4d verts %4d tris  %.1f units long\n",
 		e.Slot, man.Source, e.Bone, man.VertexCount, len(indices)/3,
 		float32(math.Sqrt(float64(sq(bbMax[0]-bbMin[0])+sq(bbMax[1]-bbMin[1])+sq(bbMax[2]-bbMin[2])))))
+	return nil
+}
+
+// itemSkins is the player skin archives under items/pskins, opened once.
+var itemSkins []*mpak.Archive
+
+// itemSkin decodes the texture a model number puts on an item, loose in items/
+// or in the player skin archives; nil when there is none, and the item keeps
+// its own. An archived skin's alpha is not opacity (see extractTextures).
+func itemSkin(game, name string) *image.NRGBA {
+	if name == "" {
+		return nil
+	}
+	if p, err := findCase(filepath.Join(game, "items"), name+".dds"); err == nil {
+		if b, err := os.ReadFile(p); err == nil {
+			if img, err := dds.Decode(b); err == nil {
+				return img
+			}
+		}
+	}
+	if itemSkins == nil {
+		paths, _ := filepath.Glob(filepath.Join(game, "items", "pskins", "*.mpk"))
+		for _, p := range paths {
+			if a, err := mpak.Open(p); err == nil {
+				itemSkins = append(itemSkins, a)
+			}
+		}
+	}
+	for _, a := range itemSkins {
+		for _, e := range a.Entries {
+			if !strings.EqualFold(filepath.Base(e.Name), name+".dds") {
+				continue
+			}
+			b, err := a.ReadEntry(e)
+			if err != nil {
+				continue
+			}
+			img, err := dds.Decode(b)
+			if err != nil {
+				continue
+			}
+			for i := 3; i < len(img.Pix); i += 4 {
+				img.Pix[i] = 0xFF
+			}
+			return img
+		}
+	}
 	return nil
 }
 

@@ -68,6 +68,19 @@ func TestParseItems(t *testing.T) {
 	}
 }
 
+// A model number is a row of objects.csv, which names the row of items.csv;
+// the same number in items.csv is some other thing.
+func TestParseItemModels(t *testing.T) {
+	items := ParseItems([][]string{{"7", "a shield", "sh_test"}, {"50", "a flute", "in_test"}})
+	skinned := make([]string, 23)
+	skinned[0], skinned[2], skinned[22] = "50", "7", "3"
+	objects := [][]string{skinned, {"51", "no such file", "999"}, {"52", "no file", ""}, {"53", "its own texture", "7"}}
+	got := ParseItemModels(objects, [][]string{{"3", "wood", "Test_Wood.tga"}}, items)
+	if len(got) != 2 || got[50].NIF != "sh_test" || got[50].Kind != KindShield || got[50].Skin != "test_wood" || got[53].Skin != "" {
+		t.Errorf("ParseItemModels = %+v", got)
+	}
+}
+
 func TestParseTints(t *testing.T) {
 	rows := [][]string{{"0", "White", "255", "255", "255"}, {"17", "Iron", "125", "126", "133", "1", "2", "3"}}
 	got := ParseTints(rows)

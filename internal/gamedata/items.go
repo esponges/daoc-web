@@ -22,16 +22,17 @@ const (
 	maxItemModel = 1 << 20
 )
 
-// Item is one row of items.csv: a model number the game server can name, and
-// the .nif in items/ that draws it.
+// Item is one row of items.csv: a .nif in items/. Its number is not the model
+// number a game server names; see ItemModels.
 type Item struct {
 	ID   int
 	Name string // the "textual name" column
 	NIF  string // file name in items/, no extension
 	Kind string // see the Kind constants; "" when the name does not say
+	Skin string // the texture a model number puts on it, lower case, no extension; "" for the .nif's own
 }
 
-// ParseItems builds the model-number table from items.csv's data rows
+// ParseItems builds the table of item files from items.csv's data rows
 // (column 0 the number, 1 the textual name, 2 the .nif name).
 func ParseItems(rows [][]string) map[int]Item {
 	out := map[int]Item{}
@@ -46,17 +47,46 @@ func ParseItems(rows [][]string) map[int]Item {
 	return out
 }
 
-// Items reads items.csv from the install at game.
-func Items(game string) (map[int]Item, error) {
+// ParseItemModels maps each model number a game server names, a row of
+// objects.csv, to the row of items.csv its NIF column (2) gives, with the
+// texture its Apply Texture column (22) names in pskins.csv: a wooden and a
+// metal shield are one .nif.
+func ParseItemModels(objects, pskins [][]string, items map[int]Item) map[int]Item {
+	skins := map[int]string{}
+	for _, r := range pskins {
+		n := strings.ToLower(col(r, 2))
+		skins[num(r, 0)] = strings.TrimSuffix(n, filepath.Ext(n))
+	}
+	delete(skins, 0)
+	out := map[int]Item{}
+	for _, r := range objects {
+		if it, ok := items[num(r, 2)]; ok && num(r, 0) > 0 {
+			it.Skin = skins[num(r, 22)]
+			out[num(r, 0)] = it
+		}
+	}
+	return out
+}
+
+// ItemModels reads the install at game for what each model number draws.
+func ItemModels(game string) (map[int]Item, error) {
 	a, err := mpak.Open(filepath.Join(game, "gamedata.mpk"))
 	if err != nil {
 		return nil, err
 	}
-	rows, _, err := table(a, "items.csv")
+	items, _, err := table(a, "items.csv")
 	if err != nil {
 		return nil, err
 	}
-	return ParseItems(rows), nil
+	objects, _, err := table(a, "objects.csv")
+	if err != nil {
+		return nil, err
+	}
+	pskins, _, err := table(a, "pskins.csv")
+	if err != nil {
+		return nil, err
+	}
+	return ParseItemModels(objects, pskins, ParseItems(items)), nil
 }
 
 // ItemKind classifies a model by its file name. The names follow a pattern:

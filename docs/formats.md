@@ -968,14 +968,15 @@ that can draw them, so `charconv -gear` builds `web/data/gear.json` and the
 art it points at from your install and the imported world store. Nothing it
 writes is committed.
 
-**Held items are exact where the numbers line up.** A weapon or shield number
-is looked up in `items.csv`, which gives the model; it is drawn only when the
-kind agrees with the slot (a bow in a hand slot, or a shield in the right
-hand, is skipped). Each model is converted once into `web/data/items/` and
-attached to the creature's hand socket at draw time. Only about one number in
-seven resolves, and some resolve to a plausible weapon of the wrong realm: the
-database's numbers and the install's rows are not aligned for much of the range
-(`openspec/changes/archive/2026-10-19-npc-gear-mapping/design.md` has the figures).
+**Held items are exact.** A weapon or shield number is a row of `objects.csv`,
+not of `items.csv`: its NIF column (2) names the row of `items.csv` that gives
+the model, and its Apply Texture column (22) the row of `pskins.csv` that skins
+it (0 for the model's own), so a wooden and a metal shield share a model. It is
+drawn only when the kind agrees with the slot (a bow in a hand slot, or a shield in the right
+hand, is skipped). Each model and skin is converted once into `web/data/items/` and
+attached to the creature's hand socket at draw time. About four numbers in five
+are drawn; the rest are mostly instruments, whips and epic weapons whose file
+names do not say their kind.
 
 **Armour is approximate.** The install's own table from armour number to art
 is not in any archive (also in the design file), so armour is dressed by tier.

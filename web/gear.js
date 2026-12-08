@@ -2,8 +2,8 @@
 //
 // The server describes each worn piece as [slot, model, colour, extension]
 // using the community database's numbers. For held items (slots 10 right
-// hand, 11 left hand, 12 two-hand, 13 ranged) the install's items.csv says
-// which model a number draws; charconv -gear converts those once into
+// hand, 11 left hand, 12 two-hand, 13 ranged) the install's objects.csv
+// and items.csv say which model a number draws; charconv -gear converts those once into
 // data/items/<name>/ and writes data/gear.json, the lookup read here. A
 // number the lookup lacks, or one whose kind does not fit the slot (a bow in
 // a hand slot, a shield in the right hand), is skipped, so the creature

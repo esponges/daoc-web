@@ -31,14 +31,14 @@ type gearFile struct {
 
 // convertGear converts every held item the imported NPCs carry, once each.
 //
-// The database names a weapon by a model number; items.csv in the install
-// says which .nif that number draws. A number is kept only when it resolves
+// The database names a weapon by a model number, a row of the install's
+// objects.csv, which names the row of items.csv whose .nif draws it. A number is kept only when it resolves
 // and its kind fits at least one held slot it is worn in, so a bow in a hand
 // slot or a shield in the right hand never reaches the client.
 func convertGear(game, worldDB, outDir string) error {
-	items, err := gamedata.Items(game)
+	items, err := gamedata.ItemModels(game)
 	if err != nil {
-		return fmt.Errorf("items.csv: %w", err)
+		return fmt.Errorf("item models: %w", err)
 	}
 	db, err := sql.Open("sqlite", "file:"+worldDB+"?mode=ro")
 	if err != nil {
@@ -108,11 +108,14 @@ func convertGear(game, worldDB, outDir string) error {
 			continue
 		}
 		dirName := strings.ToLower(it.NIF)
+		if it.Skin != "" { // one .nif is several items by its texture
+			dirName += "-" + it.Skin
+		}
 		if !done[dirName] {
 			done[dirName] = true
 			// The slot name is only a label inside the manifest; the socket is
 			// chosen by the client from the database slot.
-			e := equip{Slot: "item", Bone: "HELD", Item: it.NIF, Name: it.Name}
+			e := equip{Slot: "item", Bone: "HELD", Item: it.NIF, Name: it.Name, Skin: it.Skin}
 			if err := convertItem(game, e, filepath.Join(outDir, "items", dirName)); err != nil {
 				fmt.Fprintf(os.Stderr, "  skip model %d (%s): %v\n", m, it.NIF, err)
 				done[dirName] = false
@@ -138,7 +141,7 @@ func convertGear(game, worldDB, outDir string) error {
 	if err := os.WriteFile(filepath.Join(outDir, "gear.json"), js, 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("gear: %d held-item numbers in the database; %d drawn, %d absent from items.csv, %d wrong kind for their slot, %d would not convert\n",
+	fmt.Printf("gear: %d held-item numbers in the database; %d drawn, %d with no item model, %d wrong kind for their slot, %d would not convert\n",
 		len(models), len(out.Items), absent, wrongKind, noModel)
 	return nil
 }

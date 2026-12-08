@@ -6,18 +6,22 @@ How an imported item model number becomes a converted model from this install: w
 ## Requirements
 
 ### Requirement: Held items resolve through the install's item table
-The client SHALL draw an NPC's weapon or shield only when its model number resolves to an item model in the install's `items.csv` and that item's kind fits the slot (hand weapons in slots 10, 11 and 12, a ranged weapon in slot 13, a shield in slot 11). A piece that resolves to a kind that does not fit SHALL be skipped.
+The client SHALL draw an NPC's weapon or shield only when its model number resolves through the install's `objects.csv` to an item model in `items.csv` and that item's kind fits the slot (hand weapons in slots 10, 11 and 12, a ranged weapon in slot 13, a shield in slot 11). A piece that resolves to a kind that does not fit SHALL be skipped.
 
 #### Scenario: Matching weapon
 - **WHEN** an NPC's right-hand piece resolves to a mace model
 - **THEN** that mace is drawn on the right-hand socket and follows the NPC's animation
+
+#### Scenario: One model, two skins
+- **WHEN** a wooden and a metal shield share a model and `objects.csv` gives each a texture of `pskins.csv`
+- **THEN** each is drawn in its own texture
 
 #### Scenario: Wrong kind for the slot
 - **WHEN** a left-hand piece resolves to a bow
 - **THEN** nothing is drawn for that slot
 
 #### Scenario: Unknown number
-- **WHEN** a piece's number is absent from `items.csv`
+- **WHEN** a piece's number is absent from `objects.csv`, or names no model in `items.csv`
 - **THEN** nothing is drawn for that slot and the skipped count rises
 
 ### Requirement: Each item model is converted once and shared
