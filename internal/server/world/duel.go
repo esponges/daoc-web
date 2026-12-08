@@ -212,11 +212,6 @@ func (z *Zone) duelSwing(p, o *Player) {
 	z.unstealth(p, "You are no longer hidden.")
 	z.standUp(o)
 	p.combatUntil, o.combatUntil = z.now+CombatLinger, z.now+CombatLinger
-	ev := protocol.Event{K: "swing", From: p.ID, To: o.ID}
-	if style != nil {
-		ev.Style, ev.Text = style.ClientStyle(p.weapon != nil && p.weapon.TwoHanded()), style.Name
-	}
-	z.event(ev, p.Body.X, p.Body.Y)
 	cb := o.combatant(z.W.Cat)
 	sw := rules.Swing{Attacker: p.combatant(z.W.Cat), Defender: cb, Attackers: 1,
 		InFront: angleOff(o.Body.Yaw, angleTo(o.Body.X, o.Body.Y, p.Body.X, p.Body.Y)) <= frontArc}
@@ -224,6 +219,8 @@ func (z *Zone) duelSwing(p, o *Player) {
 		sw.Style = &rules.Style{GrowthRate: style.GrowthRate, Spec: p.combatSpec(style.Spec), BonusToHit: style.BonusToHit, Location: rules.LocNone}
 	}
 	out := rules.Resolve(sw, z.rng)
+	ev := swingEvent(p, o.ID, style, out.Result)
+	z.event(ev, p.Body.X, p.Body.Y)
 	if out.Result != rules.Hit {
 		if style != nil {
 			p.end = math.Max(0, p.end-float64(rules.FailedStyleCost(p.weaponSpeed(), style.Endurance)))

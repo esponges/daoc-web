@@ -45,7 +45,7 @@ Each character SHALL keep a friends list of character names on the server, shown
 
 #### Scenario: Sticking to a fleeing creature
 - **WHEN** a player sticks to a creature that runs away
-- **THEN** the player follows it, stays in melee range and keeps facing it
+- **THEN** the player follows it, stays in melee range and keeps facing it, and is drawn running on their own screen as on everyone else's
 
 #### Scenario: Breaking off
 - **WHEN** the player presses a movement key while sticking

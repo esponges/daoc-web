@@ -463,6 +463,19 @@ func (z *Zone) playerSwing(p *Player, n *NPC) {
 	}
 }
 
+// swingEvent is the swing others see. Only a style that lands looks like
+// itself: one that misses or is defended against is drawn as a plain swing.
+func swingEvent(p *Player, to int64, style *StyleDef, result rules.Result) protocol.Event {
+	ev := protocol.Event{K: "swing", From: p.ID, To: to}
+	if style != nil {
+		ev.Text = style.Name
+		if result == rules.Hit {
+			ev.Style = style.ClientStyle(p.weapon != nil && p.weapon.TwoHanded())
+		}
+	}
+	return ev
+}
+
 // mainSwing is the main hand's blow, with its style and procs.
 func (z *Zone) mainSwing(p *Player, n *NPC) {
 	z.interruptCasting(n) // any attack, hit or not
@@ -470,19 +483,14 @@ func (z *Zone) mainSwing(p *Player, n *NPC) {
 	z.unstealth(p, "You are no longer hidden.") // any attack ends stealth, after the opener was chosen
 	p.combatUntil = z.now + CombatLinger
 	p.styleDefence = 0 // a style's defence bonus lasts until the next swing
-	ev := protocol.Event{K: "swing", From: p.ID, To: n.ID}
-	if style != nil {
-		ev.Style = style.ClientStyle(p.weapon != nil && p.weapon.TwoHanded())
-		ev.Text = style.Name
-	}
-	z.event(ev, p.Body.X, p.Body.Y)
-
 	sw := rules.Swing{Attacker: p.combatant(z.W.Cat), Defender: &n.cb, Attackers: 1,
 		InFront: angleOff(n.Body.Yaw, angleTo(n.Body.X, n.Body.Y, p.Body.X, p.Body.Y)) <= frontArc}
 	if style != nil {
 		sw.Style = &rules.Style{GrowthRate: style.GrowthRate, Spec: p.combatSpec(style.Spec), BonusToHit: style.BonusToHit, Location: rules.LocNone}
 	}
 	o := rules.Resolve(sw, z.rng)
+	ev := swingEvent(p, n.ID, style, o.Result)
+	z.event(ev, p.Body.X, p.Body.Y)
 	if o.Result != rules.Hit {
 		if style != nil {
 			p.end = math.Max(0, p.end-float64(rules.FailedStyleCost(p.weaponSpeed(), style.Endurance)))

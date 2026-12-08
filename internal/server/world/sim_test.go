@@ -710,6 +710,19 @@ func TestClientStyle(t *testing.T) {
 	}
 }
 
+// Only a style that lands is drawn as itself; any other result is a plain swing.
+func TestFailedStyleSwingsPlain(t *testing.T) {
+	p, style := &Player{ID: 1}, &StyleDef{Name: "Slam", Icon: 72}
+	if ev := swingEvent(p, 2, style, rules.Hit); ev.Style != 72 || ev.Text != "Slam" {
+		t.Errorf("a landed style swings as %d %q, want 72 Slam", ev.Style, ev.Text)
+	}
+	for _, res := range []rules.Result{rules.Missed, rules.Parried, rules.Blocked, rules.Evaded} {
+		if ev := swingEvent(p, 2, style, res); ev.Style != 0 {
+			t.Errorf("%v: the swing carries style %d, want a plain swing", res, ev.Style)
+		}
+	}
+}
+
 // A quickbar names a style by its id: it is queued wherever it sits on the
 // server's bar, and one held back for the weapon is refused with the reason.
 func TestStyleByID(t *testing.T) {

@@ -22,4 +22,20 @@ c._snap({ tick: 2, ack: 0, you: you(31200, false), ents: [] });
 t = 0.8;
 c.update(0.25, { fwd: 1, strafe: 0, turn: 0, run: true });
 ok(!c.me.ride && c.sent > 0, 'after the ride the keys move them again');
+
+// Sticking: the server walks us, and we are drawn at the speed it says.
+const still = { fwd: 0, strafe: 0, turn: 0, run: true };
+const stuck = (x, sp) => ({ ...you(x, false), sp, fl: true });
+t = 2; c.update(0.01, still);
+const before = c.sent;
+c._snap({ tick: 3, ack: before, you: stuck(31300, 191), ents: [] });
+ok(c.update(0.05, { ...still, turn: 1 }).speed === 191, 'a sticker is drawn running while the server moves them');
+ok(c.sent === before, 'a turn is not predicted while sticking');
+c._snap({ tick: 4, ack: before, you: stuck(31300, 0), ents: [] });
+t = 2.05;
+ok(c.update(0.05, still).speed === 191, 'one still tick does not flicker to a stand');
+t = 2.5;
+ok(c.update(0.05, still).speed === 0, 'a sticker in reach stands');
+c.update(0.05, { ...still, fwd: 1 });
+ok(c.sent > before, 'a movement key is still sent, to break off');
 process.exit(failed ? 1 : 0);

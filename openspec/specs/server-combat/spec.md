@@ -54,8 +54,12 @@ Styles, their requirements, endurance costs and effects SHALL come from the impo
 Swings, hits, blocks, flinches and deaths SHALL play on every nearby client with the same clips as today.
 
 #### Scenario: A style looks like itself
-- **WHEN** a player swings with a style
+- **WHEN** a player lands a blow with a style
 - **THEN** the swing's `s` names the style's row of the install's `styles.csv` (its Icon, or its two-handed animation with a two-handed weapon) and every client plays that style's own clip from `canims.csv`
+
+#### Scenario: A style that fails looks plain
+- **WHEN** a player's style misses, or is blocked, parried or evaded
+- **THEN** the swing carries no `s` and every client plays a plain swing of the weapon held
 
 #### Scenario: A player swings as the weapon held
 - **WHEN** a player swings without a style

@@ -313,7 +313,9 @@ export class NetClient {
     this.acc = Math.min(this.acc + dt, 0.25);
     // A rider is carried by the server along a route; their keys do nothing.
     // Held keys, or a jump or a fall in progress, which goes on without any.
-    const moving = !me.ride && (keys.fwd || keys.strafe || keys.turn || keys.jump || me.air);
+    // While the server walks us after someone (/follow, /stick) only a key that
+    // breaks it off is stepped: it places and turns us itself.
+    const moving = !me.ride && (keys.fwd || keys.strafe || keys.jump || (!me.follow && (keys.turn || me.air)));
     while (this.acc >= STEP_DT) {
       this.acc -= STEP_DT;
       if (!moving || me.dead) continue;
@@ -330,6 +332,7 @@ export class NetClient {
     }
     if (this.pendingSteps > 0 && (t - this.lastSend >= SEND_EVERY || this.pendingSteps >= 6)) this._flush(t);
     if (me.ride) { this.motion = { speed: RUN, back: false, side: 0 }; this.motionAt = t; } // drawn running
+    else if (me.follow && !moving && !me.dead && me.serverSpeed > 0) { this.motion = { speed: me.serverSpeed, back: false, side: 0 }; this.motionAt = t; }
     else if (t - this.motionAt > MOTION_HOLD) this.motion = { speed: 0, back: false, side: 0 };
 
     // Ease the smoothed error away.
