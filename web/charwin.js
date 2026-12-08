@@ -53,8 +53,8 @@ export function skillsView(st) {
   return {
     points: 'pts: ' + st.pts,
     specs: (st.specs || []).map((s) => ({ text: s.nm + '  ' + s.lv + (s.bonus ? ' (+' + s.bonus + ')' : '') })),
-    abilities: (sheetView(st)?.abilities || []).map((a) => ({ text: a.text + (a.on ? '' : ' (not yet)'), on: a.on,
-      ...(a.use ? { drag: 'ability:' + a.use, title: 'Drag onto a quickbar' } : {}) })),
+    abilities: (sheetView(st)?.abilities || []).map((a) => ({ id: a.name, text: a.text + (a.on ? '' : ' (not yet)'), on: a.on,
+      ...(a.use ? { drag: 'ability:' + a.use } : {}), title: (a.use ? 'Drag onto a quickbar · ' : '') + DELVE_HINT })),
   };
 }
 
@@ -176,7 +176,8 @@ export function styleGroups(slots, also, iconOf = () => 0, open = {}) {
 // "skills", "styles", "spells").
 //   onCast(id)          a spell was double-clicked
 //   onAssign(id)        a spell was asked for a quickbar
-//   onDelve(kind, id)   a spell or style row was right-clicked ("spell" or "style")
+//   onDelve(kind, id, pic, el)  a row was right-clicked: kind is "spell", "style" or
+//                       "ability", pic the row's picture and el the row
 //   onAction(name)      a window button: "concentration", "pet", "quiver",
 //                       "pray", "bind"
 //   mover               makes the windows draggable and remembers their places
@@ -221,9 +222,10 @@ export function createStockCharWindows(doc, data, { onCast, onAssign, onAction, 
   watch(styles, '1000', 'styles');
   const dbl = spells.tree('1000');
   if (dbl) dbl.onActivate((i, row) => { if (row.id && row.on !== false) onCast?.(row.id); });
-  if (dbl) dbl.onContext((i, row) => { if (row.id) onDelve?.('spell', row.id); });
+  if (dbl) dbl.onContext((i, row, e) => { if (row.id) onDelve?.('spell', row.id, row.icon, e?.currentTarget); });
   const styleTree = styles.tree('1000');
-  if (styleTree) styleTree.onContext((i, row) => { if (row.id) onDelve?.('style', row.id); });
+  if (styleTree) styleTree.onContext((i, row, e) => { if (row.id) onDelve?.('style', row.id, row.icon, e?.currentTarget); });
+  skills.list('1001')?.onContext((i, row, e) => { if (row.id) onDelve?.('ability', row.id, 0, e?.currentTarget); });
 
   let last = {};
   const fill = (win, adapter, value, colour) => win.setText(adapter, value, colour);

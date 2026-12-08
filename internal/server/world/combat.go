@@ -894,6 +894,13 @@ func (z *Zone) sendCorpse(p *Player, n *NPC) {
 	p.send(m)
 }
 
+// lootRange is how far from a corpse a player can take, or ask about, its loot.
+const lootRange = 450.0
+
+func (n *NPC) lootReach(p *Player) bool {
+	return math.Hypot(n.Body.X-p.Body.X, n.Body.Y-p.Body.Y) <= lootRange
+}
+
 // takeLoot moves something from a corpse to the player.
 func (z *Zone) takeLoot(p *Player, id int64, index int) {
 	n := z.byID[id]
@@ -901,7 +908,7 @@ func (z *Zone) takeLoot(p *Player, id int64, index int) {
 		p.errMsg("loot", "There is nothing to loot.")
 		return
 	}
-	if math.Hypot(n.Body.X-p.Body.X, n.Body.Y-p.Body.Y) > 450 {
+	if !n.lootReach(p) {
 		p.errMsg("loot", "You are too far away.")
 		return
 	}

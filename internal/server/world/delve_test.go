@@ -125,13 +125,32 @@ func TestDelveSpellFromTheBook(t *testing.T) {
 	sent(p)
 	r.z.Delve(p, &protocol.Delve{T: protocol.TDelve, From: "spell", ID: "4242"})
 	d, ok := lastDelve(p)
-	if !ok || d.Name != "Frost Bolt" || d.Con || d.Mini != nil {
+	if !ok || d.Name != "Frost Bolt" || d.Con || len(d.Mini) == 0 {
 		t.Fatalf("spell: %+v ok %v", d, ok)
 	}
 	for _, want := range []string{"Level 3", "Range: 1500", "Cast time: 2.5 s", "Damage: 40 cold", "Power cost"} {
 		if !has2(d.Lines, want) {
 			t.Errorf("spell lines %v lack %q", d.Lines, want)
 		}
+	}
+}
+
+// Loot can be asked about from as far as it can be taken, and no farther.
+func TestDelveLootAsFarAsItCanBeTaken(t *testing.T) {
+	r := shopRig(t)
+	n := r.z.byID[merchantID]
+	n.state, n.loot = npcDead, []lootItem{{ID: "hammer", Count: 1}}
+	p := r.player("Alice", 5, n.Body.X+lootRange-1, n.Body.Y, false)
+	sent(p)
+	ask := protocol.Delve{T: protocol.TDelve, From: "loot", Corpse: n.ID, Slot: 0}
+	r.z.Delve(p, &ask)
+	if d, ok := lastDelve(p); !ok || d.Name != r.w.Cat.Items["hammer"].Name || len(d.Mini) == 0 {
+		t.Errorf("loot in reach: %+v ok %v", d, ok)
+	}
+	p.Body.X = n.Body.X + lootRange + 1
+	r.z.Delve(p, &ask)
+	if _, ok, refusal := delveReply(p); ok || refusal == "" {
+		t.Errorf("loot out of reach was described (refusal %q)", refusal)
 	}
 }
 
@@ -143,7 +162,8 @@ func TestEveryDelveGetsOneReply(t *testing.T) {
 	sent(p)
 	for _, m := range []protocol.Delve{
 		{From: "inv", Slot: SlotWeapon}, {From: "inv", Slot: 7}, {From: "shop", ID: "shield"},
-		{From: "loot", Corpse: 999, Slot: 0}, {From: "spell", ID: "1"}, {From: "style", ID: "1"}, {From: "nowhere"},
+		{From: "loot", Corpse: 999, Slot: 0}, {From: "spell", ID: "1"}, {From: "style", ID: "1"},
+		{From: "ability", ID: "Guard"}, {From: "effect", ID: "1"}, {From: "effect", ID: "x"}, {From: "nowhere"},
 	} {
 		m.T = protocol.TDelve
 		r.z.Delve(p, &m)

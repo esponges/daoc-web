@@ -687,6 +687,7 @@ func Decode(data []byte) (string, interface{}, error) {
 
 // EffectView is one lasting effect on the character.
 type EffectView struct {
+	ID   int64   `json:"id,omitempty"` // what to ask about it by: a delve from "effect"
 	Name string  `json:"nm"`
 	Kind string  `json:"k"`            // "dot", "slow", "stun", "mez", "proc", "buff", "dmgadd", "speed", "regen", "resist", "sick", "haste", "shield", "endregen", "powregen": what it does, which picks its icon
 	Icon int     `json:"ic"`           // the spell's icon: a row of the client's spell table (spells.csv), which the client turns into a picture
@@ -765,7 +766,8 @@ type UseItem struct {
 // Delve asks for the details of one thing, as right-click does in the stock
 // client. From says where it is shown: "inv" (a pack, worn or vault slot, by
 // Slot), "shop" (an item of the open shop, by ID), "loot" (a corpse's item,
-// by Corpse and Slot as its index), "spell" or "style" (by ID).
+// by Corpse and Slot as its index), "spell" or "style" (by ID), "ability" (ID is
+// its name) or "effect" (ID is the number its EffectView carries).
 type Delve struct {
 	T      string `json:"t"`
 	From   string `json:"from"`
@@ -782,8 +784,8 @@ type DelveInfo struct {
 	Level int      `json:"lv,omitempty"`
 	Con   bool     `json:"con,omitempty"`
 	Lines []string `json:"ln"`
-	// Mini is an item's summary for the stock item window: at most seven short
-	// lines, the level first. Items only; spells and styles leave it out.
+	// Mini is the summary for the stock summary window: at most seven short
+	// lines, the level first when there is one.
 	Mini []string `json:"mi,omitempty"`
 }
 

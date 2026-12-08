@@ -26,7 +26,7 @@ export function lootRows(corpse, formatMoney) {
 
 // createStockLoot builds the window, hidden. show(corpse) fills and opens it.
 //   onTake(corpseId, slot)  a row was clicked; slot -1 is the money
-//   onDelve(corpseId, slot) an item's row was right-clicked
+//   onDelve(corpseId, slot, item, el) an item's row was right-clicked
 //   onClose()               the close button was pressed
 export function createStockLoot(doc, data, { onTake, onDelve, onClose, formatMoney = String } = {}) {
   const root = doc.createElement('div');
@@ -64,7 +64,7 @@ export function createStockLoot(doc, data, { onTake, onDelve, onClose, formatMon
       row.addEventListener('click', () => corpse && onTake?.(corpse.id, r.slot));
       row.addEventListener('contextmenu', (e) => {
         if (e.preventDefault) e.preventDefault();
-        if (corpse && r.item) onDelve?.(corpse.id, r.slot);
+        if (corpse && r.item) onDelve?.(corpse.id, r.slot, r.item, row);
       });
       if (r.item) row.title = 'Right-click for more information.';
       if (r.item) row.appendChild(icon(doc, data, itemIcon(r.item), 2, 1));

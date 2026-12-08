@@ -59,7 +59,11 @@ func StyleWeaponNeeds(req int, spec string) string {
 		return "a weapon in each hand"
 	}
 	if spec != "" {
-		return "a " + strings.ToLower(spec) + " weapon"
+		article := "a "
+		if strings.ContainsRune("AEIOU", rune(spec[0])) {
+			article = "an "
+		}
+		return article + strings.ToLower(spec) + " weapon"
 	}
 	return "another weapon"
 }

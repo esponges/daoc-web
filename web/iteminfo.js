@@ -1,12 +1,13 @@
-// The item windows: a right-click on an item in the pack or on the paper doll
-// opens the stock MiniInfo window, a summary by the item, and its INFO button
-// opens the stock Info window with every line of the delve. Both are filled from
-// the server's `delveinfo`: `mi` for the summary, `ln` for the details.
+// The summary and details windows: a right-click on an item, spell, style,
+// ability or lasting effect opens the stock MiniInfo window, a summary beside it,
+// and its INFO button opens the stock Info window with every line of the delve.
+// Both are filled from the server's `delveinfo`: `mi` for the summary, `ln` for
+// the details.
 //
 // MiniInfo's REPAIR, CRAFT and SALVAGE buttons and its use list are not built
 // yet, so they are not drawn; the window is cut just below the INFO row.
 
-import { buildWindow, icon, itemIcon } from './uiwin.js';
+import { buildWindow, icon, layoutText } from './uiwin.js';
 import { clampToScreen } from './uimove.js';
 
 // MINI_LINES is how many summary lines MiniInfo has labels for: three beside the
@@ -19,6 +20,20 @@ export const MINI_H = 136;
 // first line in label 1, at most seven.
 export function miniLines(info) {
   return ((info && info.mi) || []).slice(0, MINI_LINES).map((text, i) => ({ label: i + 1, text }));
+}
+
+// miniFont and miniWidth are a label's font and width in the MiniInfo template:
+// the name, the three beside the icon, the four below it.
+const miniFont = (label) => (label === 0 ? 'brit9' : 'arial9');
+const miniWidth = (label) => (label >= 1 && label <= 3 ? 102 : 136);
+
+// shorten cuts a text that does not fit, ending it in dots. fits(text) says
+// whether a text does.
+export function shorten(text, fits) {
+  if (fits(text)) return text;
+  let n = text.length - 1;
+  while (n > 1 && !fits(text.slice(0, n).trimEnd() + '...')) n--;
+  return text.slice(0, n).trimEnd() + '...';
 }
 
 // infoText is the Info window's text: one delve line to a line.
@@ -36,9 +51,11 @@ export function placeBeside(anchor, w, h, vw, vh) {
 
 // createStockItemInfo builds both windows, hidden.
 //   colorFor(level) is the name's con colour for gear, or undefined
-//   show(info, item, anchorEl) fills MiniInfo (and Info, if it is open) and opens MiniInfo
+//   show(info, pic, anchor) fills MiniInfo (and Info, if it is open) and opens MiniInfo:
+//   pic is the icon to draw (a number or a reference, 0 for none), anchor the
+//   rectangle of what was clicked, taken at the click (it may be redrawn since)
 export function createStockItemInfo(doc, data, { mover, colorFor = () => undefined, viewport } = {}) {
-  let current = null, miniOpen = false, infoOpen = false, placed = false;
+  let current = null, miniOpen = false, infoOpen = false;
   const vp = viewport || (() => ({ w: doc.defaultView?.innerWidth || 1024, h: doc.defaultView?.innerHeight || 768 }));
 
   const mini = buildWindow(doc, data, 'MiniInfo', {
@@ -58,15 +75,20 @@ export function createStockItemInfo(doc, data, { mover, colorFor = () => undefin
   Object.assign(info.el.style, { position: 'fixed', left: '50%', top: '120px', marginLeft: '-150px', zIndex: 30, display: 'none' });
   mover?.makeMovable(info.el, 'info');
 
+  const fit = (label, value) => {
+    const bf = data.bitmapFont && data.bitmapFont(miniFont(label));
+    return shorten(String(value), (s) => (bf ? layoutText(bf, s).width : s.length * 5.6) <= miniWidth(label));
+  };
   const fillMini = () => {
     const m = current.info, color = m.con && m.lv > 0 ? colorFor(m.lv) : undefined;
-    mini.setText('mini_info_string0', m.nm, color);
+    mini.setText('mini_info_string0', fit(0, m.nm), color);
+    mini.el.title = m.nm;
     const lines = miniLines(m);
-    for (let i = 1; i <= MINI_LINES; i++) mini.setText('mini_info_string' + i, (lines[i - 1] && lines[i - 1].text) || '');
+    for (let i = 1; i <= MINI_LINES; i++) mini.setText('mini_info_string' + i, lines[i - 1] ? fit(i, lines[i - 1].text) : '');
     const holder = mini.ctl['2000'];
     if (holder) {
       holder.textContent = '';
-      if (current.item) holder.appendChild(icon(doc, data, itemIcon(current.item)));
+      if (current.pic) holder.appendChild(icon(doc, data, current.pic));
     }
   };
   const fillInfo = () => {
@@ -80,19 +102,18 @@ export function createStockItemInfo(doc, data, { mover, colorFor = () => undefin
     get infoOpen() { return infoOpen; },
     get current() { return current; },
     mini, info,
-    show(m, item, anchorEl) {
-      current = { info: m, item };
+    show(m, pic, anchor) {
+      current = { info: m, pic };
       fillMini();
       if (infoOpen) fillInfo();
       if (!miniOpen) {
         miniOpen = true;
         mini.el.style.display = 'block';
-        // The first time, beside the item; after that, where the player left it.
-        if (!mover?.restore('miniinfo') && !placed && anchorEl && anchorEl.getBoundingClientRect) {
-          const v = vp(), p = placeBeside(anchorEl.getBoundingClientRect(), mini.width, mini.height, v.w, v.h);
+        // Where the player dragged it, or else beside what was clicked.
+        if (!mover?.restore('miniinfo') && anchor) {
+          const v = vp(), p = placeBeside(anchor, mini.width, mini.height, v.w, v.h);
           Object.assign(mini.el.style, { left: p.x + 'px', top: p.y + 'px', marginLeft: '0px' });
         }
-        placed = true;
       }
     },
     openInfo() {

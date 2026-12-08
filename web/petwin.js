@@ -5,6 +5,7 @@
 
 import { buildWindow } from './uiwin.js';
 import { SPELL_ICON } from './charwin.js';
+import { DELVE_HINT } from './delve.js';
 
 // The check boxes of the window, by control id: which order each one gives and
 // which it shows. Go Target and Here have no order on the server.
@@ -37,7 +38,8 @@ export function petIcons(effects) {
 
 // createStockPet builds the window, hidden until there is a pet.
 //   onOrder(cmd)   an order or stance for the pet
-export function createStockPet(doc, data, { onOrder, mover } = {}) {
+//   onDelve(effect, pic, el)  one of its effects was right-clicked
+export function createStockPet(doc, data, { onOrder, onDelve, mover } = {}) {
   let view = null, closed = false, last = null;
   const win = buildWindow(doc, data, 'mini_pet', {
     captions: true, labels: true,
@@ -53,6 +55,15 @@ export function createStockPet(doc, data, { onOrder, mover } = {}) {
   const minions = doc.createElement('div');
   Object.assign(minions.style, { position: 'absolute', left: '0px', top: '128px', width: '135px', font: '11px sans-serif', color: '#fff', textShadow: '0 1px 1px #000', pointerEvents: 'none' });
   win.el.appendChild(minions);
+
+  for (let i = 0; i < PET_SLOTS; i++) {
+    const e = win.iconEl('mini_pet_effect' + i);
+    e?.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault?.();
+      const r = view && view.effects[i];
+      if (r) onDelve?.(r, petIcons(view.effects)[i], e);
+    });
+  }
 
   const checks = Object.keys(PET_CHECKS).map((id) => ({ id, box: win.check(id) }));
   for (const { id, box } of checks) {
@@ -80,7 +91,11 @@ export function createStockPet(doc, data, { onOrder, mover } = {}) {
       win.setBar('mini_pet_life', view.hp);
       sync();
       const icons = petIcons(view.effects);
-      for (let i = 0; i < PET_SLOTS; i++) win.setIcon('mini_pet_effect' + i, icons[i] || 0);
+      for (let i = 0; i < PET_SLOTS; i++) {
+        win.setIcon('mini_pet_effect' + i, icons[i] || 0);
+        const e = win.iconEl('mini_pet_effect' + i);
+        if (e) e.title = view.effects[i] ? view.effects[i].title + ' · ' + DELVE_HINT : '';
+      }
       minions.textContent = view.minions.map((x) => x.text).join('\n');
       minions.style.whiteSpace = 'pre';
       show();

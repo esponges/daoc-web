@@ -1,6 +1,6 @@
 // node web/iteminfo.test.mjs
 import assert from 'node:assert/strict';
-import { miniLines, infoText, placeBeside, MINI_LINES } from './iteminfo.js';
+import { miniLines, infoText, placeBeside, shorten, MINI_LINES } from './iteminfo.js';
 
 {
   const m = { nm: 'studded helm', lv: 12, mi: ['Level 12', 'AF 24  Abs 19%', 'Quality 85%', 'Condition 92%', 'Studded armour'], ln: ['Level 12', 'Armour: Studded'] };
@@ -22,4 +22,13 @@ import { miniLines, infoText, placeBeside, MINI_LINES } from './iteminfo.js';
   const low = placeBeside({ left: 100, right: 132, top: 780 }, 144, 136, 1280, 800);
   assert.ok(low.y + 136 <= 800, 'kept inside the bottom of the screen');
   console.log('ok: the summary opens beside the item, inside the screen');
+}
+
+{
+  // A line too long for its label ends in dots; one that fits is left alone.
+  const fits = (s) => s.length <= 12;
+  assert.equal(shorten('From behind', fits), 'From behind');
+  assert.equal(shorten('After Some Long Style', fits), 'After Som...');
+  assert.equal(shorten('After So Long', fits), 'After So...', 'no space before the dots');
+  console.log('ok: long summary lines are shortened');
 }

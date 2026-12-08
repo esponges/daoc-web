@@ -58,6 +58,16 @@ assert.equal(win.isOpen, false);
 assert.equal(win.el.style.display, 'none');
 console.log('ok: pet window');
 
+// A right-click on one of the pet's effects asks about it by its number.
+{
+  const asked = [];
+  const w = createPetWindow(doc, null, { onDelve: (r) => asked.push(r.id) });
+  w.update({ ...m, fx: [{ id: 31, nm: 'Frenzy', k: 'haste', left: 50, of: 60 }] }, 0);
+  find(w.el, (x) => x.classList && x.classList.contains('fx'))[0].listeners.contextmenu({});
+  assert.deepEqual(asked, [31]);
+  console.log("ok: the pet's effects can be asked about");
+}
+
 // The pet's effects show as icons with their time counting down: the six with
 // the least left, those with no timer after them.
 {

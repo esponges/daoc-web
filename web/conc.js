@@ -8,6 +8,7 @@
 // plain panel.
 
 import { frame, buildWindow } from './uiwin.js';
+import { DELVE_HINT } from './delve.js';
 
 // concRows turns the conc message into what to draw.
 export function concRows(m) {
@@ -37,12 +38,12 @@ export function concListRows(m) {
   const v = concRows(m);
   const head = [{ text: v.title, header: true }];
   if (v.empty) return head.concat([{ text: v.empty, on: false }]);
-  return head.concat(v.rows.map((r) => ({ id: r.id, text: r.text + '  (' + r.cost + ')', title: 'Double-click to cancel', on: true })));
+  return head.concat(v.rows.map((r) => ({ id: r.id, spell: r.spell, text: r.text + '  (' + r.cost + ')', title: 'Double-click to cancel · ' + DELVE_HINT, on: true })));
 }
 
 // createStockConc is the window on the stock Concentration template: the
 // pool's bar and the list of buffs held.
-function createStockConc(doc, data, { onCancel, mover }) {
+function createStockConc(doc, data, { onCancel, onDelve, mover }) {
   let open = false, last = null;
   const win = buildWindow(doc, data, 'concentration', { onClose: () => api.toggle(false) });
   win.resize(220, 190);
@@ -50,6 +51,7 @@ function createStockConc(doc, data, { onCancel, mover }) {
   mover?.makeMovable(win.el, 'concentration');
   const list = win.list('2000');
   if (list) list.onActivate((i, row) => { if (row && row.id) onCancel?.(row.id); });
+  if (list) list.onContext((i, row, e) => { if (row && row.spell) onDelve?.(row.spell, e?.currentTarget); });
   const draw = () => {
     win.setBar('concentration', concBar(last));
     if (list) list.setRows(concListRows(last));
@@ -66,9 +68,10 @@ function createStockConc(doc, data, { onCancel, mover }) {
 
 // createConcWindow builds the list: on the stock dialog frame when the
 // interface is there (data), a plain panel when not. update(m) redraws it,
-// toggle() opens or closes it. onCancel(id) asks the server to end a buff.
-export function createConcWindow(doc, data, { onCancel, mover } = {}) {
-  if (data && data.window && data.window('concentration')) return createStockConc(doc, data, { onCancel, mover });
+// toggle() opens or closes it. onCancel(id) asks the server to end a buff;
+// onDelve(spell, el) says a buff's row was right-clicked.
+export function createConcWindow(doc, data, { onCancel, onDelve, mover } = {}) {
+  if (data && data.window && data.window('concentration')) return createStockConc(doc, data, { onCancel, onDelve, mover });
   const root = doc.createElement('div');
   root.className = data ? '' : 'panel conc';
   const W = 280;
@@ -91,6 +94,8 @@ export function createConcWindow(doc, data, { onCancel, mover } = {}) {
     for (const r of v.rows) {
       const row = doc.createElement('div');
       row.className = 'conc-row';
+      row.title = DELVE_HINT;
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); if (r.spell) onDelve?.(r.spell, row); });
       const label = line(r.text + '  (' + r.cost + ')');
       const x = doc.createElement('button');
       x.textContent = 'Cancel';

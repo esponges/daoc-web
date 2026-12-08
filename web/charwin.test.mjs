@@ -32,6 +32,7 @@ ok(attributesView({}, { ...st, race: undefined }).info[0] === 'Warrior', 'a miss
 const s = skillsView(st);
 ok(s.points === 'pts: 12' && s.specs.length === 2 && s.specs[0].text === 'Sword  30 (+3)', 'skills list the specs with levels and the points to spend');
 ok(s.abilities.map((x) => x.text).join('|') === 'Guard|Protect 3|Sprint (not yet)', 'skills list abilities, marking those the server does not act on');
+ok(s.abilities.map((x) => x.id).join('|') === 'Guard|Protect|Sprint' && s.abilities.every((x) => x.title.includes('Right-click for more information.')), 'every ability can be asked about by its name');
 ok(skillsView(null).specs.length === 0 && skillsView(null).points === '', 'no sheet, no skills');
 
 const slots = [{ id: 1, nm: 'Slam', spec: 'Hammer', opens: 'anytime', cost: 10 }, { id: 2, nm: 'Bash', spec: 'Shield', opens: 'after block', cost: 8 }, { id: 3, nm: 'Smash', spec: 'Hammer', opens: 'after parry', cost: 12 }];

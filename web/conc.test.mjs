@@ -95,6 +95,7 @@ if (existsSync(real)) {
   const rows = concListRows(m);
   assert.equal(rows[0].header, true);
   assert.equal(rows[1].id, 1);
+  assert.equal(rows[1].spell, 9, 'a right-click asks about the spell, not the held buff');
   assert.equal(rows[1].text, 'Rune of Strength on you  (4)');
   assert.equal(concListRows({ max: 10, used: 0, list: [] })[1].text, 'You hold no buffs.');
   console.log('ok: the stock concentration window shows its bar and buffs');

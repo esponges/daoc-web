@@ -62,19 +62,34 @@ if (!data) {
       if (a) a.setText( 'Sample text for ' + name + ' that is long enough to wrap onto more than one line of the text area.');
     }
   } else if (params.get('w') === 'items') {
-    // ?w=items: the item summary and details windows, filled with a made-up sword.
+    // ?w=items: the summary and details windows, filled with a made-up sword, and
+    // a summary each of a spell, style, ability and effect with the longest lines.
     const { createStockItemInfo } = await import('./iteminfo.js');
+    const { itemIcon, styleIcon } = await import('./uiwin.js');
+    const { SPELL_ICON } = await import('./charwin.js');
+    const { effectIcon } = await import('./effects.js');
     const ii = createStockItemInfo(document, data, { colorFor: () => 'rgb(255,255,0)', viewport: () => ({ w: 1100, h: 760 }) });
     const sample = {
       nm: 'Sample Sword', lv: 12, con: true,
       mi: ['Level 12', 'DPS 4.2  Spd 3.7', 'Quality 85%', 'Condition 92%', 'Slash damage', 'Strength: +4'],
       ln: Array.from({ length: 40 }, (_, i) => 'Sample detail line ' + i + ' of the made-up sword, long enough to wrap in the window.'),
     };
-    ii.show(sample, { k: 'weapon', ot: 11, ty: 11 });
+    ii.show(sample, itemIcon({ k: 'weapon', ot: 11, ty: 11 }));
     ii.openInfo();
     Object.assign(ii.mini.el.style, { position: 'absolute', left: '20px', top: '40px' });
     Object.assign(ii.info.el.style, { position: 'absolute', left: '220px', top: '40px', marginLeft: '0px' });
     stage.append(ii.mini.el, ii.info.el);
+    [
+      [{ nm: 'Sample Spell of Some Greater Power', lv: 40, mi: ['Level 40', 'Attack speed -39%', 'Cast 3.0 s', 'Power cost 24', 'Range 1500', 'Lasts 1 min 54 s', 'Recast 20 s'] }, SPELL_ICON.debuff],
+      [{ nm: 'Sample Style', lv: 12, mi: ['Level 12', 'After Some Long Style Name', 'Endurance 20', 'Needs a hand to hand weapon in each hand', 'To hit +5%', 'Defence -5%', 'From stealth'] }, styleIcon({ spec: 'Sword' })],
+      [{ nm: 'Sample Ability', lv: 2, mi: ['Level 2', 'On a group member', 'Warns of the hidden', 'Reuse: 15 minutes'] }, 1231],
+      [{ nm: 'Sample Effect', mi: ['Energy resist +24%', 'Lasts 20 minutes', 'Cast by Fifteenletterss'] }, effectIcon('resist')],
+    ].forEach(([m, pic], i) => {
+      const w = createStockItemInfo(document, data, {});
+      w.show(m, pic);
+      Object.assign(w.mini.el.style, { position: 'absolute', left: 20 + i * 160 + 'px', top: '510px' });
+      stage.append(w.mini.el);
+    });
   } else {
   // ?w=Merchant,MiniPet,stats_spells draws just those windows (WindowId or Name) in a row.
   // ?w=all is every window the stock-windows change builds.

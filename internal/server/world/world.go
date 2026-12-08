@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"daocweb/internal/server/protocol"
@@ -38,6 +39,8 @@ type World struct {
 	Config
 	mu    sync.Mutex
 	zones map[int]*Zone
+
+	effectNo atomic.Int64 // the last number given to a lasting effect (Zone.view)
 
 	omu    sync.Mutex
 	online map[int64]*Player // by character id

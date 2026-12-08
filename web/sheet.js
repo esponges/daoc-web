@@ -43,7 +43,7 @@ export function sheetView(s) {
     ],
     specs: (s.specs || []).map((r) => ({ name: r.nm, level: r.lv, text: r.nm + ' ' + r.lv + (r.bonus ? ' (+' + r.bonus + ')' : '') })),
     points: s.pts,
-    abilities: (s.ab || []).map((a) => ({ text: a.nm + (a.lv > 1 ? ' ' + a.lv : ''), on: !!a.on, ...(USABLE.has(a.nm) && a.on ? { use: a.nm.toLowerCase() } : {}) })),
+    abilities: (s.ab || []).map((a) => ({ name: a.nm, text: a.nm + (a.lv > 1 ? ' ' + a.lv : ''), on: !!a.on, ...(USABLE.has(a.nm) && a.on ? { use: a.nm.toLowerCase() } : {}) })),
   };
 }
 

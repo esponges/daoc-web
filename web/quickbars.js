@@ -17,7 +17,7 @@ import { icon, text, button, styleIcon, spellIconRef, resolveIcon, MISC_ICON } f
 // (abilities have no icon of their own in the imported data): a shield for the
 // ones used on a group mate or a foe's attention, a bow for the shots. Each also
 // carries a short name, as several share a picture.
-const ABILITY_ICON = { guard: 1231, protect: 1231, intercept: 1231, engage: 1231, 'critical shot': 924, 'rapid fire': 924 };
+export const ABILITY_ICON = { guard: 1231, protect: 1231, intercept: 1231, engage: 1231, 'critical shot': 924, 'rapid fire': 924 };
 export const ABILITY_SHORT = { guard: 'GRD', protect: 'PRT', intercept: 'INT', engage: 'ENG', 'critical shot': 'CRIT', 'rapid fire': 'RAPID', berserk: 'BRSK', charge: 'CHRG', quickcast: 'QC', distraction: 'DIST' };
 import { spellIcon, levelBorder } from './charwin.js';
 import { slotState, findSpell } from './spells.js';
@@ -256,7 +256,7 @@ export function barPlaces(vw, vh) {
 // null for plain buttons. set(layout, ctx) redraws them; update(me, ctx, nowS)
 // shades the slots each frame.
 //   onUse(entry, resolved)   a slot was clicked or its key pressed
-//   onDelve(entry)           right-click
+//   onDelve(entry, pic, el)  right-click: the slot's picture and the slot
 //   onChange(layout)         the layout changed (a drop, a clear, a page turn)
 export function createQuickbars(doc, data, { onUse, onDelve, onChange } = {}) {
   const bars = [];
@@ -372,7 +372,7 @@ export function createQuickbars(doc, data, { onUse, onDelve, onChange } = {}) {
         if (ev.preventDefault) ev.preventDefault();
         if (!e) return;
         if (rightClick(ev, { clearable: true }) === 'clear') change(clearEntry(layout, b, page, s));
-        else onDelve?.(e);
+        else onDelve?.(e, r ? r.icon : 0, cell);
       });
       cell.addEventListener('dragover', (ev) => ev.preventDefault?.());
       cell.addEventListener('drop', (ev) => {

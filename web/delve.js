@@ -1,5 +1,6 @@
-// Delve: right-click on an item, spell or style asks the server what it is, and
-// the answer is written to the chat log, as the stock client does. The server's
+// Delve: right-click on an item, spell, style, ability or lasting effect asks the
+// server what it is. The answer opens in the summary window (iteminfo.js), or is
+// written to the chat log when the interface is not converted. The server's
 // `delveinfo` message carries the name, a level, whether the name is con
 // coloured (gear is) and the lines to show.
 

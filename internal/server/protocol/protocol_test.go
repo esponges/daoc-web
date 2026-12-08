@@ -81,6 +81,23 @@ func TestDelveInfoMarshals(t *testing.T) {
 	}
 }
 
+func TestDelveSourcesAndEffectNumbers(t *testing.T) {
+	for _, src := range []string{"ability", "effect"} {
+		_, v, err := Decode([]byte(`{"t":"delve","from":"` + src + `","id":"12"}`))
+		if d, ok := v.(*Delve); err != nil || !ok || d.From != src || d.ID != "12" {
+			t.Errorf("%s: %+v %v", src, v, err)
+		}
+	}
+	b, _ := json.Marshal(EffectView{ID: 12, Name: "Might"})
+	if !strings.Contains(string(b), `"id":12`) {
+		t.Errorf("%s lacks its number", b)
+	}
+	var old Effects
+	if err := json.Unmarshal([]byte(`{"t":"effects","list":[{"nm":"Might","k":"buff"}],"speed":1}`), &old); err != nil || old.List[0].ID != 0 {
+		t.Errorf("a message without numbers: %+v %v", old, err)
+	}
+}
+
 func TestDelveInfoSummaryIsAdditive(t *testing.T) {
 	// An item's summary rides in mi; a message without one leaves it out.
 	d := DelveInfo{T: TDelveInfo, Name: "bronze hammer", Level: 2, Lines: []string{"Level 2"}, Mini: []string{"Level 2", "DPS 1.8  Spd 3.1"}}

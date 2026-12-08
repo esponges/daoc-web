@@ -963,6 +963,8 @@ export function buildWindow(doc, data, id, opts = {}) {
     setHeading(deg) { env.compasses.forEach((c) => c.set(deg)); },
     // setIcon puts icon number n in the icon bound to an adapter, 0 clearing it.
     setIcon(name, n) { (env.icons.get(name) || []).forEach((i) => i.set(n)); },
+    // iconEl is the square of the icon bound to an adapter, or undefined.
+    iconEl(name) { return (env.icons.get(name) || [])[0]?.el; },
     // list is the list box bound to an adapter name or a control id, or undefined.
     list(key) { return (env.lists.get(String(key)) || [])[0]; },
     // tree is the same lookup: a tree control is a list with setGroups.

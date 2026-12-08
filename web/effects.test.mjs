@@ -11,6 +11,7 @@ assert.equal(rows[0].text, '3s');
 assert.equal(rows[1].text, '1:08');
 assert.match(rows[0].title, /Shroud of Doubt \(slowed\)/);
 assert.equal(effectRows(fx, 100)[0].left, 0, 'never below zero');
+assert.equal(effectRows({ list: [{ id: 12, nm: 'X', k: 'buff' }], at: 0 }, 0)[0].id, 12, 'an effect keeps its number, to ask about it by');
 assert.equal(effectRows({ list: [{ nm: 'X', k: 'odd', left: 1 }], at: 0 }, 0)[0].label, '?', 'an unknown kind still draws');
 assert.equal(clock(59.2), '1:00');
 console.log('ok: effect rows count down and draw by kind');

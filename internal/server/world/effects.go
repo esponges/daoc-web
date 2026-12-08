@@ -23,6 +23,20 @@ type effect struct {
 	stat, spec int
 	cb         *concBuff // set while a caster holds it by concentration
 	pool       int       // what is left of an ablative armour
+	no         int64     // what a client asks about it by; given when it is first sent
+}
+
+// view is an effect as its holder's player is told of it.
+func (z *Zone) view(e *effect) protocol.EffectView {
+	if e.no == 0 {
+		e.no = z.W.effectNo.Add(1)
+	}
+	v := protocol.EffectView{ID: e.no, Name: e.spell.Name, Kind: e.kind, Icon: e.spell.iconNumber(),
+		Left: math.Max(0, e.ends-z.now), Of: e.spell.effectSeconds()}
+	if e.cb != nil || math.IsInf(e.ends, 1) { // held by concentration, or with no end, such as stealth
+		v.Left, v.Of = 0, 0
+	}
+	return v
 }
 
 // Effect kinds, as the client draws them.
@@ -614,13 +628,8 @@ func (z *Zone) effectsChanged(c combatant) {
 		m.Song = p.song.spell.ID
 	}
 	for _, e := range p.effects {
-		v := protocol.EffectView{Name: e.spell.Name, Kind: e.kind, Icon: e.spell.iconNumber(),
-			Left: math.Max(0, e.ends-z.now), Of: e.spell.effectSeconds()}
-		if e.cb != nil {
-			v.Left, v.Of, v.Conc = 0, 0, true
-		} else if math.IsInf(e.ends, 1) {
-			v.Left, v.Of = 0, 0 // an effect with no end, such as stealth
-		}
+		v := z.view(e)
+		v.Conc = e.cb != nil
 		m.List = append(m.List, v)
 	}
 	p.send(m)

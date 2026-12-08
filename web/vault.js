@@ -57,7 +57,7 @@ function createStockVault(doc, data, { onMove, onClose, onDelve, getInv, mover }
     const free = firstFreePack(getInv());
     if (free >= 0) onMove?.(r.slot, free);
   });
-  if (list) list.onContext((i) => { const r = rows[i]; if (r) onDelve?.(r.slot); });
+  if (list) list.onContext((i, row, e) => { const r = rows[i]; if (r) onDelve?.(r.slot, r.icon, e?.currentTarget); });
   win.el.addEventListener('dragover', (e) => e.preventDefault());
   win.el.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -84,7 +84,7 @@ function createStockVault(doc, data, { onMove, onClose, onDelve, getInv, mover }
 // createVault builds the window, hidden.
 //   onMove(from, to)  an item was clicked or dragged
 //   onClose()         the Close button was pressed
-//   onDelve(slot)     an item was right-clicked
+//   onDelve(slot, pic, el) an item was right-clicked
 export function createVault(doc, data, { onMove, onClose, onDelve, getInv = () => null, mover } = {}) {
   if (data && data.window && data.window('vault_window')) return createStockVault(doc, data, { onMove, onClose, onDelve, getInv, mover });
   const root = doc.createElement('div');
@@ -103,7 +103,7 @@ export function createVault(doc, data, { onMove, onClose, onDelve, getInv = () =
     if (c.item) {
       d.textContent = c.item.nm + (c.item.n > 1 ? ' ×' + c.item.n : '');
       d.title = c.item.nm + (c.item.d ? ' — ' + c.item.d : '') + '\nclick: take it to your pack · right-click for more information';
-      d.addEventListener('contextmenu', (e) => { e.preventDefault(); onDelve?.(c.slot); });
+      d.addEventListener('contextmenu', (e) => { e.preventDefault(); onDelve?.(c.slot, itemIcon(c.item), d); });
       d.draggable = true;
       d.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/plain', String(c.slot)));
       d.addEventListener('click', () => {

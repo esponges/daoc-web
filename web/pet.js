@@ -9,6 +9,7 @@
 import { frame } from './uiwin.js';
 import { effectRows } from './effects.js';
 import { createStockPet } from './petwin.js';
+import { DELVE_HINT } from './delve.js';
 
 // The most effects the window shows, as the stock pet window has room for.
 export const MAX_PET_EFFECTS = 6;
@@ -51,10 +52,11 @@ export function ownerLabel(ent) { return ent && ent.ow ? ent.ow + "'s pet" : '';
 // createPetWindow builds the window: on the stock dialog frame when the
 // interface is there (data), a plain panel when not. update(m) redraws it;
 // it opens when there is a pet and closes when there is none.
-// onOrder(cmd) sends a pet-cmd.
-export function createPetWindow(doc, data, { onOrder, mover } = {}) {
+// onOrder(cmd) sends a pet-cmd; onDelve(effect, pic, el) says one of the pet's
+// effects was right-clicked.
+export function createPetWindow(doc, data, { onOrder, onDelve, mover } = {}) {
   if (data && data.window && data.window('mini_pet')) {
-    const stock = createStockPet(doc, data, { onOrder, mover });
+    const stock = createStockPet(doc, data, { onOrder, onDelve, mover });
     let seen = null;
     return {
       el: stock.el,
@@ -108,7 +110,8 @@ export function createPetWindow(doc, data, { onOrder, mover } = {}) {
       for (const r of view.effects) {
         const b = doc.createElement('div');
         b.className = 'fx';
-        b.title = r.title;
+        b.title = r.title + ' · ' + DELVE_HINT;
+        b.addEventListener('contextmenu', (e) => { e.preventDefault?.(); onDelve?.(r, 0, b); });
         b.style.background = r.colour;
         b.textContent = r.label;
         const t = doc.createElement('span');

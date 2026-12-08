@@ -31,6 +31,7 @@ import { ownCastLine } from './spells.js';
 import { eventLine, conColour } from './sheet.js';
 import { effectRows, effectIcon, effectChangeLines, spellLine, castLine, petLine, petNames } from './effects.js';
 import { loadUI, registerFonts, icon, spellIconRef } from './uiwin.js';
+import { DELVE_HINT } from './delve.js';
 import { torchStrength, torchLights, nearestLights, savedTorch, saveTorch } from './torch.js';
 import { load as loadKeymap, loadPresets, dispatch, pressed, heldActionOf, moveAxes, runLockAfter, releaseOnModifier, bindingName } from './keymap.js';
 
@@ -953,10 +954,12 @@ async function main() {
       fxEl.replaceChildren(...effectRows(net.effects, net.now()).map((r) => {
         const b = document.createElement('div');
         b.className = 'fx ' + (r.harmful ? 'bad' : 'good') + (stock ? ' icon' : '');
-        b.title = r.title;
+        b.title = r.title + ' · ' + DELVE_HINT;
+        const ref = spellIconRef(r.ic, effectIcon(r.kind));
+        b.addEventListener('contextmenu', (e) => { e.preventDefault(); ui.delveEffect(r, ref, b); });
         if (stock) {
           // The spell's own picture, or the spell sheet's picture for the kind.
-          const pic = icon(document, stock, spellIconRef(r.ic, effectIcon(r.kind)));
+          const pic = icon(document, stock, ref);
           pic.style.position = 'absolute';
           b.append(pic);
         } else {

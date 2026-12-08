@@ -25,7 +25,7 @@ assert.equal(bv.stats[3].colour, '');
 assert.equal(v.stats.length, 8);
 assert.ok(v.lines.includes('Constitution lost 2 (a healer restores it)'));
 assert.deepEqual(v.specs.map((s) => s.text), ['Sword 30 (+3)', 'Parry 1']);
-assert.deepEqual(v.abilities, [{ text: 'Evade', on: true }, { text: 'Protect 3', on: false }, { text: 'Guard', on: true, use: 'guard' }]);
+assert.deepEqual(v.abilities, [{ name: 'Evade', text: 'Evade', on: true }, { name: 'Protect', text: 'Protect 3', on: false }, { name: 'Guard', text: 'Guard', on: true, use: 'guard' }]);
 assert.equal(v.points, 44);
 assert.equal(sheetView(null), null);
 assert.ok(!sheetView({ ...stats, conlost: 0 }).lines.some((l) => l.startsWith('Constitution lost')));

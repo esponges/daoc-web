@@ -11,9 +11,10 @@ import (
 	"daocweb/internal/server/rules"
 )
 
-// Delve answers a right-click: the details of an item, spell or style the
-// player can see. The server only describes what the player holds, is shown in
-// the open shop or on a corpse in reach, or has in their book.
+// Delve answers a right-click: the details of an item, spell, style, ability or
+// lasting effect the player can see. The server only describes what the player
+// holds, is shown in the open shop or on a corpse in reach, has in their book or
+// among their abilities, or has on them or their pet.
 func (z *Zone) Delve(p *Player, m *protocol.Delve) {
 	cat := z.W.Cat
 	var out *protocol.DelveInfo
@@ -38,7 +39,7 @@ func (z *Zone) Delve(p *Player, m *protocol.Delve) {
 		}
 	case "loot":
 		n := z.byID[m.Corpse]
-		if n != nil && n.dead() && !n.gone && m.Slot >= 0 && m.Slot < len(n.loot) && n.inReach(p) {
+		if n != nil && n.dead() && !n.gone && m.Slot >= 0 && m.Slot < len(n.loot) && n.lootReach(p) {
 			if t := cat.Items[n.loot[m.Slot].ID]; t != nil {
 				out = itemInfo(cat, t, nil)
 			}
@@ -47,14 +48,21 @@ func (z *Zone) Delve(p *Player, m *protocol.Delve) {
 		id, _ := strconv.Atoi(m.ID)
 		for _, b := range p.book {
 			if b.Spell.ID == id {
-				out = spellInfo(p, b.Spell, b.Level)
+				out = spellInfo(cat, p, b.Spell, b.Level)
 				break
 			}
 		}
 	case "style":
 		id, _ := strconv.Atoi(m.ID)
 		if s := cat.StyleByID(p.Char.Class, id); s != nil {
-			out = styleInfo(s)
+			out = styleInfo(cat, s)
+		}
+	case "ability":
+		out = abilityInfo(p, m.ID)
+	case "effect":
+		no, _ := strconv.ParseInt(m.ID, 10, 64)
+		if e := p.findEffect(no); e != nil {
+			out = z.effectInfo(p, e)
 		}
 	}
 	if out == nil {
@@ -189,12 +197,17 @@ func itemInfo(cat *Catalog, it *Item, held *invItem) *protocol.DelveInfo {
 }
 
 // spellInfo describes a spell in the player's book.
-func spellInfo(p *Player, sp *SpellDef, level int) *protocol.DelveInfo {
+func spellInfo(cat *Catalog, p *Player, sp *SpellDef, level int) *protocol.DelveInfo {
 	d := &protocol.DelveInfo{Name: sp.Name, Level: level, Lines: []string{}}
 	add := func(f string, a ...interface{}) { d.Lines = append(d.Lines, fmt.Sprintf(f, a...)) }
+	mini := func(f string, a ...interface{}) { d.Mini = append(d.Mini, fmt.Sprintf(f, a...)) }
 	if level > 0 {
 		add("Level %d", level)
+		mini("Level %d", level)
 	}
+	short, full := effectText(cat, sp)
+	add("%s", full)
+	mini("%s", short)
 	if sp.Target != "" {
 		add("Target: %s", sp.Target)
 	}
@@ -204,34 +217,36 @@ func spellInfo(p *Player, sp *SpellDef, level int) *protocol.DelveInfo {
 	if sp.Radius > 0 {
 		add("Radius: %d", sp.Radius)
 	}
-	if sp.Damage > 0 {
-		if n := damageName(sp.DamageType); n != "" {
-			add("Damage: %.0f %s", sp.Damage, n)
-		} else {
-			add("Damage: %.0f", sp.Damage)
-		}
-	} else if sp.Value > 0 {
-		add("Effect: %s, %.0f", sp.Type, sp.Value)
-	} else if sp.Type != "" {
-		add("Effect: %s", sp.Type)
-	}
 	if sp.CastTime > 0 {
 		add("Cast time: %.1f s", sp.CastTime)
+		mini("Cast %.1f s", sp.CastTime)
 	} else {
 		add("Cast time: instant")
+		mini("Instant")
+	}
+	if sp.Power != 0 {
+		kind := "Power"
+		if rules.PaysHealth(sp.Type) {
+			kind = "Health"
+		}
+		add("%s cost: %d", kind, p.powerCost(sp))
+		mini("%s cost %d", kind, p.powerCost(sp))
+	}
+	if sp.Range > 0 {
+		mini("Range %d", int(sp.Range))
+	}
+	if l := lastsText(sp); l != "" {
+		mini("%s", l)
+		if sp.Duration > 0 && sp.Duration < unending && !sp.pulsing() && !holdsConc(sp) {
+			add("Duration: %s", durationText(sp.Duration))
+		}
+	}
+	if holdsConc(sp) {
+		add("Concentration: %d, held until you cancel it", sp.Concentration)
 	}
 	if sp.Recast > 0 {
 		add("Recast: %.0f s", sp.Recast)
-	}
-	if sp.Duration > 0 {
-		add("Duration: %s", durationText(sp.Duration))
-	}
-	if sp.Power != 0 {
-		if rules.PaysHealth(sp.Type) {
-			add("Health cost: %d", p.powerCost(sp))
-		} else {
-			add("Power cost: %d", p.powerCost(sp))
-		}
+		mini("Recast %.0f s", sp.Recast)
 	}
 	if sp.pulsing() {
 		add("A song or chant: it pulses while it is on")
@@ -242,6 +257,8 @@ func spellInfo(p *Player, sp *SpellDef, level int) *protocol.DelveInfo {
 // durationText words a duration in seconds.
 func durationText(s int) string {
 	switch {
+	case s == 60:
+		return "1 minute"
 	case s >= 120 && s%60 == 0:
 		return fmt.Sprintf("%d minutes", s/60)
 	case s >= 60:
@@ -251,22 +268,33 @@ func durationText(s int) string {
 }
 
 // styleInfo describes a style.
-func styleInfo(s *StyleDef) *protocol.DelveInfo {
+func styleInfo(cat *Catalog, s *StyleDef) *protocol.DelveInfo {
 	d := &protocol.DelveInfo{Name: s.Name, Level: s.SpecLevel, Lines: []string{}}
 	add := func(f string, a ...interface{}) { d.Lines = append(d.Lines, fmt.Sprintf(f, a...)) }
+	mini := func(f string, a ...interface{}) { d.Mini = append(d.Mini, fmt.Sprintf(f, a...)) }
 	add("%s style, level %d", s.Spec, s.SpecLevel)
-	add("Needs %s", rules.StyleWeaponNeeds(s.WeaponReq, s.Spec))
+	mini("Level %d", s.SpecLevel)
+	opening := upperFirst(cat.openingText(s))
+	add("Opening: %s", opening)
+	mini("%s", opening)
 	if s.Endurance > 0 {
 		add("Endurance: %d", s.Endurance)
+		mini("Endurance %d", s.Endurance)
 	}
-	if s.Stealth {
-		add("Only from stealth")
-	}
+	needs := rules.StyleWeaponNeeds(s.WeaponReq, s.Spec)
+	add("Needs %s", needs)
+	mini("Needs %s", needs)
 	if s.BonusToHit != 0 {
 		add("To hit: %+d%%", s.BonusToHit)
+		mini("To hit %+d%%", s.BonusToHit)
 	}
 	if s.BonusToDef != 0 {
 		add("Defence: %+d%%", s.BonusToDef)
+		mini("Defence %+d%%", s.BonusToDef)
+	}
+	if s.Stealth {
+		add("Only from stealth")
+		mini("From stealth")
 	}
 	return d
 }

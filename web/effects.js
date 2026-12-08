@@ -67,7 +67,7 @@ export function effectRows(effects, now) {
   const rows = (effects.list || []).map((e) => {
     const k = EFFECT_KINDS[e.k] || { label: '?', colour: '#666', title: e.k };
     const left = Math.max(0, (e.left || 0) - gone);
-    return { name: e.nm, kind: e.k, label: k.label, colour: k.colour, title: e.nm + ' (' + k.title + ')', left, text: e.of === 0 ? '' : clock(left), of: e.of || 0, harmful: HARMFUL_KINDS.has(e.k), ic: e.ic };
+    return { id: e.id || 0, name: e.nm, kind: e.k, label: k.label, colour: k.colour, title: e.nm + ' (' + k.title + ')', left, text: e.of === 0 ? '' : clock(left), of: e.of || 0, harmful: HARMFUL_KINDS.has(e.k), ic: e.ic };
   });
   // What helps first, what harms after it; each in the order the server holds them.
   return rows.filter((r) => !r.harmful).concat(rows.filter((r) => r.harmful));

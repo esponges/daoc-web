@@ -10,8 +10,8 @@ import { releaseLine } from './effects.js';
 import { createConcWindow, heldSpells } from './conc.js';
 import { createCommandWindow } from './command.js';
 import { createPetWindow } from './pet.js';
-import { createQuickbars, parseLayout, fillNew, placeEntry, keySlot, barPlaces } from './quickbars.js';
-import { styleIcon } from './uiwin.js';
+import { createQuickbars, parseLayout, fillNew, placeEntry, keySlot, barPlaces, resolve, ABILITY_ICON } from './quickbars.js';
+import { styleIcon, itemIcon, MISC_ICON } from './uiwin.js';
 import { createMover, createPositionStore } from './uimove.js';
 import { createTaskWindow } from './task.js';
 import { createStockPack } from './pack.js';
@@ -128,21 +128,28 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     const l = chatLine(m);
     say(l.text, l.kind);
   };
-  // Right-click on an item, spell or style: the server's answer goes to the log, the
-  // name of a piece of gear in its con colour against the player's own level. A
-  // pack or doll item's goes to the stock item window instead, when there is one.
+  // Right-click on an item, spell, style, ability or effect: the server's answer
+  // opens in the stock summary window, or goes to the log when there is none, the
+  // name of a piece of gear in its con colour against the player's own level.
   // Answers come back in the order asked, so the router knows which is which.
   let itemInfo = null;
+  const abilityPic = (name) => ABILITY_ICON[String(name).toLowerCase()] ?? MISC_ICON;
+  // delveEffect asks about a lasting effect, by the number the server gave it. A
+  // server that gives none cannot be asked.
+  const delveEffect = (r, pic, badge) => { if (r.id) net.delve('effect', { id: String(r.id) }, pic, badge); };
   const delves = createDelveRouter();
   const sendDelve = net.delve.bind(net);
-  // target, for a pack or doll item, is {item, el}: what the window shows it by.
-  net.delve = (from, what, target) => {
-    delves.push(target && itemInfo ? target : 'log');
+  // pic is the picture the window shows it with, el what was clicked: its place is
+  // taken now, as the element may be redrawn before the answer comes.
+  net.delve = (from, what, pic = 0, el = null) => {
+    delves.push(itemInfo ? { pic, at: el?.getBoundingClientRect?.() } : 'log');
     sendDelve(from, what);
   };
+  // The picture a spell in the book is drawn with.
+  const spellPic = (id) => resolve({ k: 'spell', id }, { book: net.book })?.icon || 0;
   net.on.delveinfo = (m) => {
     const to = delves.next();
-    if (to !== 'log') { itemInfo.show(m, to.item, to.el); return; }
+    if (to !== 'log') { itemInfo.show(m, to.pic, to.at); return; }
     for (const e of delveEntries(m, net.me?.level || 1, conColor)) say(e.text, e.kind, e.color);
   };
   // A refusal ends a run of buys: the quantity stops at the first the server turns down.
@@ -160,7 +167,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     root.appendChild(summary.el);
     // The menu bar across the top carries the experience and the money, so
     // the separate experience window is not needed.
-    charWins = createStockCharWindows(document, stock, { onCast: (id) => castSpell(id), onAssign: (id) => setSpellSlot(id, -1), onDelve: (kind, id) => net.delve(kind, { id: String(id) }), mover, styleIcon,
+    charWins = createStockCharWindows(document, stock, { onCast: (id) => castSpell(id), onAssign: (id) => setSpellSlot(id, -1), onDelve: (kind, id, pic, row) => net.delve(kind, { id: String(id) }, pic || (kind === 'ability' ? abilityPic(id) : 0), row), mover, styleIcon,
       onAction: (a) => {
         if (a === 'concentration') concWin.toggle();
         else if (a === 'pet') { if (!petWin.isOpen) say('You have no pet.', 'sys'); }
@@ -219,7 +226,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
       else if (e.k === 'spell') castSpell(e.id);
       else useAbility(e.id);
     },
-    onDelve: (e) => { if (e.k !== 'ability') net.delve(e.k, { id: String(e.id) }); },
+    onDelve: (e, pic, cell) => net.delve(e.k, { id: String(e.id) }, pic, cell),
     onChange: saveBars,
   });
   for (const b of quickbars.els) root.appendChild(b);
@@ -314,7 +321,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   // The stock paper doll replaces the plain pack when the interface is there.
   let stockPack = null;
   if (stock) {
-    // The item windows a right-click on a pack or doll item opens.
+    // The summary and details windows a right-click opens.
     if (stock.window('MiniInfo') && stock.window('Info')) {
       itemInfo = createStockItemInfo(document, stock, { mover, colorFor: (lv) => conColor(lv, net.me?.level || 1) });
       root.append(itemInfo.mini.el, itemInfo.info.el);
@@ -330,7 +337,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
         else if (it && it.k === 'poison') net.useItem(slot);
       },
       onDestroy: (slot) => net.equip(slot, -1),
-      onDelve: (slot, cell) => net.delve('inv', { slot }, { item: net.inv.items.find((i) => i.slot === slot), el: cell }),
+      onDelve: (slot, cell) => net.delve('inv', { slot }, itemIcon(net.inv.items.find((i) => i.slot === slot)), cell),
       onAutoEquip: (slot) => net.equip(slot, -2),
       onUnequip: (slot) => {
         const free = stockPack.freeSlot();
@@ -394,7 +401,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   // The stock loot window when the interface is there.
   let stockLoot = null;
   if (stock) {
-    stockLoot = createStockLoot(document, stock, { onTake: (id, slot) => net.loot(id, slot), onDelve: (id, slot) => net.delve('loot', { corpse: id, slot }), onClose: () => { net.corpse = null; }, formatMoney: money });
+    stockLoot = createStockLoot(document, stock, { onTake: (id, slot) => net.loot(id, slot), onDelve: (id, slot, it, row) => net.delve('loot', { corpse: id, slot }, itemIcon(it), row), onClose: () => { net.corpse = null; }, formatMoney: money });
     Object.assign(stockLoot.el.style, { position: 'fixed', left: '50%', top: '180px', marginLeft: '-135px', zIndex: 15 });
     root.appendChild(stockLoot.el);
   }
@@ -436,7 +443,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   }
   let stockShop = null;
   if (stock) {
-    stockShop = createStockShop(document, stock, { onBuy: (id) => net.buy(id), onDelve: (id) => net.delve('shop', { id }), onClose: () => hideShop(), formatMoney: money, mover });
+    stockShop = createStockShop(document, stock, { onBuy: (id) => net.buy(id), onDelve: (id, it, row) => net.delve('shop', { id }, itemIcon(it), row), onClose: () => hideShop(), formatMoney: money, mover });
     root.appendChild(stockShop.el);
   }
   const shopOpen = () => (stockShop ? stockShop.isOpen : shopPanel.classList.contains('open'));
@@ -487,7 +494,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   const vaultWin = createVault(document, stock || null, {
     onMove: (from, to) => net.equip(from, to),
     onClose: () => hideVault(),
-    onDelve: (slot) => net.delve('inv', { slot }),
+    onDelve: (slot, pic, row) => net.delve('inv', { slot }, pic, row),
     getInv: () => net.inv, mover,
   });
   if (stock && !stock.window('vault_window')) Object.assign(vaultWin.el.style, { position: 'fixed', left: '50%', top: '110px', marginLeft: '-170px', zIndex: 15 });
@@ -623,9 +630,11 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     sheetPanel.append(el('h3', '', 'Abilities'));
     for (const a of v.abilities) {
       const row = el('div', 'line' + (a.on ? '' : ' off'), a.text + (a.on ? '' : ' (not yet in this game)'));
+      row.title = DELVE_HINT;
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); net.delve('ability', { id: a.name }); });
       if (a.use) {
         const b = el('button', 'use', 'Use'); b.title = 'Use (/' + a.use + ')'; b.addEventListener('click', () => useAbility(a.use)); row.append(' ', b);
-        row.draggable = true; row.title = 'Drag onto a quickbar';
+        row.draggable = true; row.title = 'Drag onto a quickbar · ' + DELVE_HINT;
         row.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/plain', 'ability:' + a.use));
       }
       sheetPanel.append(row);
@@ -767,7 +776,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   else Object.assign(mapWin.el.style, { left: '50%', top: '80px', marginLeft: '-162px' });
   root.appendChild(mapWin.el);
   // The buffs a caster holds by concentration: a list to open (K), marked on the spell bar.
-  const concWin = createConcWindow(document, stock, { onCancel: (id) => net.concCancel(id), mover });
+  const concWin = createConcWindow(document, stock, { onCancel: (id) => net.concCancel(id), onDelve: (id, row) => net.delve('spell', { id: String(id) }, spellPic(id), row), mover });
   if (stock && !stock.window('concentration')) Object.assign(concWin.el.style, { left: '12px', top: '300px', zIndex: 14 });
   root.appendChild(concWin.el);
   net.on.conc = (m) => {
@@ -776,7 +785,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     quickbars.set(null, qbCtx());
   };
   // The pet: a window that opens when there is one and closes when it is gone.
-  const petWin = createPetWindow(document, stock, { onOrder: (cmd) => net.petOrder(cmd), mover });
+  const petWin = createPetWindow(document, stock, { onOrder: (cmd) => net.petOrder(cmd), onDelve: (r, pic, cell) => delveEffect(r, pic, cell), mover });
   root.appendChild(petWin.el);
   net.on.pet = (m) => petWin.update(m, net.now());
   setInterval(() => petWin.refresh(net.now()), 500);
@@ -929,5 +938,5 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
     for (const w of [summary, clockWin]) if (w) bottom = Math.max(bottom, Math.ceil(w.el.getBoundingClientRect().bottom) + 8);
     return bottom;
   };
-  return { update, setHeading, key, say, castEvent, fxTop, toggleSpells, get typing() { return chatApi.typing; }, renderLoot, togglePack, toggleSheet, toggleGroup };
+  return { update, setHeading, key, say, castEvent, fxTop, delveEffect, toggleSpells, get typing() { return chatApi.typing; }, renderLoot, togglePack, toggleSheet, toggleGroup };
 }

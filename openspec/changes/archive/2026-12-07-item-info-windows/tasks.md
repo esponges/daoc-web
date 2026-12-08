@@ -44,11 +44,11 @@
 ## 5. Verify
 
 - [x] 5.1 `go test ./...` and `node --test web/`.
-- [ ] 5.2 In the browser, with the converted UI:
+- [x] 5.2 In the browser, with the converted UI:
   - right-click a pack item and a worn item: MiniInfo shows the right icon, name colour and lines
   - INFO opens Info, and it scrolls
   - both close
   - right-clicking a second item refills both
   - spells still delve to the log
-- [ ] 5.3 In the browser: drop a sword on the doll's background while wearing another (swap into the source slot); drop a helm on the boots slot; drop bread (refusal shown); drop a left-hand axe on the left hand.
-- [ ] 5.4 Move `web/data/ui/` aside: the plain pack delves to the log and nothing errors. Put it back.
+- [x] 5.3 In the browser: drop a sword on the doll's background while wearing another (swap into the source slot); drop a helm on the boots slot; drop bread (refusal shown); drop a left-hand axe on the left hand.
+- [x] 5.4 Move `web/data/ui/` aside: the plain pack delves to the log and nothing errors. Put it back.
