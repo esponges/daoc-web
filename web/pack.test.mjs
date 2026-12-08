@@ -2,7 +2,7 @@
 //   node web/pack.test.mjs
 
 import { existsSync, readFileSync } from 'node:fs';
-import { bagCell, coins, dollDrop, DOLL_BOTTOM, WORN_SLOTS, PACK_SLOTS, PAGE_SLOTS } from './pack.js';
+import { bagCell, coins, dollDrop, dropAction, COIN_UNITS, DOLL_BOTTOM, WORN_SLOTS, PACK_SLOTS, PAGE_SLOTS } from './pack.js';
 import { itemIconNumber } from './uiwin.js';
 
 let failed = 0;
@@ -92,6 +92,16 @@ check('an unknown object type still draws the generic item', pic({ k: 'misc', ot
   check('bread is left to the server', dollDrop(bread, 42) === 'auto' && dollDrop(null, 42) === 'auto');
   check('the doll ends above the first pack row', DOLL_BOTTOM <= bagCell(0).y);
 }
+
+// Where a drag ends decides what it does.
+const sword = { k: 'weapon', ty: 10 };
+check('a pack item off the window goes out to the HUD', dropAction(3, null, sword, false) === 'out');
+check('a pack item on the doll background is still worn', dropAction(3, null, sword, true) === 'auto');
+check('a pack item on its worn slot moves there', dropAction(3, 40, sword, false) === 'move');
+check('a pack item on another pack slot moves', dropAction(3, 5, sword, false) === 'move');
+check('a pack item back on itself does nothing', dropAction(3, 3, sword, false) === null);
+check('a worn item off the window does nothing', dropAction(40, null, sword, false) === null);
+check('coin units run mithril to copper', eq(COIN_UNITS, [100000000, 1000000, 10000, 100, 1]));
 
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

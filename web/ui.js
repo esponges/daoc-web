@@ -14,7 +14,8 @@ import { createQuickbars, parseLayout, fillNew, placeEntry, keySlot, barPlaces, 
 import { styleIcon, itemIcon, MISC_ICON } from './uiwin.js';
 import { createMover, createPositionStore } from './uimove.js';
 import { createTaskWindow } from './task.js';
-import { createStockPack } from './pack.js';
+import { createStockPack, COIN_UNITS, COIN_NAMES } from './pack.js';
+import { createStockTrade, createValueChooser, chooserMax } from './tradewin.js';
 import { createStockLoot } from './loot.js';
 import { createStockShop } from './shop.js';
 import { createVault, firstFreeVault } from './vault.js';
@@ -62,7 +63,7 @@ export function conColor(mob, me) {
   return '#ff5a5a';
 }
 
-export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, keyboard } = {}) {
+export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, keyboard, playerAt } = {}) {
   const root = el('div', 'game-ui');
   document.body.appendChild(root);
 
@@ -155,6 +156,7 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   // A refusal ends a run of buys: the quantity stops at the first the server turns down.
   net.on.err = (m) => {
     if (m.code === 'delve') delves.next();
+    if (m.code === 'trade') pendingOffer = null;
     say(m.text, 'err'); stockShop?.fail(); if (!stock) log?.(m.text, 'info');
   };
 
@@ -339,6 +341,8 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
       onDestroy: (slot) => net.equip(slot, -1),
       onDelve: (slot, cell) => net.delve('inv', { slot }, itemIcon(net.inv.items.find((i) => i.slot === slot)), cell),
       onAutoEquip: (slot) => net.equip(slot, -2),
+      onDropOut: (slot, x, y) => offerDropped(slot, x, y),
+      onCoin: (i) => offerCoin(i),
       onUnequip: (slot) => {
         const free = stockPack.freeSlot();
         if (free >= 0) net.equip(slot, free);
@@ -373,6 +377,9 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
         c.textContent = it.nm + (it.n > 1 ? ' ×' + it.n : '');
         c.title = it.nm + (it.d ? ' — ' + it.d : '') + '\nclick: equip · shift-click: destroy · ' + DELVE_HINT;
         c.addEventListener('contextmenu', (e) => { e.preventDefault(); net.delve('inv', { slot: i }); });
+        // Dragged out onto a player or the trade window, it is offered in a trade.
+        c.draggable = true;
+        c.addEventListener('dragend', (e) => offerDropped(i, e.clientX, e.clientY));
         c.addEventListener('click', (e) => {
           if (e.shiftKey) { net.equip(i, -1); return; }
           if (tradeOpen()) { net.tradeOp('add', { slot: i }); return; }
@@ -513,15 +520,60 @@ export function createUI(net, { log, onTargetNext, stock, getTarget, mapSource, 
   net.on.vaultclose = hideVault;
 
   // --- trade, friends and the duel prompt ---
-  // Plain panels. A click on a pack item adds it to your offer while a trade is open.
-  const tradeWin = createTrade(document, { onOp: (op, x) => net.tradeOp(op, x), mover });
+  // The trade is the stock window over the skin's trade art when the interface
+  // is there, else a plain panel. A click on a pack item adds it to your offer
+  // while a trade is open; so does dropping it on the window, and dropping one
+  // on another player opens a trade with them.
+  const tradeDelve = (side, slot, cell, it) => net.delve('trade', { id: side, slot }, it ? itemIcon(it) : 0, cell);
+  const tradeOps = (op, x) => net.tradeOp(op, x);
+  const stockTrade = stock && stock.art('skin1/trade.bmp') ? createStockTrade(document, stock, { onOp: tradeOps, onDelve: tradeDelve, mover }) : null;
+  const tradeWin = stockTrade || createTrade(document, { onOp: tradeOps, onDelve: tradeDelve, mover });
   root.appendChild(tradeWin.el);
+  const chooser = stockTrade && stock.window('value_chooser') ? createValueChooser(document, stock, { mover }) : null;
+  if (chooser) root.appendChild(chooser.el);
   const tradeOpen = () => tradeWin.isOpen;
+  // A drop on a player opens the trade first; the item goes in once the server
+  // says the trade with them is open (and is forgotten if it refuses).
+  let pendingOffer = null;
+  function offerDropped(slot, x, y) {
+    if (tradeOpen() && tradeWin.contains(x, y)) { net.tradeOp('add', { slot }); return; }
+    // Only a drop on the world itself, not on another window over it.
+    const under = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+    if (under && under.tagName !== 'CANVAS') return;
+    const p = playerAt?.(x, y);
+    if (!p) return;
+    if (tradeOpen()) {
+      if (net.trade && net.trade.with === p.name) net.tradeOp('add', { slot });
+      else say('You are already trading.', 'err');
+      return;
+    }
+    pendingOffer = { name: p.name, slot };
+    net.tradeOp('open', { id: p.id });
+  }
+  // A click on a coin in the pack offers coins of that kind, through the stock
+  // Choose Quantity window.
+  function offerCoin(i) {
+    if (!tradeOpen() || !chooser) return;
+    const unit = COIN_UNITS[i];
+    const offered = () => net.trade?.mine?.mo || 0;
+    chooser.open({
+      title: COIN_NAMES[i],
+      max: chooserMax(net.inv.mo || 0, offered(), unit),
+      onAccept: (n) => { if (tradeOpen()) net.tradeOp('money', { cu: offered() + n * unit }); },
+      // Beside the pack's money row, clear of the trade window's buttons.
+      at: (() => { const r = stockPack?.el.getBoundingClientRect?.(); return r ? { x: r.left - 134, y: r.bottom - 100 } : null; })(),
+    });
+  }
   net.on.trade = (m) => {
     tradeWin.show(m);
+    if (pendingOffer && m.with === pendingOffer.name) {
+      const slot = pendingOffer.slot;
+      pendingOffer = null;
+      net.tradeOp('add', { slot });
+    }
     if (stockPack) { if (!stockPack.isOpen) togglePack(); } else if (!pack.classList.contains('open')) togglePack();
   };
-  net.on.tradeclose = () => tradeWin.hide();
+  net.on.tradeclose = () => { tradeWin.hide(); chooser?.close(); pendingOffer = null; };
   const friendsWin = createFriends(document, { onAdd: (n) => net.chat('say', '/friend ' + n), mover });
   root.appendChild(friendsWin.el);
   net.on.friends = (m) => friendsWin.set(m);

@@ -59,12 +59,27 @@ export function dollDrop(it, toSlot) {
   return fits ? 'move' : 'auto';
 }
 
+// dropAction says what a drag from slot from does when let go: on cell to (or
+// null for none), on the doll or not. 'move' and 'auto' as dollDrop says, 'out'
+// for a pack item let go outside the window (on a player, on the trade window:
+// the HUD decides), null for nothing.
+export function dropAction(from, to, it, onTheDoll) {
+  if (from < PACK_SLOTS && to !== null && to >= PACK_SLOTS) return dollDrop(it, to);
+  if (to !== null) return to !== from ? 'move' : null;
+  if (from >= PACK_SLOTS) return null;
+  return onTheDoll ? 'auto' : 'out';
+}
+
+// COIN_UNITS are the copper in one coin of each money label, mithril first.
+export const COIN_UNITS = [100000000, 1000000, 10000, 100, 1];
+export const COIN_NAMES = ['Mithril', 'Platinum', 'Gold', 'Silver', 'Copper'];
+
 // coins splits an amount in copper into the five denominations of the game:
 // mithril, platinum, gold, silver, copper.
 export function coins(c) {
   const out = [];
   let rest = Math.max(0, Math.floor(c));
-  for (const unit of [100000000, 1000000, 10000, 100, 1]) {
+  for (const unit of COIN_UNITS) {
     out.push(Math.floor(rest / unit));
     rest %= unit;
   }
@@ -80,7 +95,9 @@ export function coins(c) {
 //   onUnequip(slot)   click on a worn item
 //   onDelve(slot, el) right-click on an item, worn or in the pack (el: its cell)
 //   onAutoEquip(slot) a pack item dropped on the doll, to be worn where it belongs
-export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip, onDelve, onAutoEquip } = {}) {
+//   onDropOut(slot, x, y)  a pack item let go outside the window, at a screen point
+//   onCoin(i)         a click on money label i (0 mithril .. 4 copper)
+export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip, onDelve, onAutoEquip, onDropOut, onCoin } = {}) {
   const art = data.art('skin1/pperdoll.bmp');
   const root = doc.createElement('div');
   Object.assign(root.style, { position: 'relative', width: (art ? art.w : 192) + 'px', height: (art ? art.h : 448) + 'px', display: 'none' });
@@ -128,6 +145,14 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
     Object.assign(holder.style, { position: 'absolute', left: x - 30 + 'px', top: '428px', width: '28px', height: '14px', pointerEvents: 'none' });
     root.appendChild(holder);
     return holder;
+  });
+  // A click on a coin (its value and its label) offers that coin in a trade.
+  moneyXs.forEach((x, i) => {
+    const hit = doc.createElement('div');
+    Object.assign(hit.style, { position: 'absolute', left: x - 30 + 'px', top: '424px', width: '38px', height: '22px', cursor: 'pointer' });
+    hit.title = COIN_NAMES[i];
+    hit.addEventListener('click', () => onCoin?.(i));
+    root.appendChild(hit);
   });
 
   function layoutPage() {
@@ -180,12 +205,11 @@ export function createStockPack(doc, data, { onMove, onUse, onDestroy, onUnequip
       if (d.ghost) {
         d.ghost.remove();
         const to = slotAt(e.clientX, e.clientY);
-        if (d.slot < PACK_SLOTS && to !== null && to >= PACK_SLOTS) {
-          // On the doll: this slot if it can go there, else where it belongs.
-          if (dollDrop(items.get(d.slot), to) === 'move') onMove?.(d.slot, to);
-          else onAutoEquip?.(d.slot);
-        } else if (to !== null && to !== d.slot) onMove?.(d.slot, to);
-        else if (to === null && d.slot < PACK_SLOTS && onDoll(e.clientX, e.clientY)) onAutoEquip?.(d.slot);
+        // On the doll: this slot if it can go there, else where it belongs.
+        const act = dropAction(d.slot, to, items.get(d.slot), to === null && onDoll(e.clientX, e.clientY));
+        if (act === 'move') onMove?.(d.slot, to);
+        else if (act === 'auto') onAutoEquip?.(d.slot);
+        else if (act === 'out') onDropOut?.(d.slot, e.clientX, e.clientY);
       } else if (e.shiftKey) onDestroy?.(d.slot);
       else if (d.slot >= PACK_SLOTS) onUnequip?.(d.slot);
       else onUse?.(d.slot);

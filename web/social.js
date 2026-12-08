@@ -17,17 +17,31 @@ export function coin(copper) {
 }
 
 // tradeView is a trade as the window shows it: two columns and a status line.
+// wait is the milliseconds Accept is still refused after the last change (the
+// server sends it); canAccept is whether Accept may be pressed now.
 export function tradeView(m) {
   if (!m) return null;
   const side = (s) => ({
-    items: (s.items || []).map((i) => ({ slot: i.slot, text: i.nm + (i.n > 1 ? ' x' + i.n : ''), title: i.d || '' })),
+    items: (s.items || []).map((i) => ({ slot: i.slot, text: i.nm + (i.n > 1 ? ' x' + i.n : ''), title: i.d || '', item: i })),
     money: s.mo || 0, moneyText: coin(s.mo), ok: !!s.ok,
   });
   const mine = side(m.mine), theirs = side(m.theirs);
   let status = 'Add items and money, then accept.';
   if (mine.ok && !theirs.ok) status = 'You have accepted. Waiting for ' + m.with + '.';
   else if (!mine.ok && theirs.ok) status = m.with + ' has accepted.';
-  return { title: 'Trade with ' + m.with, mine, theirs, status, full: mine.items.length >= MAX_OFFER };
+  const wait = Math.max(0, m.wait || 0);
+  return { title: 'Trade with ' + m.with, mine, theirs, status, full: mine.items.length >= MAX_OFFER, wait, canAccept: wait === 0 && !mine.ok };
+}
+
+// moneyTotal is what to ask the server for when adding copper to an offer: the
+// new total. Coins only go onto a trade, so a bad or negative entry adds nothing.
+export function moneyTotal(offered, add) {
+  return Math.max(0, Math.floor(offered || 0)) + Math.max(0, Math.floor(Number(add) || 0));
+}
+
+// acceptLabel is the plain Accept button's text: a countdown during the wait.
+export function acceptLabel(waitMs) {
+  return waitMs > 0 ? 'Accept in ' + Math.ceil(waitMs / 1000) + 's' : 'Accept';
 }
 
 // friendsView is the friends list: who is in the game first.
@@ -46,7 +60,8 @@ const el = (doc, tag, cls, text) => {
 
 // createTrade builds the trade window, hidden.
 //   onOp(op, extra)   a request for the server: remove, money, accept, cancel
-export function createTrade(doc, { onOp, mover } = {}) {
+//   onDelve(side, slot, el)  right-click on an item: side 'mine' or 'theirs'
+export function createTrade(doc, { onOp, onDelve, mover } = {}) {
   const root = el(doc, 'div', 'panel trade');
   Object.assign(root.style, { position: 'fixed', left: '50%', top: '120px', marginLeft: '-190px', width: '380px', zIndex: 16, display: 'none' });
   if (mover && mover.makeMovable) mover.makeMovable(root, 'trade');
@@ -70,9 +85,14 @@ export function createTrade(doc, { onOp, mover } = {}) {
   input.min = '0';
   input.placeholder = 'copper';
   input.style.width = '90px';
-  const setMoney = el(doc, 'button', '', 'Set money');
-  setMoney.addEventListener('click', () => onOp && onOp('money', { cu: Math.max(0, Math.floor(Number(input.value) || 0)) }));
-  moneyRow.append(el(doc, 'span', 'dim', 'Your money: '), input, setMoney);
+  const setMoney = el(doc, 'button', '', 'Add money');
+  let offered = 0; // the money in your offer as the server last said
+  setMoney.addEventListener('click', () => {
+    const add = Math.floor(Number(input.value) || 0);
+    if (add > 0 && onOp) onOp('money', { cu: moneyTotal(offered, add) });
+    input.value = '';
+  });
+  moneyRow.append(el(doc, 'span', 'dim', 'Add copper: '), input, setMoney);
   const status = el(doc, 'div', 'dim');
   const accept = el(doc, 'button', '', 'Accept');
   const cancel = el(doc, 'button', '', 'Cancel');
@@ -83,17 +103,33 @@ export function createTrade(doc, { onOp, mover } = {}) {
   root.append(title, cols, moneyRow, status, btns);
 
   let open = false;
+  // The accept wait, counted down here between the server's messages; the
+  // server still refuses an early accept and says when the wait is over.
+  let waitEnd = 0, tick = 0, canAccept = false;
+  const drawAccept = () => {
+    const left = Math.max(0, waitEnd - Date.now());
+    accept.textContent = acceptLabel(left);
+    accept.disabled = !canAccept || left > 0;
+    if (left > 0) tick = setTimeout(drawAccept, Math.min(250, left));
+  };
   return {
     el: root,
     get isOpen() { return open; },
+    contains(x, y) {
+      if (!open || !root.getBoundingClientRect) return false;
+      const r = root.getBoundingClientRect();
+      return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+    },
     show(m) {
       const v = tradeView(m);
+      offered = v.mine.money;
       title.textContent = v.title;
       const fill = (col, side, own) => {
         col.list.replaceChildren();
         for (const it of side.items) {
           const row = el(doc, 'div', 'row', it.text);
-          row.title = own ? 'Click to take it back' : it.title;
+          row.title = (own ? 'Click to take it back' : it.title) + '\nright-click for more information';
+          row.addEventListener('contextmenu', (e) => { e.preventDefault(); onDelve && onDelve(own ? 'mine' : 'theirs', it.slot, row, it.item); });
           if (own) {
             row.style.cursor = 'pointer';
             row.addEventListener('click', () => onOp && onOp('remove', { slot: it.slot }));
@@ -105,11 +141,14 @@ export function createTrade(doc, { onOp, mover } = {}) {
       fill(mine, v.mine, true);
       fill(theirs, v.theirs, false);
       status.textContent = v.status;
-      accept.disabled = v.mine.ok;
+      clearTimeout(tick);
+      waitEnd = Date.now() + v.wait;
+      canAccept = !v.mine.ok;
+      drawAccept();
       open = true;
       root.style.display = 'block';
     },
-    hide() { open = false; root.style.display = 'none'; },
+    hide() { open = false; clearTimeout(tick); root.style.display = 'none'; },
   };
 }
 

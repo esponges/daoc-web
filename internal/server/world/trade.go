@@ -14,6 +14,12 @@ const (
 	TradeSlots = 10
 )
 
+// TradeWait is how long, in seconds, Accept is refused after a trade opens or
+// either offer changes. Mythic's manual ("Secure Trading", 2004) says a timer
+// restarts whenever an object is added or replaced and the light above Accept
+// comes on when the trade can be finalised; it gives no length. Provisional.
+const TradeWait = 3.0
+
 // tradeSide is what one player has put up: pack slots, money, and whether
 // they have accepted the offer as it stands.
 type tradeSide struct {
@@ -27,6 +33,16 @@ type tradeSide struct {
 type trade struct {
 	p    [2]*Player
 	side [2]tradeSide
+	// waitUntil is the zone time before which Accept is refused; relit is set
+	// once both players have been told the wait is over.
+	waitUntil float64
+	relit     bool
+}
+
+// restartWait takes both accepts back and starts the accept wait again.
+func (t *trade) restartWait(now float64) {
+	t.side[0].ok, t.side[1].ok = false, false
+	t.waitUntil, t.relit = now+TradeWait, false
 }
 
 func (t *trade) idx(p *Player) int {
@@ -77,12 +93,23 @@ func (z *Zone) TradeOp(p *Player, m *protocol.TradeOp) {
 		}
 		t.side[me].slots = kept
 	case "money":
-		if m.Copper < 0 || m.Copper > p.Char.Money {
+		// cu is the new total offered. Coins go onto the trade, never back off it.
+		switch {
+		case m.Copper < t.side[me].money:
+			p.errMsg("trade", "You cannot take money back; cancel the trade instead.")
+			return
+		case m.Copper > p.Char.Money:
 			p.errMsg("trade", "You do not have that much.")
+			return
+		case m.Copper == t.side[me].money:
 			return
 		}
 		t.side[me].money = m.Copper
 	case "accept":
+		if z.now < t.waitUntil {
+			p.errMsg("trade", "The trade has just changed. Look it over before accepting.")
+			return
+		}
 		t.side[me].ok = true
 		if t.side[0].ok && t.side[1].ok {
 			z.commitTrade(t)
@@ -97,8 +124,8 @@ func (z *Zone) TradeOp(p *Player, m *protocol.TradeOp) {
 		p.errMsg("trade", "Unknown trade request.")
 		return
 	}
-	// Any change to either offer takes both accepts back.
-	t.side[0].ok, t.side[1].ok = false, false
+	// Any change to either offer takes both accepts back and restarts the wait.
+	t.restartWait(z.now)
 	z.sendTrade(t)
 }
 
@@ -132,6 +159,7 @@ func (z *Zone) openTrade(p *Player, id int64) {
 		return
 	}
 	t := &trade{p: [2]*Player{p, o}}
+	t.restartWait(z.now)
 	p.trade, o.trade = t, t
 	sys(p, "You begin trading with "+o.Char.Name+".")
 	sys(o, p.Char.Name+" begins trading with you.")
@@ -140,9 +168,13 @@ func (z *Zone) openTrade(p *Player, id int64) {
 
 // sendTrade tells both players how the trade stands.
 func (z *Zone) sendTrade(t *trade) {
+	var wait int64
+	if left := t.waitUntil - z.now; left > 0 {
+		wait = int64(math.Ceil(left * 1000))
+	}
 	for i, p := range t.p {
 		p.send(protocol.Trade{T: protocol.TTrade, With: t.p[1-i].Char.Name,
-			Mine: z.sideView(t.p[i], t.side[i]), Theirs: z.sideView(t.p[1-i], t.side[1-i])})
+			Mine: z.sideView(t.p[i], t.side[i]), Theirs: z.sideView(t.p[1-i], t.side[1-i]), Wait: wait})
 	}
 }
 
@@ -189,6 +221,10 @@ func (z *Zone) checkTrade(p *Player) {
 		z.endTrade(t, false, "The trade is cancelled: you are in combat.")
 	case math.Hypot(a.Body.X-b.Body.X, a.Body.Y-b.Body.Y) > TradeRange:
 		z.endTrade(t, false, "The trade is cancelled: you moved too far apart.")
+	case !t.relit && z.now >= t.waitUntil:
+		// The wait is over: tell both, so the light comes on.
+		t.relit = true
+		z.sendTrade(t)
 	}
 }
 

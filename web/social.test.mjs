@@ -1,6 +1,6 @@
 // Headless checks of the trade, friends and duel pure parts.
 //   node web/social.test.mjs
-import { coin, tradeView, friendsView, MAX_OFFER } from './social.js';
+import { coin, tradeView, friendsView, moneyTotal, acceptLabel, MAX_OFFER } from './social.js';
 
 let failed = 0;
 const ok = (cond, name, extra = '') => {
@@ -23,6 +23,12 @@ ok(/has accepted/.test(tradeView({ ...m, mine: { ...m.mine, ok: false }, theirs:
 ok(tradeView(null) === null, 'no trade, no view');
 const many = { with: 'B', mine: { items: Array.from({ length: MAX_OFFER }, (_, i) => ({ slot: i, nm: 'x', n: 1 })) }, theirs: { items: [] } };
 ok(tradeView(many).full, 'a full offer is marked');
+
+ok(tradeView({ ...m, wait: 2400 }).wait === 2400 && !tradeView({ ...m, mine: { ...m.mine, ok: false }, wait: 2400 }).canAccept, 'during the wait Accept cannot be pressed');
+ok(tradeView({ ...m, mine: { ...m.mine, ok: false } }).canAccept, 'after the wait Accept can be pressed');
+ok(!v.canAccept, 'after your own accept it cannot be pressed again');
+ok(acceptLabel(2400) === 'Accept in 3s' && acceptLabel(0) === 'Accept', 'the plain Accept counts the wait down');
+ok(moneyTotal(200, 50) === 250 && moneyTotal(200, -5) === 200 && moneyTotal(0, 'x') === 0, 'money is sent as the new total, never lower');
 
 const f = friendsView({ list: [{ nm: 'Sigrid' }, { nm: 'Bjorn', on: true }, { nm: 'Astrid', on: true }] });
 ok(f.rows.map((r) => r.name).join() === 'Astrid,Bjorn,Sigrid' && f.online === 2, 'friends in the game come first, then by name');

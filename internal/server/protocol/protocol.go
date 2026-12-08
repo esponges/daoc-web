@@ -969,6 +969,9 @@ type Trade struct {
 	With   string    `json:"with"`
 	Mine   TradeSide `json:"mine"`
 	Theirs TradeSide `json:"theirs"`
+	// Wait is how long, in milliseconds, Accept is still refused after the last
+	// change; absent once it can be pressed (the accept light is lit).
+	Wait int64 `json:"wait,omitempty"`
 }
 
 // TradeClose says the trade is over: Done when it went through, else Why.

@@ -518,6 +518,15 @@ func TestTradeMessages(t *testing.T) {
 	if string(b) != `{"t":"trade","with":"Bjorn","mine":{"items":[],"mo":5,"ok":true},"theirs":{"items":[],"mo":0}}` {
 		t.Errorf("a trade marshals as %s", b)
 	}
+	// The accept wait is additive: a trade still waiting says how long is left.
+	w, _ := json.Marshal(Trade{T: TTrade, With: "Bjorn", Mine: TradeSide{Items: []InvItem{}}, Theirs: TradeSide{Items: []InvItem{}}, Wait: 2500})
+	if !strings.HasSuffix(string(w), `"mo":0},"wait":2500}`) {
+		t.Errorf("a waiting trade marshals as %s", w)
+	}
+	var back Trade
+	if err := json.Unmarshal([]byte(`{"t":"trade","with":"Bjorn","mine":{"items":[],"mo":0},"theirs":{"items":[],"mo":0}}`), &back); err != nil || back.Wait != 0 {
+		t.Errorf("a trade without wait decodes as %+v %v", back, err)
+	}
 	c, _ := json.Marshal(TradeClose{T: TTradeClose, Why: "Too far."})
 	if string(c) != `{"t":"tradeclose","why":"Too far."}` {
 		t.Errorf("a cancelled trade marshals as %s", c)

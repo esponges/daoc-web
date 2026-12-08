@@ -19,7 +19,12 @@ func tradeRig(t *testing.T) (*rig, *Player, *Player) {
 	return r, a, b
 }
 
+// tradeOp sends a trade request. An accept is sent as a player who has looked
+// the offer over would: once the accept wait is over.
 func tradeOp(r *rig, p *Player, op string, slot int, copper int64) {
+	if op == "accept" && p.trade != nil && r.z.now < p.trade.waitUntil {
+		r.z.now = p.trade.waitUntil
+	}
 	r.z.TradeOp(p, &protocol.TradeOp{Op: op, Slot: slot, Copper: copper})
 }
 
@@ -163,5 +168,103 @@ func TestWalkingAwayCancelsATrade(t *testing.T) {
 	}
 	if a.inv[0] == nil || a.inv[0].ID != "axe" {
 		t.Error("something moved in a cancelled trade")
+	}
+}
+
+func TestAcceptDuringTheWaitIsRefused(t *testing.T) {
+	r, a, b := tradeRig(t)
+	openTrade(t, r, a, b)
+	tradeOp(r, b, "add", 0, 0)
+	r.z.now += 1
+	lines(a)
+	r.z.TradeOp(a, &protocol.TradeOp{Op: "accept"})
+	if a.trade.side[0].ok {
+		t.Error("an accept one second after a change was kept")
+	}
+	if !containsLine(lines(a), "Look it over before accepting") {
+		t.Error("Thora was not told why her accept was refused")
+	}
+}
+
+func TestAcceptAfterTheWaitGoesThrough(t *testing.T) {
+	r, a, b := tradeRig(t)
+	openTrade(t, r, a, b)
+	tradeOp(r, a, "add", 0, 0)
+	r.z.now += TradeWait
+	r.z.TradeOp(a, &protocol.TradeOp{Op: "accept"})
+	r.z.TradeOp(b, &protocol.TradeOp{Op: "accept"})
+	if a.trade != nil {
+		t.Error("two accepts after the wait did not complete the trade")
+	}
+}
+
+func TestAChangeRestartsTheWait(t *testing.T) {
+	r, a, b := tradeRig(t)
+	openTrade(t, r, a, b)
+	tradeOp(r, b, "add", 0, 0)
+	r.z.now += 2
+	tradeOp(r, a, "money", 0, 50)
+	if got := a.trade.waitUntil - r.z.now; got != TradeWait {
+		t.Errorf("after a change the wait has %.1f s left, want %.1f", got, TradeWait)
+	}
+	ms := sentOf[protocol.Trade](b, protocol.TTrade)
+	if len(ms) == 0 || ms[len(ms)-1].Wait != int64(TradeWait*1000) {
+		t.Errorf("the trade message does not carry the restarted wait: %+v", ms)
+	}
+}
+
+func TestTheLightComesOnOnceTheWaitIsOver(t *testing.T) {
+	r, a, b := tradeRig(t)
+	openTrade(t, r, a, b)
+	sentOf[protocol.Trade](a, protocol.TTrade) // drain what the opening sent
+	r.ticks(int(TradeWait/TickDT) + 2)
+	ms := sentOf[protocol.Trade](a, protocol.TTrade)
+	if len(ms) != 1 || ms[0].Wait != 0 {
+		t.Errorf("at the end of the wait Thora got %+v, want one trade with no wait", ms)
+	}
+	r.ticks(5)
+	if again := sentOf[protocol.Trade](a, protocol.TTrade); len(again) != 0 {
+		t.Errorf("the end of the wait was sent again: %+v", again)
+	}
+}
+
+func TestMoneyIsOnlyAdded(t *testing.T) {
+	r, a, b := tradeRig(t)
+	openTrade(t, r, a, b)
+	tradeOp(r, a, "money", 0, 200)
+	lines(a)
+	tradeOp(r, a, "money", 0, 100)
+	if a.trade.side[0].money != 200 || !containsLine(lines(a), "cannot take money back") {
+		t.Errorf("lowering the offer was not refused: %d", a.trade.side[0].money)
+	}
+	tradeOp(r, a, "money", 0, 250)
+	if a.trade.side[0].money != 250 {
+		t.Errorf("adding to the offer left it at %d, want 250", a.trade.side[0].money)
+	}
+}
+
+func TestDelvingTheOtherSidesOffer(t *testing.T) {
+	r, a, b := tradeRig(t)
+	openTrade(t, r, a, b)
+	tradeOp(r, b, "add", 0, 0)
+	sentOf[protocol.DelveInfo](a, protocol.TDelveInfo)
+	r.z.Delve(a, &protocol.Delve{From: "trade", ID: "theirs", Slot: 0})
+	if got := sentOf[protocol.DelveInfo](a, protocol.TDelveInfo); len(got) != 1 {
+		t.Fatalf("delving Bjorn's offered pelt gave %d answers, want 1", len(got))
+	}
+	// Thora's own axe is not offered, so it cannot be delved as a trade item.
+	lines(a)
+	r.z.Delve(a, &protocol.Delve{From: "trade", ID: "mine", Slot: 0})
+	if !containsLine(lines(a), "nothing to see there") {
+		t.Error("an item not in the offer was described")
+	}
+}
+
+func TestDelvingATradeItemWithNoTrade(t *testing.T) {
+	r, a, _ := tradeRig(t)
+	lines(a)
+	r.z.Delve(a, &protocol.Delve{From: "trade", ID: "theirs", Slot: 0})
+	if !containsLine(lines(a), "nothing to see there") {
+		t.Error("a trade item was described with no trade open")
 	}
 }

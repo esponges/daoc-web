@@ -44,6 +44,25 @@ func (z *Zone) Delve(p *Player, m *protocol.Delve) {
 				out = itemInfo(cat, t, nil)
 			}
 		}
+	case "trade":
+		// An item in either offer of the player's trade: ID says whose, Slot is
+		// that player's pack slot, and it must be in their offer as it stands.
+		if t := p.trade; t != nil && (m.ID == "mine" || m.ID == "theirs") {
+			i := t.idx(p)
+			if m.ID == "theirs" {
+				i = 1 - i
+			}
+			for _, s := range t.side[i].slots {
+				if s != m.Slot {
+					continue
+				}
+				if it := t.p[i].inv[s]; it != nil {
+					if x := cat.Items[it.ID]; x != nil {
+						out = itemInfo(cat, x, it)
+					}
+				}
+			}
+		}
 	case "spell":
 		id, _ := strconv.Atoi(m.ID)
 		for _, b := range p.book {

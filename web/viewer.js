@@ -938,7 +938,7 @@ async function main() {
     await presetsReady;
     if (stock) { registerFonts(document, stock); document.body.classList.add('stock'); }
     else console.info('stock interface not converted (go run ./cmd/uiconv); using the built-in one');
-    ui = createUI(net, { log, stock, keyboard, getTarget: () => combat.target, mapSource: () => (world.kind === 'outdoor' && world.atlasImg ? { name: man.name, extent: world.extent, canvas: buildPicture(document, { heights: world.heights, grid: world.grid, cell: world.cell, atlasImg: world.atlasImg, atlasPx: world.atlasPx }) } : { name: man.name }) });
+    ui = createUI(net, { log, stock, keyboard, playerAt, getTarget: () => combat.target, mapSource: () => (world.kind === 'outdoor' && world.atlasImg ? { name: man.name, extent: world.extent, canvas: buildPicture(document, { heights: world.heights, grid: world.grid, cell: world.cell, atlasImg: world.atlasImg, atlasPx: world.atlasPx }) } : { name: man.name }) });
     if (stock) { chatOut = (t, k) => ui.say(t, k); logEl.style.display = 'none'; }
     if (savedTorch(window.localStorage) === 'off') net.chat('say', '/torch off');
     const keyOf = (id, none) => bindingName(keyboard.map.bind[id]) || none;
@@ -1134,6 +1134,29 @@ async function main() {
   // button looks around.
   let dragging = false;
   const downAt = {}; // where each button went down, until it comes up
+  // rayAt is the direction of a ray from the eye through a screen point, built
+  // from the camera's own basis and field of view.
+  function rayAt(x, y) {
+    const r = canvas.getBoundingClientRect();
+    const nx = ((x - r.left) / r.width) * 2 - 1;
+    const ny = 1 - ((y - r.top) / r.height) * 2;
+    const [ex, ey, ez] = view.eye, [tx, ty, tz] = view.target;
+    let f = [tx - ex, ty - ey, tz - ez];
+    const fl = Math.hypot(...f); f = f.map((v) => v / fl);
+    let s = [-f[2], 0, f[0]]; // forward x up(0,1,0)
+    const sl = Math.hypot(...s) || 1; s = s.map((v) => v / sl);
+    const u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]];
+    const k = Math.tan(FOV / 2), aspect = r.width / r.height;
+    return [0, 1, 2].map((i) => f[i] + s[i] * nx * k * aspect + u[i] * ny * k);
+  }
+  // playerAt is the living other player whose figure is under a screen point,
+  // as {id, name}, or null: where an item dropped from the pack lands.
+  function playerAt(x, y) {
+    if (!remote || !view.eye) return null;
+    const others = [...remote.views.values()].filter((v) => v.isPlayer && v.anim && !v.dead);
+    const o = pickNPC(others, view.eye, rayAt(x, y), groundAt);
+    return o ? { id: o.id, name: o.name } : null;
+  }
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
     if (e.button === 2 || (e.button === 0 && !followMode)) dragging = true;
@@ -1148,19 +1171,7 @@ async function main() {
     if (!start || !combat || !view.eye) return;
     const moved = Math.hypot(e.clientX - start[0], e.clientY - start[1]);
     if (moved > 4) return;
-    // A ray from the eye through the clicked pixel, built from the camera's
-    // own basis and field of view.
-    const r = canvas.getBoundingClientRect();
-    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-    const ny = 1 - ((e.clientY - r.top) / r.height) * 2;
-    const [ex, ey, ez] = view.eye, [tx, ty, tz] = view.target;
-    let f = [tx - ex, ty - ey, tz - ez];
-    const fl = Math.hypot(...f); f = f.map((v) => v / fl);
-    let s = [-f[2], 0, f[0]]; // forward x up(0,1,0)
-    const sl = Math.hypot(...s) || 1; s = s.map((v) => v / sl);
-    const u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]];
-    const k = Math.tan(FOV / 2), aspect = r.width / r.height;
-    const dir = [0, 1, 2].map((i) => f[i] + s[i] * nx * k * aspect + u[i] * ny * k);
+    const dir = rayAt(e.clientX, e.clientY);
     if (groundArmed && net && e.button === 0) {
       groundArmed = false;
       const g = pickGround(view.eye, dir, groundAt);
