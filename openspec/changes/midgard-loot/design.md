@@ -10,7 +10,7 @@ Counts by the dump's own creature names in regions 100, 101 and 151, as `cmd/par
 
 - 34,623 item templates: 8,882 Midgard, 7,471 of no realm.
 - 1,792 loot rows in 651 tables. 42 rows name an item that does not exist.
-- 3,219 link rows for 3,050 names. 2,647 of them point at a table with no rows.
+- 3,219 link rows for 3,050 names. 2,647 of them point at a table with no rows. 190 links name their table in another letter case than the table itself; the server matched names exactly, so those links found nothing. Table names are now matched without regard to case.
 - 74 Midgard names link to a table with items. 44 have only negative-chance rows. 30 have positive-chance rows, on about 930 placements. Their links allow 1 item (24 creatures), 2 (5), 3, 4 or 8 (one each).
 - Of 192 Midgard loot rows, 46 have a chance of −3 and 17 have 99. No row is 100.
 - 323 Midgard names (about 11,300 placements) link only to empty tables.
@@ -32,21 +32,27 @@ Counts by the dump's own creature names in regions 100, 101 and 151, as `cmd/par
 
 **D2. XP-item rows stay out, by rule.** Today they never drop only because a negative chance never passes `Intn(100) < chance`. The rule says so on purpose, the importer counts them, and the census reports the creatures that have nothing else as "XP items only, not classic". Status: reference (the not-classic mark is the quests' own).
 
-**D3. Empty links take the fallback roll.** A link to an empty table counts as no named drop. That is how the server already behaves. The census reports these so the gap stays visible. Writing tables for 323 creatures has no source, so it is not done. *Open to the user:* leave these creatures without items instead.
+**D3. Empty links take the fallback roll.** A link to an empty table counts as no named drop. That is how the server already behaves. The census reports these so the gap stays visible. Writing tables for 323 creatures has no source, so it is not done.
 
-**D4. One-time drops go to the pack.** A new `one_time_drop(mob_name, item, min_level)` table. In the players store, a `one_time_drop_had(character, item)` table, written in the same transaction as the pack. The receiver is told with the existing system message ("You receive … from …!"), or a new event kind if the client needs one to colour it (additive, documented). Status: documented that 1.65 had one-time drops (patch notes below), reference for how they are given.
+*Decided 2026-12-12, from the reference server:* OpenDAoC-Core registers a random item generator (its "ROG" generator) for every creature, whatever its tables hold, so a creature with an empty table still drops random items there. The 1.63 patch notes also speak of "common loot and ROG magic loot" from creatures. Both say a creature with no named drop still drops things, so the fallback roll stays. One difference is kept on purpose: the reference server rolls its random items on top of named drops, and this server rolls the fallback only when nothing named drops, as it did before.
 
-**D5. Fallback roll: jewellery in, numbers unchanged.** The pool adds jewellery and cloaks (the object types the data uses for rings, necklaces, bracers, belts, cloaks and jewels) of Midgard or no realm, with the same level rule. The chance (22% at level 1, one point per two levels, at most 40%) and the window (level − 2 to level) stay provisional. The rule lists the sources searched and the date, and the registry marks it searched. Status: provisional. The pool's kinds are documented by the 1.65 note.
+**D4. One-time drops go to the pack.** A new `one_time_drop(mob_name, item, min_level)` table in the world store. In the players store, `char_one_time_drop(char_id, item)`, deleted with the character, written in the same transaction as the pack. Those given it are each player who hurt the creature (a pet's damage already counts for its owner) and their groupmates alive within group range. The receiver is told on the existing `sys` chat channel ("You receive … from …!"), and a full pack is told the same way; no protocol change is needed. Status: documented that 1.65 had one-time drops (patch notes below), reference for how they are given.
 
-**D6. Animals carry no coin (user's choice).** The 1.63 note says a creature "itemized as an animal … should not be dropping cash at all". Taking the data's animal body type as that mark is our reading. If adopted, about 6,500 Midgard placements stop paying coin, which slows money for low levels, where most creatures are animals. Status: documented (the rule), reference (the body type mapping). *Open to the user:* adopt, or keep coin on every creature.
+**D5. Fallback roll: numbers unchanged, jewellery deferred.** The chance (22% at level 1, one point per two levels, at most 40%) and the window (level − 2 to level) stay provisional. The rule lists the sources searched and the date, and the registry marks it searched. Status: provisional.
+
+*Changed while building:* the plan was to add jewellery and cloaks to the pool, as the 1.65 note names jewellery. The server has no worn slots for them yet (its slots are weapon, shield, the six armour pieces, ranged and quiver), so a dropped ring could not be worn. They join the pool in the change that adds those slots.
+
+**D6. Every creature carries coin.** The 1.63 note says a creature "itemized as an animal … should not be dropping cash at all". Taking the data's animal body type as that mark would have stopped coin on about 6,500 Midgard placements, which slows money for low levels, where most creatures are animals.
+
+*Decided 2026-12-12, from the reference server:* OpenDAoC-Core's money generator is registered for every creature and has no exception by body type, so animals carry coin there. The rule follows it and stays provisional; the 1.63 note is recorded in the rule's sourcing note as a source that disagrees. The note reads as one creature's itemization being corrected, not a rule for every animal, which is a further reason not to adopt it wholesale.
 
 **D7. The census loot line.** One summary line and a table with counts only:
 
 ```
-  loot                   30 creatures with named drops (927 placements), 44 XP items only (not classic), 323 empty links, 1 name-only table, 35 one-time drop creatures; 29,005 placements on the fallback roll
+  loot                   31 creatures with named drops (928 placements), 46 XP items only (not classic), 323 empty links, 3 name-only tables, 35 one-time drop creatures; 29004 placements on the fallback roll
 ```
 
-The test fails if creatures with named drops fall without a recorded reason (the "does not go backwards" rule).
+These are the counts from today's dump. They count name-only tables with the linked ones, so the trophy table moves one creature into "named drops" and the two XP-item tables into "XP items only" (the findings above count linked names only). The census test fails when creatures with named drops fall below the baseline (the "does not go backwards" rule).
 
 ## Sources
 
@@ -54,7 +60,8 @@ Searched 2026-12-12:
 
 - Camelot Herald wiki, [Patch Notes: Version 1.65](https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.65). Low-level monsters got a higher chance to drop armour, weapons and jewellery (no figures). One-time drop rewards exist (the Ghostly Cloak note). Several named drops are corrected for Midgard creatures.
 - GameBanshee, [Camelot Version 1.63 Patch Notes](https://gamebanshee.com/k69cq). Creatures drop "common loot and ROG magic loot". A Unique Object Generator exists. A creature "itemized as an animal … should not be dropping cash at all". A one-time drop item is named. Items "intended for salvage purposes" drop at 89% quality.
-- Searched with no result: a 1.65 figure for the chance of an item drop by level, the level window of a random drop, and a list of animal parts by creature. The Prima Official eGuide (revised and expanded) on archive.org may hold more, and task 1.1 reads it.
+- OpenDAoC-Core (GPL, read to understand only): its loot generators for named tables, one-time drops, money and random items, and which creatures each applies to. Settles D3 and D6.
+- Searched with no result: a 1.65 figure for the chance of an item drop by level, the level window of a random drop, and a list of animal parts by creature. The Prima Official eGuide (revised and expanded) on archive.org may hold more; task 1.1 to read it is still open.
 
 ## Risks
 

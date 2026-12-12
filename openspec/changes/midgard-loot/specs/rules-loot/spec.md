@@ -5,7 +5,7 @@ The rule book's entry for loot: what a dead creature drops from its named tables
 ## ADDED Requirements
 
 ### Requirement: Named drops follow their link
-A creature's linked loot tables SHALL be rolled once per kill. A row at a chance of 100 SHALL always drop, its count of the item. Every other row with a positive chance SHALL drop when a roll from 1 to 100 is at or under its chance, and of the rows that pass, at most the link's drop count SHALL be kept, chosen at random. With more than one link, the highest drop count SHALL apply. A row whose item does not exist SHALL be skipped. Status: reference.
+A creature's linked loot tables SHALL be rolled once per kill. Links SHALL find their tables whatever the letter case of either name. A row at a chance of 100 SHALL always drop, its count of the item. Every other row with a positive chance SHALL drop when a roll from 1 to 100 is at or under its chance, and of the rows that pass, at most the link's drop count SHALL be kept, chosen at random. With more than one link, the highest drop count SHALL apply. A row whose item does not exist SHALL be skipped. Status: reference.
 
 #### Scenario: A drop count of one
 - **WHEN** a creature's link allows 1 item and two rows at 50% both pass their rolls
@@ -17,7 +17,11 @@ A creature's linked loot tables SHALL be rolled once per kill. A row at a chance
 
 #### Scenario: A 99% row
 - **WHEN** a row is at 99% and the roll is 100
-- **THEN** it does not drop
+- **THEN** it does not drop, and a roll of 99 drops it
+
+#### Scenario: Two links
+- **WHEN** a creature's two links allow 1 and 2 items and three rows at 10% pass their rolls
+- **THEN** two of the three items drop
 
 ### Requirement: Named drops are of the killer's realm or none
 A named drop SHALL be an item of the killer's realm or of no realm. Rows for items of another realm SHALL be skipped. Status: reference.
@@ -41,11 +45,11 @@ A creature with no link rows SHALL draw on a loot table whose name is its own, c
 - **THEN** a roll of 5 or under drops the item, and a roll of 6 or more does not
 
 ### Requirement: One-time drops
-A creature with one-time drops SHALL, when it dies, give each player who shares in the kill (a pet's share counting for its owner), is at least the drop's minimum level and has never had that drop, the item straight into their pack, recorded with the character in the same save. A player whose pack is full SHALL be told and SHALL NOT be recorded, so a later kill gives it. A one-time drop SHALL NOT appear on the corpse. Status: documented (1.63 and 1.65 patch notes show one-time drops), reference (how they are given).
+A creature with one-time drops SHALL, when it dies, give each player who hurt it (a pet's damage counting for its owner) and each of their groupmates alive within group range, who is at least the drop's minimum level and has never had that drop, the item straight into their pack, recorded with the character in the same save. A player whose pack is full SHALL be told and SHALL NOT be recorded, so a later kill gives it. A one-time drop SHALL NOT appear on the corpse. Status: documented (1.63 and 1.65 patch notes show one-time drops), reference (how they are given).
 
 #### Scenario: First kill
 - **WHEN** a level 25 player kills a creature whose one-time drop has a minimum level of 24
-- **THEN** the item is in their pack, they are told whom it came from, and the drop is recorded
+- **THEN** the item is in their pack, they are told whom it came from in a system message, and the drop is recorded
 
 #### Scenario: Second kill
 - **WHEN** the same character kills it again
@@ -60,23 +64,19 @@ A creature with one-time drops SHALL, when it dies, give each player who shares 
 - **THEN** they are told their pack is full, nothing is recorded, and a later kill gives the item
 
 ### Requirement: The fallback roll
-A kill with no named drop SHALL pay one item, with a chance of 22% at creature level 1, one point more per two levels, at most 40%. The item SHALL be chosen at random from items that may drop as loot, have a price and a level of 1 or more, are of Midgard or no realm, and whose level lies from the creature's level − 2 to its level. The kinds SHALL be one-handed swords, hammers and axes, shields, worn armour, and jewellery and cloaks. Status: provisional for the chance and the window (searched 2026-12-12, no source); documented for the kinds (1.65 patch notes name armour, weapons and jewellery).
+A kill with no named drop SHALL pay one item, with a chance of 22% at creature level 1, one point more per two levels, at most 40%. The item SHALL be chosen at random from items that may drop as loot, have a price and a level of 1 or more, are of Midgard or no realm, and whose level lies from the creature's level − 2 to its level. The kinds SHALL be one-handed swords, hammers and axes, shields and worn armour. Jewellery and cloaks SHALL join them once characters have slots to wear them; the 1.65 patch notes name jewellery beside armour and weapons. Status: provisional (chance and window searched 2026-12-12, no source).
 
 #### Scenario: Ordinary kills
 - **WHEN** a character kills twenty level 5 creatures with no named drop
 - **THEN** about a quarter of the kills (24%) leave an item, each from level 3 to 5
 
-#### Scenario: Jewellery can drop
-- **WHEN** a level 10 creature with no named drop leaves an item
-- **THEN** the item may be a ring, necklace, bracer, belt, cloak or jewel of level 8 to 10, as well as a weapon, shield or armour piece
+### Requirement: Every creature carries coin
+Every creature SHALL carry coin by `rules.KillMoney` for its level, whatever its body type. Status: provisional (the amount is the project's; the reference server gives every creature coin). A 1.63 patch note says a creature "itemized as an animal" should drop no cash at all; the reference server does not follow it, and neither does this rule (design D6).
 
-### Requirement: Animals carry no coin
-A creature whose body type is animal SHALL drop no coin. Every other creature SHALL carry coin by `rules.KillMoney`. Status: documented (a 1.63 patch note on a creature "itemized as an animal"), reference (reading the data's body type as that mark). This requirement applies only if the user adopts it (design D6).
+#### Scenario: A level 5 creature
+- **WHEN** a player kills a level 5 creature
+- **THEN** its corpse holds 79 copper
 
-#### Scenario: A wolf
+#### Scenario: An animal
 - **WHEN** a player kills a level 5 creature of the animal body type
-- **THEN** its corpse holds no coin
-
-#### Scenario: A bandit
-- **WHEN** a player kills a level 5 humanoid
-- **THEN** its corpse holds coin as `KillMoney` gives
+- **THEN** its corpse holds coin as any level 5 creature's does

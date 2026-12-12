@@ -17,8 +17,9 @@ The server rolls a kill's items from the community data's loot links, and falls 
 - **Named drops follow their link.** Rows at 100% always drop. Every other row rolls its chance, and at most the link's drop count of the rows that pass are kept, picked at random. Only items of the killer's realm or of no realm drop. Rows with a negative chance (XP items) are never rolled, and the spec says why.
 - **Name-only tables apply.** A creature with no link row draws on a table with its own name.
 - **One-time drops.** The importer keeps the one-time drop table. When such a creature dies, each player who shares in the kill, is at least the drop's level and has not had it before gets the item in their pack. Players are saved with the drops they've had. With a full pack, they are told and can get it next time.
-- **The fallback roll stays provisional, with jewellery added.** Rings, necklaces, bracers, belts, cloaks and jewels of Midgard or no realm join the pool. The chance and window stay as they are until a source gives them, and the search is recorded.
-- **Animals carry no coin (if adopted).** A 1.63 patch note says a creature "itemized as an animal" should not drop cash at all. Taking the data's animal body type as that mark, animals drop no coin. This is a choice for the user, set out in the design.
+- **The fallback roll stays provisional.** The chance and window stay as they are until a source gives them, and the search is recorded. Jewellery and cloaks wait until characters have slots to wear them (design D5).
+- **Coin stays on every creature.** A 1.63 patch note says a creature "itemized as an animal" should not drop cash at all; the reference server gives every creature coin, and so does this one (design D6).
+- **Loot tables are found whatever their letter case.** 190 links in the data name their table in another case and found nothing before.
 - **A loot line in the census.** `cmd/parity` reports, for Midgard: creatures and placements with named drops, XP-item-only creatures (not classic), empty links, name-only tables, one-time drops, and the placements left to the fallback roll.
 
 ## Out of scope
@@ -31,13 +32,13 @@ The server rolls a kill's items from the community data's loot links, and falls 
 ## Capabilities
 
 ### New Capabilities
-- `rules-loot`: named drops with drop counts and realm, XP-item rows left out, name-only tables, one-time drops, the fallback roll and its pool, and coin by body type.
+- `rules-loot`: named drops with drop counts and realm, XP-item rows left out, name-only tables, one-time drops, the fallback roll, and coin.
 
 ### Modified Capabilities
-- `loot-and-release`: "Loot by creature level" now defers to `rules-loot`, with jewellery in the pool. A one-time drop goes straight to the pack.
+- `loot-and-release`: "Loot by creature level" now defers to `rules-loot`. A one-time drop goes straight to the pack.
 - `world-data-import`: the importer keeps the one-time drop table, each link's drop count and its own counts of the loot rows it set aside.
 - `rule-book`: the census reports loot coverage.
 
 ## Impact
 
-`internal/importer/world.go` (a `one_time_drop` table, `mob_loot.drop_count` kept, counts printed), `internal/server/world/catalog.go` (load them), `internal/server/world/combat.go` (`rollLoot`), `internal/server/world/inventory.go` (`randomDrop` pool), a new `internal/server/rules/loot.go` with table tests and registry entries (`loot.named`, `loot.onetime`, `loot.generic`, `loot.money`), the players store (one-time drops a character has had), `cmd/parity` (loot line and test), `docs/parity/README.md`, and README ("The rule book" sources, the progression section). The one-time drop message reuses the existing system message; any new protocol field is additive and documented in `docs/protocol.md`.
+`internal/importer/world.go` (a `one_time_drop` table, `mob_loot.drop_count` kept, counts printed), `internal/server/world/catalog.go` (load them), `internal/server/world/combat.go` (`rollLoot`), `internal/server/world/inventory.go` (`randomDrop`'s level window from `rules`), a new `internal/server/rules/loot.go` with table tests and registry entries (`loot.named`, `loot.onetime`, `loot.generic`, `loot.money`), the players store (one-time drops a character has had), `cmd/parity` (loot line and test), `docs/parity/README.md`, and README ("The rule book" sources, the progression section). The one-time drop message reuses the existing `sys` chat channel, so the protocol does not change.
