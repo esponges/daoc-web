@@ -100,9 +100,9 @@ func TestLootXPItemsFallBack(t *testing.T) {
 
 // A creature with no link draws on a table named for it, with no cap.
 func TestLootNameOnlyTable(t *testing.T) {
-	r, n := lootRig(t, "Valmak")
+	r, n := lootRig(t, "Grimbold")
 	c := r.w.Cat
-	c.Loot["valmak"] = []LootEntry{{Item: "pelt", Chance: 100, Count: 1}, {Item: "axe", Chance: 100, Count: 1}}
+	c.Loot["grimbold"] = []LootEntry{{Item: "pelt", Chance: 100, Count: 1}, {Item: "axe", Chance: 100, Count: 1}}
 	got := lootIDs(r.z.rollLoot(n))
 	if strings.Join(got, ",") != "pelt,axe" {
 		t.Errorf("drops %v, want the named table's pelt and axe", got)
