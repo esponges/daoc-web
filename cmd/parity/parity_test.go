@@ -365,7 +365,7 @@ func TestLootCensusCounts(t *testing.T) {
 		"'Smith', 'sword', 10",     // a classic drop, linked in another letter case
 		"'knight', 'albsword', 50", // Albion only: no drop for Midgard
 		"'boar', 'feather', -3",    // an XP item
-		"'Valmak', 'ring', 5",      // a table named for its creature, no link
+		"'Grimbold', 'ring', 5",      // a table named for its creature, no link
 		"'ghost', 'missing', 50")   // names an item that is not there
 	table(t, dir, "mobxloottemplate", "`MobName`, `LootTemplateName`",
 		"'smith', 'SMITH'", "'knight', 'knight'", "'boar', 'boar'", "'wolf', 'nothing here'", "'ghost', 'ghost'", "'elsewhere', 'smith'")
@@ -374,7 +374,7 @@ func TestLootCensusCounts(t *testing.T) {
 		_, err := importer.ReadTable(filepath.Join(dir, name+".sql"), fn)
 		return err
 	}
-	placements := map[string]int{"smith": 2, "knight": 1, "boar": 4, "valmak": 1, "wolf": 10, "ghost": 1, "frog": 3}
+	placements := map[string]int{"smith": 2, "knight": 1, "boar": 4, "grimbold": 1, "wolf": 10, "ghost": 1, "frog": 3}
 	c, err := lootCensus(dir, read, placements, 22)
 	if err != nil {
 		t.Fatal(err)
