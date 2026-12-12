@@ -64,6 +64,7 @@ var Sources = map[string]string{
 	"patch-1.38":     "Camelot Herald 1.38 patch notes: falling damage on, Safe Fall in the Stealth line (shape only)",
 	"patch-1.87":     "the 1.87 patch notes as quoted on the Dawn of Light forum: standing regeneration doubled to match sitting",
 	"data":           "the imported community database",
+	"patch-1.63":     "GameBanshee's copy of the Camelot 1.63 patch notes: common loot and ROG magic loot, one-time drop items, a creature itemized as an animal dropping no cash",
 	"herald-guilds":  "Camelot Herald guild guide and wiki: the Guild Registrar, /gc form, ranks, guild, officer and alliance chat (shape only; no numbers)",
 	"herald-savage":  "Camelot Herald class library, Savage: the Savagery line modifies evade, parry, attack speed and DPS, and turns hit points into endurance",
 	"zam-commands":   "Allakhazam's command list (camelot.allakhazam.com/Commands.html): /quit or /q quits the game; /QTD camps straight to desktop",

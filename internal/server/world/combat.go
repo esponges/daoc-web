@@ -814,6 +814,7 @@ func (z *Zone) killNPC(n *NPC) {
 			z.sendCorpse(top, n)
 		}
 	}
+	z.oneTimeDrops(n)
 }
 
 // award gives experience and raises the level when it is earned.
@@ -868,19 +869,22 @@ func (z *Zone) levelUp(p *Player) {
 	z.buildBar(p)
 }
 
-// rollLoot decides what a dead creature dropped.
+// rollLoot decides what a dead creature dropped: its named drops by the loot
+// rules, or, when none drop, now and then one item of about its level.
 func (z *Zone) rollLoot(n *NPC) []lootItem {
 	var out []lootItem
 	cat := z.W.Cat
-	for _, e := range cat.LootFor(n.Name) {
-		if cat.Items[e.Item] == nil || z.rng.Intn(100) >= e.Chance {
+	entries, dropCount := cat.LootFor(n.Name)
+	rows := make([]rules.LootRow, 0, len(entries))
+	for _, e := range entries {
+		it := cat.Items[e.Item]
+		if it == nil {
 			continue
 		}
-		cnt := e.Count
-		if cnt < 1 {
-			cnt = 1
-		}
-		out = append(out, lootItem{ID: e.Item, Count: cnt})
+		rows = append(rows, rules.LootRow{Item: e.Item, Chance: e.Chance, Count: e.Count, Realm: it.Realm})
+	}
+	for _, d := range rules.NamedDrops(rows, dropCount, PlayerRealm, z.rng) {
+		out = append(out, lootItem{ID: d.Item, Count: d.Count})
 	}
 	if len(out) == 0 && z.rng.Intn(100) < rules.GenericDropPercent(n.Level) {
 		if id := cat.randomDrop(z.rng, n.Level); id != "" {

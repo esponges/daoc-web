@@ -418,7 +418,8 @@ func (c *Catalog) randomDrop(rng *rand.Rand, level int) string {
 		}
 	})
 	var pool []string
-	for l := level - 2; l <= level; l++ {
+	lo, hi := rules.GenericDropLevels(level)
+	for l := lo; l <= hi; l++ {
 		pool = append(pool, c.dropPool[l]...)
 	}
 	if len(pool) == 0 {
