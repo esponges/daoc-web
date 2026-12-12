@@ -60,7 +60,8 @@ the figures are checked against `docs/parity/parity.json` by `go test ./cmd/pari
 | Relics | 0 of 6 |
 | Battlegrounds | 0 of 5 |
 | Levelling gear | 0 gaps in 10 five-level bands (31 to 50 is the project's added stock) |
-| Rules | 27 documented, 70 reference, 59 provisional (45 searched, no source) |
+| Loot | 31 creatures with named drops (928 placements), 35 with a one-time drop; 29,004 placements on the fallback roll |
+| Rules | 28 documented, 74 reference, 59 provisional (46 searched, no source) |
 
 So: the solo-and-small-group player-versus-environment loop works, for all twelve of
 Midgard's classes (trainers teach them), with pets and charm, bows, stealth,
@@ -227,9 +228,13 @@ interpolated.
     to the group if it is grey to its highest member in range (provisional).
   - Levels (to 50) give stats, hit points and specialisation points, spent at a
     trainer of your class (or the Viking trainer).
-  - Dead creatures drop money and loot from their loot tables (or, failing a
-    table, now and then something of their level). Only their killer can take
-    it for thirty seconds, into a pack of forty.
+  - Dead creatures drop money and loot from their loot tables: rows at 100%
+    always drop, the rest roll their chance, and a kill keeps no more of those
+    than the table's drop count. Items of another realm and XP-item rows never
+    drop. When nothing named drops, now and then something of their level does.
+    Only their killer can take it for thirty seconds, into a pack of forty.
+    A one-time drop goes straight into the pack of each player who fought the
+    creature (and their groupmates near it), once per character (`rules-loot`).
   - Items go on and off in the pack panel (`I`). Their stat bonuses count up to
     the item caps.
   - What a Warrior may use comes from the class's abilities by level: studded
@@ -406,6 +411,12 @@ Sources the rules come from:
 - The official [interface guide](https://www.darkageofcamelot.com/using-and-understanding-interface/):
   T turns your torch on and off at night. The client's own keyboard actions ("Torch") and its
   `torchmode` setting agree; the light's colour and reach are this project's.
+- The patch notes on loot: [1.63](https://gamebanshee.com/k69cq) (one-time drop items, common and
+  random magic loot, and an animal "should not be dropping cash at all") and
+  [1.65](https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.65) (more armour, weapons and
+  jewellery from low-level monsters, one-time drop rewards). They give the shape of `rules-loot`; how a
+  table's drop count picks rows follows the OpenDAoC server's reading, and the fallback roll's numbers are
+  this project's.
 - The GameBanshee Grab Bag answer on sprint ([gamebanshee.com/dyw8](https://gamebanshee.com/dyw8)):
   sprint is a 30 percent bonus to velocity.
 - The official [Tradeskills Overview](https://www.darkageofcamelot.com/?p=2660): skill points are
@@ -627,6 +638,13 @@ builder cannot draw is named once on the console.
   are left out, so border keeps stand open; relic and frontier keeps keep
   theirs shut. A player placed in a closed pocket
   outdoors, as at Svasud Faste's bind row, is stood just outside it.
+- **Most creatures have no named loot.** The community database links 31 of
+  Midgard's creature names (928 of 29,932 placements) to a classic drop; 323
+  names link only to empty tables and 46 to XP items only. Everything else gets
+  coin and the fallback roll. That roll gives weapons, shields and armour, not
+  jewellery or cloaks, because characters have no slot to wear them. Every
+  creature carries coin, animals included, as the OpenDAoC server has it,
+  though the 1.63 patch notes say an animal should not (`rules-loot`).
 - **Population and numbers are a community database's, not the live game's.**
   Spawns, levels, loot tables and styles are the OpenDAoC database's, which
   models patch 1.65; the hit points, damage, experience and weapon-skill

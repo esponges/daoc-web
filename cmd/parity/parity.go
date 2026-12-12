@@ -58,6 +58,9 @@ type Report struct {
 	// NotClassicStock are the merchants' stock lists of later servers, by
 	// placements selling them.
 	NotClassicStock []Item `json:"notClassicStock"`
+	// Loot counts Midgard's creatures by the loot the data gives them; absent
+	// from a baseline written before the census counted it.
+	Loot *LootCensus `json:"loot,omitempty"`
 	// Towns and Interiors come from the world store and the converted data,
 	// when both are present.
 	// QuestsAuthored counts the quest files in server/quests (not the data quests).
@@ -96,12 +99,13 @@ func Run(dump string) (*Report, error) {
 	}); err != nil {
 		return nil, err
 	}
-	kinds, creatureSpells, stock := map[string]int{}, map[string]int{}, map[string]int{}
+	kinds, creatureSpells, stock, byName := map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}
 	if err := read("mob", func(r *importer.Row) error {
 		if !midgardRegions[r.Int("Region")] {
 			return nil
 		}
 		rep.Placements++
+		byName[strings.ToLower(r.Str("Name"))]++
 		kinds[r.Str("ClassType")]++
 		if _, later := importer.NotClassicStock[r.Str("ItemsListTemplateID")]; later {
 			stock[r.Str("ItemsListTemplateID")]++
@@ -270,6 +274,10 @@ func Run(dump string) (*Report, error) {
 		return nil, err
 	}
 	rep.LevellingGear = gear
+
+	if rep.Loot, err = lootCensus(dump, read, byName, rep.Placements); err != nil {
+		return nil, err
+	}
 
 	for _, r := range rules.Registry() {
 		rep.Rules = append(rep.Rules, RuleRow{ID: r.ID, Status: r.Status.String(), Searched: r.Searched != ""})

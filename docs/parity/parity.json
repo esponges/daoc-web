@@ -2209,6 +2209,7 @@
       "status": "provisional"
     },
     {
+      "searched": true,
       "id": "loot.generic",
       "status": "provisional"
     },
@@ -2216,6 +2217,26 @@
       "searched": true,
       "id": "loot.money",
       "status": "provisional"
+    },
+    {
+      "id": "loot.name-only",
+      "status": "reference"
+    },
+    {
+      "id": "loot.named",
+      "status": "reference"
+    },
+    {
+      "id": "loot.onetime",
+      "status": "documented"
+    },
+    {
+      "id": "loot.realm",
+      "status": "reference"
+    },
+    {
+      "id": "loot.xp-items",
+      "status": "reference"
     },
     {
       "id": "los.cast",
@@ -2568,11 +2589,11 @@
     }
   ],
   "rulesByStatus": {
-    "documented": 27,
+    "documented": 28,
     "provisional": 59,
-    "reference": 70
+    "reference": 74
   },
-  "rulesSearched": 45,
+  "rulesSearched": 46,
   "placements": 29932,
   "levellingGear": [
     {
@@ -2918,6 +2939,15 @@
       "notClassic": "a launch-reward merchant of a later server"
     }
   ],
+  "loot": {
+    "named": 31,
+    "namedPlacements": 928,
+    "xpOnly": 46,
+    "emptyLinks": 323,
+    "nameOnly": 3,
+    "oneTime": 35,
+    "fallback": 29004
+  },
   "questsAuthored": 24,
   "towns": [
     {
