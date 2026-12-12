@@ -50,7 +50,8 @@ var searched = map[string]string{
 	"spell.mez-duration":                      "Grab Bag answers (2019) give an order of reductions with no percentages.",
 	"pet.charm":                               "A forum quote of the 1.46 notes says charm has no maximum level, which disagrees with ours; second hand and not adopted.",
 	"cast.heal":                               "Creature behaviour, not a published rule.",
-	"loot.money":                              "No money drop formula found.",
+	"loot.money":                              "No money drop formula found. 2026-12-12: a 1.63 patch note says a creature \"itemized as an animal\" should drop no cash; the reference server gives every creature coin, and the project follows it (midgard-loot D6).",
+	"loot.generic":                            "2026-12-12: the 1.65 notes raise low-level monsters' chance to drop armour, weapons and jewellery and the 1.63 notes name common and ROG magic loot, with no figures; no chance or level window found.",
 	"los.visible":                             "No line-of-sight rule found.",
 }
 

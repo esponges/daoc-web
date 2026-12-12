@@ -158,6 +158,13 @@ type LootEntry struct {
 	Count  int
 }
 
+// OneTimeDrop is an item each character is given once, from the first kill of
+// its creature at or above a level.
+type OneTimeDrop struct {
+	Item     string
+	MinLevel int
+}
+
 // Start is where a new character begins.
 type Start struct {
 	Zone    int
@@ -208,31 +215,33 @@ type Catalog struct {
 		Realm, Race, Class int
 		Start
 	}
-	Loot           map[string][]LootEntry  // loot template -> entries
-	Gear           map[string][][4]int     // equipment template -> [slot, model, colour, extension] per worn piece
-	hasGear        bool                    // spawn.equip exists (a world.db imported before equipment was kept lacks it)
-	MobLoot        map[string][]string     // lower-case mob name -> loot template names
-	Stock          map[string][]string     // merchant list id -> item ids, in page then slot order
-	Recipes        map[string]*Recipe      // what tradeskills make, by product item id
-	RecipesBySkill map[int][]*Recipe       // the same by skill, easiest first
-	Routes         map[string]*Route       // horse routes by lowercase path id, which a ticket item shares
-	hasShops       bool                    // spawn.classtype and merchant_stock exist (a world.db imported before merchants lacks them)
-	hasRules       bool                    // item bonuses, races and abilities exist (a world.db imported before the rule book lacks them)
-	hasLevels      bool                    // spawn.levels exists (a world.db imported before templates were honoured lacks it)
-	hasFaction     bool                    // spawn.faction exists (a world.db imported before factions lacks it, and nothing calls for help)
-	FactionFriends map[int]map[int]bool    // faction -> the factions that help it, both ways
-	Resists        map[int]map[int]float64 // race -> damage type -> percent
-	RaceNames      map[int]string          // race -> name, for the character sheet
-	ClassSpecs     map[int][]string        // class -> its spec and career keys
-	SpecNames      map[string]string       // spec key -> name
-	Grants         map[int][]rules.Grant   // class -> the ability grants of its careers and specs
-	Unsafe         []UnsafeStart           // starts the start rule replaced, from checkStarts
-	StartEquip     map[int][]string        // class -> the items it starts with, in the table's order; nil when the store predates the table
-	Spells         map[int]*SpellDef       // spell id -> spell, those something in the world casts
-	LineSpells     map[string][]LineSpell  // spec -> the spells of its lines
-	TemplateSpells map[int][]int           // npc template id -> its spells, in order
-	StyleSpells    []StyleSpell            // spells styles fire when they land
-	replaced       map[int]UnsafeStart     // index in Starts -> its replacement
+	Loot           map[string][]LootEntry   // lower-case loot template -> entries
+	Gear           map[string][][4]int      // equipment template -> [slot, model, colour, extension] per worn piece
+	hasGear        bool                     // spawn.equip exists (a world.db imported before equipment was kept lacks it)
+	MobLoot        map[string][]string      // lower-case mob name -> loot template names
+	DropCount      map[string]int           // lower-case mob name -> the most random named drops a kill keeps; 0 for no cap
+	OneTime        map[string][]OneTimeDrop // lower-case mob name -> its one-time drops
+	Stock          map[string][]string      // merchant list id -> item ids, in page then slot order
+	Recipes        map[string]*Recipe       // what tradeskills make, by product item id
+	RecipesBySkill map[int][]*Recipe        // the same by skill, easiest first
+	Routes         map[string]*Route        // horse routes by lowercase path id, which a ticket item shares
+	hasShops       bool                     // spawn.classtype and merchant_stock exist (a world.db imported before merchants lacks them)
+	hasRules       bool                     // item bonuses, races and abilities exist (a world.db imported before the rule book lacks them)
+	hasLevels      bool                     // spawn.levels exists (a world.db imported before templates were honoured lacks it)
+	hasFaction     bool                     // spawn.faction exists (a world.db imported before factions lacks it, and nothing calls for help)
+	FactionFriends map[int]map[int]bool     // faction -> the factions that help it, both ways
+	Resists        map[int]map[int]float64  // race -> damage type -> percent
+	RaceNames      map[int]string           // race -> name, for the character sheet
+	ClassSpecs     map[int][]string         // class -> its spec and career keys
+	SpecNames      map[string]string        // spec key -> name
+	Grants         map[int][]rules.Grant    // class -> the ability grants of its careers and specs
+	Unsafe         []UnsafeStart            // starts the start rule replaced, from checkStarts
+	StartEquip     map[int][]string         // class -> the items it starts with, in the table's order; nil when the store predates the table
+	Spells         map[int]*SpellDef        // spell id -> spell, those something in the world casts
+	LineSpells     map[string][]LineSpell   // spec -> the spells of its lines
+	TemplateSpells map[int][]int            // npc template id -> its spells, in order
+	StyleSpells    []StyleSpell             // spells styles fire when they land
+	replaced       map[int]UnsafeStart      // index in Starts -> its replacement
 	dropOnce       sync.Once
 	dropPool       map[int][]string
 	db             *sql.DB
@@ -245,7 +254,7 @@ func LoadCatalog(path string) (*Catalog, error) {
 		return nil, err
 	}
 	c := &Catalog{db: db, Items: map[string]*Item{}, Templates: map[int]*Template{}, Zones: map[int]*ZoneInfo{},
-		Loot: map[string][]LootEntry{}, MobLoot: map[string][]string{}, Stock: map[string][]string{}}
+		Loot: map[string][]LootEntry{}, MobLoot: map[string][]string{}, DropCount: map[string]int{}, OneTime: map[string][]OneTimeDrop{}, Stock: map[string][]string{}}
 	q := func(query string, scan func(*sql.Rows) error) error {
 		rows, err := db.Query(query)
 		if err != nil {
@@ -408,20 +417,40 @@ func LoadCatalog(path string) (*Catalog, error) {
 		if err := r.Scan(&t, &e.Item, &e.Chance, &e.Count); err != nil {
 			return err
 		}
+		t = strings.ToLower(t) // the data's links name tables in any letter case
 		c.Loot[t] = append(c.Loot[t], e)
 		return nil
 	}); err != nil {
 		return nil, err
 	}
-	if err := q(`SELECT mob_name,template FROM mob_loot`, func(r *sql.Rows) error {
+	if err := q(`SELECT mob_name,template,COALESCE(drop_count,0) FROM mob_loot`, func(r *sql.Rows) error {
 		var m, t string
-		if err := r.Scan(&m, &t); err != nil {
+		var dc int
+		if err := r.Scan(&m, &t, &dc); err != nil {
 			return err
 		}
-		c.MobLoot[m] = append(c.MobLoot[m], t)
+		m = strings.ToLower(m)
+		c.MobLoot[m] = append(c.MobLoot[m], strings.ToLower(t))
+		c.DropCount[m] = max(c.DropCount[m], dc)
 		return nil
 	}); err != nil {
 		return nil, err
+	}
+	var hasOneTime int
+	db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name='one_time_drop'`).Scan(&hasOneTime)
+	if hasOneTime == 1 { // a store imported before one-time drops has none
+		if err := q(`SELECT mob_name,item,min_level FROM one_time_drop`, func(r *sql.Rows) error {
+			var m string
+			var d OneTimeDrop
+			if err := r.Scan(&m, &d.Item, &d.MinLevel); err != nil {
+				return err
+			}
+			m = strings.ToLower(m)
+			c.OneTime[m] = append(c.OneTime[m], d)
+			return nil
+		}); err != nil {
+			return nil, err
+		}
 	}
 	var shopParts int
 	db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE (type='table' AND name='merchant_stock') OR (type='table' AND name='spawn' AND sql LIKE '%classtype TEXT%')`).Scan(&shopParts)
@@ -608,13 +637,20 @@ func (c *Catalog) StartFor(realm, race, class int) (Start, bool) {
 
 func (z *ZoneInfo) usable() bool { return z != nil && z.Converted }
 
-// LootFor lists the loot tables a mob name draws from.
-func (c *Catalog) LootFor(name string) []LootEntry {
-	var out []LootEntry
-	for _, t := range c.MobLoot[strings.ToLower(name)] {
-		out = append(out, c.Loot[t]...)
+// LootFor lists the loot rows a mob name draws from and the most random rows
+// a kill keeps (0 for no cap). A name with no link draws on a table of its
+// own name, with no cap (rules-loot).
+func (c *Catalog) LootFor(name string) ([]LootEntry, int) {
+	name = strings.ToLower(name)
+	links, ok := c.MobLoot[name]
+	if !ok {
+		return c.Loot[name], 0
 	}
-	return out
+	var out []LootEntry
+	for _, t := range links {
+		out = append(out, c.Loot[strings.ToLower(t)]...)
+	}
+	return out, c.DropCount[name]
 }
 
 // EmptyCatalog is the world with no imported data: every converted zone,
@@ -622,7 +658,7 @@ func (c *Catalog) LootFor(name string) []LootEntry {
 // fresh checkout can still be walked around.
 func EmptyCatalog(webData string) *Catalog {
 	c := &Catalog{Items: map[string]*Item{}, Templates: map[int]*Template{}, Zones: map[int]*ZoneInfo{},
-		Loot: map[string][]LootEntry{}, MobLoot: map[string][]string{}, Stock: map[string][]string{}}
+		Loot: map[string][]LootEntry{}, MobLoot: map[string][]string{}, DropCount: map[string]int{}, OneTime: map[string][]OneTimeDrop{}, Stock: map[string][]string{}}
 	b, err := os.ReadFile(filepath.Join(webData, "zones.json"))
 	if err != nil {
 		return c

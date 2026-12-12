@@ -45,6 +45,8 @@ CREATE TABLE loot(template TEXT, item TEXT, chance INTEGER, count INTEGER);
 CREATE INDEX loot_template ON loot(template);
 CREATE TABLE mob_loot(mob_name TEXT, template TEXT, drop_count INTEGER);
 CREATE INDEX mob_loot_name ON mob_loot(mob_name);
+CREATE TABLE one_time_drop(mob_name TEXT, item TEXT, min_level INTEGER);
+CREATE INDEX one_time_drop_name ON one_time_drop(mob_name);
 CREATE TABLE item(
   id TEXT PRIMARY KEY, name TEXT, level INTEGER, quality INTEGER, dps_af INTEGER, spd_abs INTEGER,
   hand INTEGER, damage_type INTEGER, object_type INTEGER, item_type INTEGER, model INTEGER,
@@ -121,6 +123,12 @@ type Report struct {
 	SpellLinksMissing int               // template and style links to spells the dump lacks
 	Routes            int               // horse routes kept: a stable master sells a ticket named for a path whose points all lie in a zone
 	RoutesDropped     int               // sold paths with a point outside every zone, or no points
+	// Loot rows and links set aside or worth knowing about (midgard-loot).
+	LootMissingItem int // loot rows naming an item the dump lacks
+	LootEmptyLinks  int // link rows pointing at a loot table with no rows
+	LootXPItems     int // loot rows with a negative chance: timed XP items, never rolled
+	LootUnmatched   int // link names that match no kept spawn
+	OneTimeDrops    int // one-time drops kept (their item exists)
 }
 
 // tmplValues are what a template marked ReplaceMobValues puts in place of a
@@ -477,12 +485,25 @@ func build(o Options) (*Report, error) {
 	}
 
 	// --- loot, items ---
+	type lootRow struct{ table, item string }
+	var lootRows []lootRow
+	lootTables := map[string]bool{} // lower-case loot table names with rows
 	if err := read("loottemplate", func(r *Row) (bool, error) {
+		lootRows = append(lootRows, lootRow{strings.ToLower(r.Str("TemplateName")), strings.ToLower(r.Str("ItemTemplateID"))})
+		lootTables[strings.ToLower(r.Str("TemplateName"))] = true
+		if r.Int("Chance") < 0 {
+			rep.LootXPItems++
+		}
 		return true, ins(`INSERT INTO loot VALUES(?,?,?,?)`, r.Str("TemplateName"), r.Str("ItemTemplateID"), r.Int("Chance"), r.Int("Count"))
 	}); err != nil {
 		return nil, err
 	}
+	linkNames := map[string]bool{}
 	if err := read("mobxloottemplate", func(r *Row) (bool, error) {
+		linkNames[strings.ToLower(r.Str("MobName"))] = true
+		if !lootTables[strings.ToLower(r.Str("LootTemplateName"))] {
+			rep.LootEmptyLinks++
+		}
 		return true, ins(`INSERT INTO mob_loot VALUES(?,?,?)`, strings.ToLower(r.Str("MobName")), r.Str("LootTemplateName"), r.Int("DropCount"))
 	}); err != nil {
 		return nil, err
@@ -512,6 +533,48 @@ func build(o Options) (*Report, error) {
 	}); err != nil {
 		return nil, err
 	}
+	// --- loot checked against the items, one-time drops ---
+	itemByLower := make(map[string]string, len(haveItem))
+	for id := range haveItem {
+		itemByLower[strings.ToLower(id)] = id
+	}
+	for _, l := range lootRows {
+		if itemByLower[l.item] == "" {
+			rep.LootMissingItem++
+		}
+	}
+	if _, err := os.Stat(filepath.Join(o.Dump, "loototd.sql")); err == nil {
+		if err := read("loototd", func(r *Row) (bool, error) {
+			id := itemByLower[strings.ToLower(r.Str("ItemTemplateID"))]
+			if id == "" || r.Str("MobName") == "" {
+				return false, nil
+			}
+			rep.OneTimeDrops++
+			return true, ins(`INSERT INTO one_time_drop VALUES(?,?,?)`, strings.ToLower(r.Str("MobName")), id, r.Int("MinLevel"))
+		}); err != nil {
+			return nil, err
+		}
+	} else {
+		o.Log("  loototd                not in the dump; no one-time drops")
+	}
+	if names, err := tx.Query(`SELECT DISTINCT lower(name) FROM spawn`); err == nil {
+		spawned := map[string]bool{}
+		for names.Next() {
+			var n string
+			if names.Scan(&n) == nil {
+				spawned[n] = true
+			}
+		}
+		names.Close()
+		for n := range linkNames {
+			if !spawned[n] {
+				rep.LootUnmatched++
+			}
+		}
+	}
+	o.Log("  %-22s %7d rows name no item, %d are XP items (never rolled); %d links point at an empty table, %d name no spawn",
+		"loot", rep.LootMissingItem, rep.LootXPItems, rep.LootEmptyLinks, rep.LootUnmatched)
+
 	// --- crafting: a recipe is kept when its product and every material are items ---
 	recipes := map[string]bool{}
 	broken := map[string]bool{}
