@@ -262,3 +262,26 @@ func TestOneTimeDropFullPack(t *testing.T) {
 		t.Error("a drop that did not fit was recorded as had")
 	}
 }
+
+// A store imported before one-time drops loads, with none.
+func TestOldStoreHasNoOneTimeDrops(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "world.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{importer.Schema, `DROP TABLE one_time_drop`} {
+		if _, err := db.Exec(s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db.Close()
+	cat, err := LoadCatalog(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cat.CloseDB()
+	if len(cat.OneTime) != 0 {
+		t.Errorf("one-time drops %v from a store without them", cat.OneTime)
+	}
+}

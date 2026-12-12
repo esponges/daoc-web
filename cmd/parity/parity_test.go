@@ -48,7 +48,21 @@ func regressions(base, fresh *Report) []string {
 			out = append(out, "rule "+r.ID+" went from "+r.Status+" to "+s)
 		}
 	}
+	if base.Loot != nil && fresh.Loot != nil && fresh.Loot.Named < base.Loot.Named {
+		out = append(out, fmt.Sprintf("loot: %d creatures with named drops, %d in the baseline", fresh.Loot.Named, base.Loot.Named))
+	}
 	return out
+}
+
+func TestLootRegressionIsNamed(t *testing.T) {
+	base := &Report{Loot: &LootCensus{Named: 31}}
+	got := strings.Join(regressions(base, &Report{Loot: &LootCensus{Named: 30}}), "\n")
+	if !strings.Contains(got, "loot: 30 creatures with named drops, 31 in the baseline") {
+		t.Errorf("regressions %q", got)
+	}
+	if r := regressions(base, &Report{Loot: &LootCensus{Named: 32}}); len(r) != 0 {
+		t.Errorf("more named drops counted as a regression: %v", r)
+	}
 }
 
 func TestRegressionsAreNamed(t *testing.T) {

@@ -3,8 +3,8 @@
 ## ADDED Requirements
 
 ### Requirement: The census reports loot coverage
-The parity census SHALL report, for Midgard, with the placements of each:
-- creatures with named drops of positive chance;
+The parity census SHALL report, for Midgard, counting creatures by name:
+- creatures with a named drop of positive chance that can fall for Midgard, and their placements;
 - creatures whose only rows are XP items, marked not classic;
 - creatures linked only to empty tables;
 - creatures drawing on a table of their own name with no link;
