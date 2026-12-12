@@ -146,6 +146,10 @@ func summary(w io.Writer, rep *Report) {
 	}
 	fmt.Fprintf(w, "  %-22s %d lists, %d merchants (not classic)\n", "later servers' stock", len(rep.NotClassicStock), shops)
 	fmt.Fprintf(w, "  %-22s %d authored quest files\n", "quests", rep.QuestsAuthored)
+	if l := rep.Loot; l != nil {
+		fmt.Fprintf(w, "  %-22s %d creatures with named drops (%d placements), %d XP items only (not classic), %d empty links, %d name-only tables, %d one-time drop creatures; %d placements on the fallback roll\n",
+			"loot", l.Named, l.NamedPlacements, l.XPOnly, l.EmptyLinks, l.NameOnly, l.OneTime, l.Fallback)
+	}
 	if len(rep.Towns) > 0 {
 		ready := 0
 		for _, t := range rep.Towns {
@@ -196,6 +200,11 @@ func readme(b *strings.Builder, rep *Report) {
 	b.WriteString("\n## Later servers' stock lists\n\nMerchants that are plain merchants by class but sell a later server's stock; they answer with the not-classic line.\n\n| list | merchants | why |\n| --- | --- | --- |\n")
 	for _, it := range rep.NotClassicStock {
 		fmt.Fprintf(b, "| %s | %d | %s |\n", it.Name, it.Uses, it.NotClassic)
+	}
+	if l := rep.Loot; l != nil {
+		b.WriteString("\n## Loot\n\nMidgard's creatures by the loot the data gives them (openspec `rules-loot`), counted by name; the last row counts placements.\n\n| kind | count |\n| --- | --- |\n")
+		fmt.Fprintf(b, "| creatures with named drops | %d |\n| their placements | %d |\n| XP items only (not classic) | %d |\n| linked only to empty tables | %d |\n| name-only tables | %d |\n| creatures with a one-time drop | %d |\n| placements on the fallback roll | %d |\n",
+			l.Named, l.NamedPlacements, l.XPOnly, l.EmptyLinks, l.NameOnly, l.OneTime, l.Fallback)
 	}
 	fmt.Fprintf(b, "\n## Quests\n\n%d quests are authored in server/quests (the data quests are counted above).\n", rep.QuestsAuthored)
 	if len(rep.Towns) > 0 {

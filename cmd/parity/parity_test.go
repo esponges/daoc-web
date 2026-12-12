@@ -333,3 +333,63 @@ func TestEveryClassGapHasAReason(t *testing.T) {
 		}
 	}
 }
+
+// table writes one made-up dump table, in the dump's own form.
+func table(t *testing.T, dir, name, cols string, rows ...string) {
+	t.Helper()
+	body := "REPLACE INTO `" + name + "` (" + cols + ") VALUES\n\t(" + strings.Join(rows, "),\n\t(") + ");\n"
+	if err := os.WriteFile(filepath.Join(dir, name+".sql"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Made-up creatures, one of each kind the loot line counts.
+func TestLootCensusCounts(t *testing.T) {
+	dir := t.TempDir()
+	table(t, dir, "itemtemplate", "`Id_nb`, `Realm`", "'sword', 2", "'albsword', 1", "'feather', 0", "'ring', 0")
+	table(t, dir, "loottemplate", "`TemplateName`, `ItemTemplateID`, `Chance`",
+		"'Smith', 'sword', 10",     // a classic drop, linked in another letter case
+		"'knight', 'albsword', 50", // Albion only: no drop for Midgard
+		"'boar', 'feather', -3",    // an XP item
+		"'Valmak', 'ring', 5",      // a table named for its creature, no link
+		"'ghost', 'missing', 50")   // names an item that is not there
+	table(t, dir, "mobxloottemplate", "`MobName`, `LootTemplateName`",
+		"'smith', 'SMITH'", "'knight', 'knight'", "'boar', 'boar'", "'wolf', 'nothing here'", "'ghost', 'ghost'", "'elsewhere', 'smith'")
+	table(t, dir, "loototd", "`MobName`, `ItemTemplateID`, `MinLevel`", "'Wolf', 'ring', 5", "'wolf', 'feather', 10", "'elsewhere', 'ring', 1")
+	read := func(name string, fn func(*importer.Row) error) error {
+		_, err := importer.ReadTable(filepath.Join(dir, name+".sql"), fn)
+		return err
+	}
+	placements := map[string]int{"smith": 2, "knight": 1, "boar": 4, "valmak": 1, "wolf": 10, "ghost": 1, "frog": 3}
+	c, err := lootCensus(dir, read, placements, 22)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := LootCensus{Named: 2, NamedPlacements: 3, XPOnly: 1, EmptyLinks: 2, NameOnly: 1, OneTime: 1, Fallback: 19}
+	if *c != want {
+		t.Errorf("census %+v\nwant   %+v", *c, want)
+	}
+}
+
+// The loot line in the README agrees with the baseline, once it has one.
+func TestReadmeLootLine(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "docs", "parity", "parity.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var base Report
+	if err := json.Unmarshal(b, &base); err != nil {
+		t.Fatal(err)
+	}
+	if base.Loot == nil {
+		t.Skip("the baseline predates the loot count")
+	}
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf("%d creatures with named drops", base.Loot.Named)
+	if !strings.Contains(string(readme), want) {
+		t.Errorf("README should say %q", want)
+	}
+}

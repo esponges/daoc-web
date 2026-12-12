@@ -20,9 +20,10 @@ Midgard (regions 100, 101, 151): 29932 placements
   levelling gear         0 gaps in 10 bands
   later servers' stock   15 lists, 5 merchants (not classic)
   quests                 24 authored quest files
+  loot                   31 creatures with named drops (928 placements), 46 XP items only (not classic), 323 empty links, 3 name-only tables, 35 one-time drop creatures; 29004 placements on the fallback roll
   towns                  24 of 24 ready
   interior creatures     2767 of 3859 creatures on a floor at their height, in 13 interiors
-  rules: 27 documented, 70 reference, 59 provisional (45 searched, no source)
+  rules: 28 documented, 74 reference, 59 provisional (46 searched, no source)
 ```
 
 ## Creature spell types
@@ -331,6 +332,20 @@ Merchants that are plain merchants by class but sell a later server's stock; the
 | WorldMidgardMerchant | 1 | an Atlas server shop: dungeon drops sold over the counter |
 | launch_rewards_merchant | 1 | a launch-reward merchant of a later server |
 
+## Loot
+
+Midgard's creatures by the loot the data gives them (openspec `rules-loot`), counted by name; the last row counts placements.
+
+| kind | count |
+| --- | --- |
+| creatures with named drops | 31 |
+| their placements | 928 |
+| XP items only (not classic) | 46 |
+| linked only to empty tables | 323 |
+| name-only tables | 3 |
+| creatures with a one-time drop | 35 |
+| placements on the fallback roll | 29004 |
+
 ## Quests
 
 24 quests are authored in server/quests (the data quests are counted above).
@@ -463,6 +478,11 @@ Spawns with a floor within 60 units of their height; the rest keep their importe
 | guild.ranks | provisional |
 | loot.generic | provisional |
 | loot.money | provisional |
+| loot.name-only | reference |
+| loot.named | reference |
+| loot.onetime | documented |
+| loot.realm | reference |
+| loot.xp-items | reference |
 | los.cast | reference |
 | los.cost | provisional |
 | los.creature | reference |
